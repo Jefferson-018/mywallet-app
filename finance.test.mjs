@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import {
   calcTotals, groupByMonth, compareLastTwo, goalProgress,
   clampDay, dueDateForMonth, daysUntil, filterTransactions,
+  autoCategorize, parseCSV, dedupeImport, forecastMonth,
+  detectDuplicates, topInsights, attentionItems, addMonthsClamped,
+  patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
 } from './finance.js';
 
 let pass = 0;
@@ -89,3 +92,102 @@ ok('filterTransactions: busca por texto e por categoria', () => {
 
 console.log(`\n${pass} passaram, ${fail} falharam.`);
 if (fail > 0) process.exit(1);
+
+ok('autoCategorize: mercado vira food, uber vira transport', () => {
+  assert.equal(autoCategorize('Mercado Assai'), 'food');
+  assert.equal(autoCategorize('Uber *Viagem'), 'transport');
+  assert.equal(autoCategorize('Netflix'), 'leisure');
+  assert.equal(autoCategorize('coisa estranha'), 'other');
+});
+
+ok('parseAmountBR: aceita 1.234,56 e -50,00', () => {
+  assert.equal(parseAmountBR('1.234,56'), 1234.56);
+  assert.equal(parseAmountBR('-50,00'), -50);
+  assert.equal(parseAmountBR('R$ 10,00'), 10);
+});
+
+ok('parseCSV: lê extrato com ; e data BR, categoriza', () => {
+  const { rows, errors } = parseCSV('Data;Descrição;Valor\n05/12/2026;Mercado Assai;-250,00\n06/12/2026;Salário;3000,00\n');
+  assert.equal(errors.length, 0);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].date, '2026-12-05');
+  assert.equal(rows[0].category, 'food');
+  assert.equal(rows[1].amount, 3000);
+});
+
+ok('dedupeImport: não importa o que já existe', () => {
+  const ex = [{ date: '2026-12-05', desc: 'Mercado', amount: -250 }];
+  const { toImport, duplicates } = dedupeImport([
+    { date: '2026-12-05', desc: 'Mercado', amount: -250 },
+    { date: '2026-12-06', desc: 'Uber', amount: -20 },
+  ], ex);
+  assert.equal(toImport.length, 1);
+  assert.equal(duplicates.length, 1);
+});
+
+ok('forecastMonth: projeta despesa pelo ritmo do mês', () => {
+  const tx = [{ amount: -100, date: '2026-12-05' }, { amount: 1000, date: '2026-12-01' }];
+  const f = forecastMonth(tx, new Date(2026, 11, 10));
+  assert.equal(f.daysElapsed, 10);
+  assert.equal(f.projectedExpense, 310);
+});
+
+ok('detectDuplicates: acha cobrança repetida no mês', () => {
+  const d = detectDuplicates([
+    { desc: 'Netflix', amount: -39.9, date: '2026-12-01' },
+    { desc: 'Netflix', amount: -39.9, date: '2026-12-15' },
+    { desc: 'Uber', amount: -20, date: '2026-12-02' },
+  ]);
+  assert.equal(d.length, 1);
+  assert.equal(d[0].count, 2);
+});
+
+ok('topInsights: maior gasto e maior categoria', () => {
+  const ins = topInsights([
+    { desc: 'Aluguel', amount: -1200, date: '2026-12-05', category: 'home' },
+    { desc: 'Mercado', amount: -200, date: '2026-12-06', category: 'food' },
+  ], null);
+  assert.equal(ins.biggest.desc, 'Aluguel');
+  assert.equal(ins.biggestCategory[0], 'home');
+});
+
+ok('attentionItems: sinaliza duplicata e meta estourada', () => {
+  const items = attentionItems({
+    transactions: [
+      { desc: 'Netflix', amount: -39.9, date: '2026-12-01' },
+      { desc: 'Netflix', amount: -39.9, date: '2026-12-15' },
+      { desc: 'Mercado', amount: -600, date: '2026-12-05', category: 'food' },
+    ],
+    goals: [{ category: 'food', limit: 500 }],
+    recurring: [], month: '2026-12',
+  });
+  assert.ok(items.some(i => i.type === 'duplicate'));
+  assert.ok(items.some(i => i.type === 'goal'));
+});
+
+ok('addMonthsClamped: parcela de 31 jan cai em 28 fev', () => {
+  assert.equal(addMonthsClamped('2026-01-31', 1), '2026-02-28');
+  assert.equal(addMonthsClamped('2026-12-10', 2), '2027-02-10');
+});
+
+ok('patrimonyTotal: soma contas e investimentos', () => {
+  const p = patrimonyTotal([{ balance: 1000 }, { balance: 500 }], [{ amount: 2000 }]);
+  assert.equal(p.total, 3500);
+});
+
+ok('budgetProgress: calcula restante do orçamento', () => {
+  const b = budgetProgress({ total: 3000, perCategory: { food: 800 } }, { food: 500 });
+  assert.equal(b.remaining, 2500);
+  assert.equal(b.perCat.food.remaining, 300);
+});
+
+ok('answerQuestion: responde com dados locais, sem inventar', () => {
+  const tx = [
+    { desc: 'Mercado Assai', amount: -250, date: '2026-12-05', category: 'food' },
+    { desc: 'Salário', amount: 3000, date: '2026-12-01', category: 'salary' },
+  ];
+  const a = answerQuestion('quanto gastei com mercado esse mês?', { transactions: tx });
+  assert.ok(a.includes('250'));
+  const s = answerQuestion('qual é meu saldo?', { transactions: tx });
+  assert.ok(s.includes('2.750'));
+});

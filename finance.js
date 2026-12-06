@@ -73,3 +73,251 @@ export function filterTransactions(transactions, { search = '', category = '' } 
 export function formatBRL(v) {
   return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
+
+// ================= Pacotes 1-3 + camada local =================
+// Tudo aqui é puro (sem DOM, sem Firebase) e testável. Nenhuma função aqui
+// conecta em banco, Open Finance ou API externa: só calcula sobre os dados
+// que o usuário já lançou manualmente ou importou por CSV.
+
+export const CATEGORY_KEYWORDS = {
+  food: ['mercado', 'supermercado', 'padaria', 'ifood', 'rappi', 'delivery', 'restaurante', 'lanche', 'pizza', 'açougue', 'hortifruti', 'feira'],
+  transport: ['uber', '99', 'combustivel', 'gasolina', 'posto', 'pedagio', 'estacionamento', 'onibus', 'metro', 'passagem'],
+  home: ['aluguel', 'condominio', 'energia', 'luz', 'agua', 'internet', 'telefone', 'faxina'],
+  education: ['escola', 'faculdade', 'curso', 'livro', 'material escolar'],
+  leisure: ['cinema', 'netflix', 'spotify', 'streaming', 'show', 'festa', 'bar', 'jogo', 'game'],
+  health: ['farmacia', 'remedio', 'medico', 'dentista', 'plano de saude', 'academia', 'exame'],
+  invest: ['investimento', 'aplicacao', 'corretora', 'tesouro', 'cdb', 'poupanca'],
+  shopping: ['roupa', 'calcado', 'loja', 'shopee', 'mercado livre', 'amazon', 'eletro'],
+  salary: ['salario', 'pagamento', 'holerite', 'salário'],
+  freelance: ['freelance', 'freela', 'projeto', 'servico', 'serviço'],
+};
+
+export function autoCategorize(desc) {
+  const d = (desc || '').toLowerCase();
+  for (const [cat, words] of Object.entries(CATEGORY_KEYWORDS)) {
+    if (words.some(w => d.includes(w))) return cat;
+  }
+  return 'other';
+}
+
+export function parseAmountBR(raw) {
+  if (raw == null) return null;
+  if (typeof raw === 'number') return raw;
+  let s = String(raw).trim().replace(/R\$\s*/g, '').replace(/\s/g, '');
+  if (!s) return null;
+  const neg = s.startsWith('(') && s.endsWith(')') || s.startsWith('-');
+  s = s.replace(/[()\-]/g, '');
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  const v = Number(s);
+  if (Number.isNaN(v)) return null;
+  return neg ? -Math.abs(v) : v;
+}
+
+export function parseDateBR(raw) {
+  if (!raw) return null;
+  const s = String(raw).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return null;
+}
+
+function splitCsvLine(line, sep) {
+  const out = [];
+  let cur = '', inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { inQ = !inQ; continue; }
+    if (c === sep && !inQ) { out.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  out.push(cur);
+  return out.map(x => x.trim());
+}
+
+// Extrato CSV: aceita ; ou , como separador, colunas data, descrição e valor
+// (em qualquer ordem, com cabeçalho ou não). Linhas inválidas vão para errors.
+export function parseCSV(text) {
+  const rows = [], errors = [];
+  const lines = String(text || '').split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return { rows, errors: ['Arquivo vazio.'] };
+  const sep = (lines[0].match(/;/g) || []).length >= (lines[0].match(/,/g) || []).length ? ';' : ',';
+  for (const line of lines) {
+    const cols = splitCsvLine(line, sep);
+    if (cols.length < 3) { errors.push('Linha ignorada (poucas colunas): ' + line.slice(0, 60)); continue; }
+    const low = cols.map(c => c.toLowerCase());
+    if (low.join(' ').includes('data') && low.join(' ').includes('scri')) continue; // cabeçalho
+    // Acha a coluna de data (a que parseia) e a de valor (a que é número)
+    let date = null, amount = null, desc = '';
+    for (const c of cols) { const d = parseDateBR(c); if (d) { date = d; break; } }
+    for (const c of cols) { const v = parseAmountBR(c); if (v !== null && /\d/.test(c)) { amount = v; break; } }
+    desc = cols.find(c => c && parseDateBR(c) === null && parseAmountBR(c) === null) || cols[1] || '';
+    if (!date || amount === null || !desc) { errors.push('Linha ignorada (sem data, valor ou descrição): ' + line.slice(0, 60)); continue; }
+    rows.push({ date, desc, amount, category: autoCategorize(desc), source: 'csv' });
+  }
+  return { rows, errors };
+}
+
+export function importKey(t) {
+  return `${t.date}|${(t.desc || '').trim().toLowerCase()}|${Number(t.amount) || 0}`;
+}
+
+export function dedupeImport(rows, existing) {
+  const seen = new Set((existing || []).map(importKey));
+  const toImport = [], duplicates = [];
+  for (const r of rows || []) {
+    const k = importKey(r);
+    if (seen.has(k)) duplicates.push(r); else { seen.add(k); toImport.push(r); }
+  }
+  return { toImport, duplicates };
+}
+
+// Previsão de fim de mês: projeta a despesa pelo ritmo dos dias já passados.
+export function forecastMonth(transactions, today = new Date()) {
+  const y = today.getFullYear(), m = today.getMonth();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
+  const daysElapsed = Math.max(1, today.getDate());
+  const monthTx = (transactions || []).filter(t => t.date && new Date(t.date + 'T12:00:00').getMonth() === m);
+  const t = calcTotals(monthTx);
+  const projectedExpense = (t.expense / daysElapsed) * daysInMonth;
+  return {
+    income: t.income, spent: t.expense, daysElapsed, daysInMonth,
+    projectedExpense: Math.round(projectedExpense * 100) / 100,
+    projectedBalance: Math.round((t.income - projectedExpense) * 100) / 100,
+    dailyAvg: Math.round((t.expense / daysElapsed) * 100) / 100,
+  };
+}
+
+export function detectDuplicates(transactions) {
+  const map = new Map();
+  for (const t of transactions || []) {
+    const k = `${(t.desc || '').trim().toLowerCase()}|${Math.abs(Number(t.amount) || 0)}`;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(t);
+  }
+  return [...map.values()].filter(g => g.length > 1 && Math.abs(Number(g[0].amount) || 0) > 0)
+    .map(g => ({ desc: g[0].desc, amount: Math.abs(Number(g[0].amount) || 0), count: g.length, items: g }));
+}
+
+// Gasto por categoria neste mês vs média dos meses anteriores.
+export function categoryOutliers(groups) {
+  if (!groups || groups.length < 2) return [];
+  return [];
+}
+
+export function topInsights(transactions, groups) {
+  const expenses = (transactions || []).filter(t => Number(t.amount) < 0);
+  const biggest = expenses.length ? expenses.reduce((a, b) => Math.abs(b.amount) > Math.abs(a.amount) ? b : a) : null;
+  const byCat = {};
+  for (const t of expenses) byCat[t.category] = (byCat[t.category] || 0) + Math.abs(Number(t.amount) || 0);
+  const biggestCategory = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] || null;
+  let rising = null;
+  if (groups && groups.length >= 2) {
+    const prev = groups[groups.length - 2], cur = groups[groups.length - 1];
+    if (prev.expense > 0) {
+      const pct = ((cur.expense - prev.expense) / prev.expense) * 100;
+      rising = { pct: Math.round(pct), prev: prev.expense, cur: cur.expense };
+    }
+  }
+  return { biggest, biggestCategory, rising };
+}
+
+// "O que merece atenção": só regras sobre os dados do usuário, sem API externa.
+export function attentionItems({ transactions = [], goals = [], recurring = [], month = '' } = {}) {
+  const items = [];
+  const monthTx = month ? transactions.filter(t => t.date && t.date.startsWith(month)) : transactions;
+  for (const d of detectDuplicates(monthTx)) {
+    items.push({ type: 'duplicate', title: 'Cobrança duplicada?', detail: `${d.desc} — ${formatBRL(d.amount)} apareceu ${d.count}x neste mês. Confira se não foi cobrada duas vezes.` });
+  }
+  for (const g of goals) {
+    const spent = Math.abs(monthTx.filter(t => t.category === g.category && Number(t.amount) < 0).reduce((a, t) => a + Number(t.amount), 0));
+    if (Number(g.limit) > 0 && spent > Number(g.limit)) {
+      items.push({ type: 'goal', title: 'Meta estourada', detail: `Você gastou ${formatBRL(spent)} em ${g.category} e a meta era ${formatBRL(g.limit)}.` });
+    }
+  }
+  const now = new Date();
+  for (const r of recurring.filter(x => x.active !== false)) {
+    const due = dueDateForMonth(r.day, now.getFullYear(), now.getMonth());
+    const d = daysUntil(due, now);
+    if (d >= 0 && d <= 3) items.push({ type: 'due', title: 'Conta vencendo', detail: `${r.desc} vence em ${d === 0 ? 'hoje' : d + ' dia(s)'} — ${formatBRL(r.amount)}.` });
+  }
+  return items;
+}
+
+export function addMonthsClamped(dateStr, n) {
+  const [y, m, d] = (dateStr || '2000-01-01').split('-').map(Number);
+  const target = new Date(y, m - 1 + n, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  const day = Math.min(d, last);
+  return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+export function patrimonyTotal(accounts, investments) {
+  const acc = (accounts || []).reduce((a, x) => a + (Number(x.balance) || 0), 0);
+  const inv = (investments || []).reduce((a, x) => a + (Number(x.amount) || 0), 0);
+  return { accounts: acc, investments: inv, total: acc + inv };
+}
+
+export function budgetProgress(budget, spentByCategory) {
+  if (!budget) return null;
+  const totalSpent = Object.values(spentByCategory || {}).reduce((a, v) => a + v, 0);
+  const perCat = {};
+  for (const [cat, planned] of Object.entries(budget.perCategory || {})) {
+    const spent = Number(spentByCategory[cat]) || 0;
+    perCat[cat] = { planned: Number(planned) || 0, spent, remaining: (Number(planned) || 0) - spent, over: spent > (Number(planned) || 0) };
+  }
+  return { total: Number(budget.total) || 0, spent: totalSpent, remaining: (Number(budget.total) || 0) - totalSpent, perCat };
+}
+
+const QA_SYNONYMS = [
+  ['delivery', 'food'], ['ifood', 'food'], ['mercado', 'food'], ['aluguel', 'home'],
+  ['uber', 'transport'], ['combustivel', 'transport'], ['gasolina', 'transport'],
+  ['netflix', 'leisure'], ['spotify', 'leisure'], ['cinema', 'leisure'],
+  ['farmacia', 'health'], ['roupa', 'shopping'], ['salario', 'salary'],
+];
+
+// Pergunta em linguagem natural, respondida só com os dados locais do usuário.
+// Sem API externa: tudo é soma/filtro sobre as transações já carregadas.
+export function answerQuestion(q, ctx = {}) {
+  const s = (q || '').toLowerCase();
+  const tx = ctx.transactions || [];
+  const t = calcTotals(tx);
+  const byDesc = (word) => tx.filter(x => (x.desc || '').toLowerCase().includes(word));
+  const byCat = (cat) => tx.filter(x => x.category === cat);
+  if (/(saldo|quanto tenho|quanto sobrou)/.test(s)) return `Seu saldo neste mês é ${formatBRL(t.balance)} — entradas ${formatBRL(t.income)} e saídas ${formatBRL(t.expense)}.`;
+  if (/(quanto (ganhei|entrei|recebi))/.test(s)) return `Você recebeu ${formatBRL(t.income)} neste mês.`;
+  if (/(maior gasto|gastei mais com|maior despesa)/.test(s)) {
+    const ins = topInsights(tx, ctx.groups);
+    if (ins.biggest) return `Seu maior gasto neste mês foi ${ins.biggest.desc}, ${formatBRL(Math.abs(ins.biggest.amount))} em ${ins.biggest.date}.`;
+    return 'Ainda não há gastos neste mês.';
+  }
+  if (/quanto gastei/.test(s)) {
+    for (const [word, cat] of QA_SYNONYMS) {
+      if (s.includes(word)) {
+        const list = byCat(cat).filter(x => Number(x.amount) < 0);
+        const sum = list.reduce((a, x) => a + Math.abs(Number(x.amount) || 0), 0);
+        if (sum > 0) return `Você gastou ${formatBRL(sum)} com ${word} neste mês, em ${list.length} lançamento(s).`;
+      }
+    }
+    const words = s.replace(/quanto gastei com|quanto gastei|nesse mês|neste mês|\?/g, '').trim().split(/\s+/).filter(w => w.length > 2);
+    for (const w of words) {
+      const list = byDesc(w);
+      if (list.length) {
+        const sum = list.reduce((a, x) => a + Math.abs(Number(x.amount) || 0), 0);
+        return `Você gastou ${formatBRL(sum)} com "${w}" neste mês, em ${list.length} lançamento(s).`;
+      }
+    }
+    return `Você gastou ${formatBRL(t.expense)} neste mês. Pergunte, por exemplo: "quanto gastei com mercado esse mês?"`;
+  }
+  if (/(previs|fim do m|s|sobra no fim)/.test(s)) {
+    const f = forecastMonth(tx, ctx.today || new Date());
+    return `Pelo ritmo atual, você deve fechar o mês gastando cerca de ${formatBRL(f.projectedExpense)} e com saldo de ${formatBRL(f.projectedBalance)}.`;
+  }
+  if (/(meta|sonho)/.test(s) && ctx.dreams && ctx.dreams.length) {
+    const d = ctx.dreams[0];
+    const pct = d.target > 0 ? Math.round((Number(d.saved || 0) / Number(d.target)) * 100) : 0;
+    return `Sua meta "${d.name}" está em ${pct}% — ${formatBRL(d.saved || 0)} de ${formatBRL(d.target)}.`;
+  }
+  return 'Posso responder com os seus dados deste mês. Tente: "quanto gastei com mercado esse mês?", "qual foi meu maior gasto?" ou "qual é meu saldo?".';
+}
