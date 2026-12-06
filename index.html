@@ -25,6 +25,7 @@
         .hide-scroll::-webkit-scrollbar { display: none; }
         .hide-scroll { -ms-overflow-style: none; }
         button { cursor: pointer; }
+        @media print { body > *:not(#print-area) { display: none !important; } #print-area { display: block !important; color: #000; } #print-area table { width: 100%; border-collapse: collapse; } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes slideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
         .loader { border: 4px solid #f3f3f3; border-top: 4px solid #4f46e5; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
@@ -71,6 +72,22 @@
                         <label for="edit-date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
                         <input type="date" id="edit-date" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
                     </div>
+                </div>
+                <div>
+                    <label for="edit-category" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Categoria</label>
+                    <select id="edit-category" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                        <option value="salary">Receita</option>
+<option value="freelance">Freelance</option>
+<option value="food">Alimentação</option>
+<option value="transport">Transporte</option>
+<option value="home">Casa</option>
+<option value="education">Educação</option>
+<option value="leisure">Lazer</option>
+<option value="health">Saúde</option>
+<option value="invest">Investimentos</option>
+<option value="shopping">Compras</option>
+<option value="other">Outros</option>
+                    </select>
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModal()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
@@ -169,10 +186,18 @@
                         <i data-lucide="moon" id="theme-icon" class="w-5 h-5"></i>
                     </button>
                     <span id="user-name" class="text-sm font-medium hidden sm:block dark:text-gray-300">...</span>
+                    <span id="plan-badge" class="text-xs font-bold px-2 py-1 rounded-full bg-gray-200 dark:bg-gray-700 dark:text-gray-200">Gratuito</span>
                     <button id="logout-btn" class="text-red-500 hover:text-red-700 cursor-pointer" aria-label="Sair"><i data-lucide="log-out" class="w-5 h-5"></i></button>
                 </div>
             </div>
         </nav>
+
+        <div id="shared-banner" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+            <div class="bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 rounded-xl p-3 flex justify-between items-center gap-3">
+                <p class="text-sm dark:text-gray-200">Visualizando a carteira compartilhada de <b id="shared-banner-name"></b> (somente leitura).</p>
+                <button onclick="voltarMinhaCarteira()" class="text-sm font-bold text-indigo-600 dark:text-indigo-300 shrink-0">Voltar para minha carteira</button>
+            </div>
+        </div>
 
         <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -214,8 +239,62 @@
                 </div>
             </div>
 
+
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="lg:col-span-1 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Metas do mês</h3>
+                        <button onclick="abrirModalMeta()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova meta</button>
+                    </div>
+                    <div id="goals-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Contas fixas</h3>
+                        <button onclick="abrirModalRecorrente()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova conta</button>
+                    </div>
+                    <div id="recurring-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Lembretes de vencimento</h3>
+                    <div id="reminders-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Evolução — últimos 6 meses</h3>
+                    <div class="h-64"><canvas id="evolutionChart"></canvas></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Mês atual x anterior</h3>
+                    <table class="w-full text-left"><thead><tr class="text-xs text-gray-400 uppercase"><th class="p-3"></th><th class="p-3">Anterior</th><th class="p-3">Atual</th><th class="p-3">Variação</th></tr></thead><tbody id="compare-body"><tr><td colspan="4" class="p-3 text-sm text-gray-400">Carregando...</td></tr></tbody></table>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Histórico mensal</h3>
+                    <p class="text-xs text-gray-400 mb-2">Toque num mês para ver os lançamentos dele.</p>
+                    <div id="monthly-history"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Plano e compartilhamento</h3>
+                    <p id="plan-info" class="text-sm text-gray-500 dark:text-gray-400 mb-3">Plano Gratuito.</p>
+                    <button id="pro-btn" onclick="ativarProDemo()" class="owner-only mb-4 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Ativar Pro (demonstração — nada é cobrado)</button>
+                    <form id="share-form" class="owner-only flex gap-2 mb-4">
+                        <input type="email" id="share-email" placeholder="E-mail de quem vai ver sua carteira" class="flex-1 p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white text-sm" required>
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Compartilhar</button>
+                    </form>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilhei com</h4><div id="my-shares-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
+                        <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilharam comigo</h4><div id="shared-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div id="add-form-card" class="owner-only lg:col-span-1 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-5">Adicionar Movimentação</h3>
                     <form id="transaction-form" class="space-y-4">
                         <div>
@@ -260,9 +339,25 @@
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                     <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
                         <h3 class="text-lg font-bold text-gray-900 dark:text-white">Histórico</h3>
-                        <div class="flex gap-2">
+                        <div class="flex gap-2 flex-wrap items-center">
+                            <input id="search-input" type="text" placeholder="Buscar..." class="px-3 py-1 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-lg text-sm dark:text-white w-32">
+                            <select id="category-filter" class="px-3 py-1 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Filtrar por categoria">
+                                <option value="">Todas as categorias</option>
+                                <option value="salary">Receita</option>
+<option value="freelance">Freelance</option>
+<option value="food">Alimentação</option>
+<option value="transport">Transporte</option>
+<option value="home">Casa</option>
+<option value="education">Educação</option>
+<option value="leisure">Lazer</option>
+<option value="health">Saúde</option>
+<option value="invest">Investimentos</option>
+<option value="shopping">Compras</option>
+<option value="other">Outros</option>
+                            </select>
                             <select id="month-filter" class="px-3 py-1 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Filtro"></select>
                             <button onclick="exportarCSV()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar CSV"><i data-lucide="download" class="w-4 h-4"></i></button>
+                            <button onclick="exportarPDF()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar PDF">PDF</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full text-left"><tbody id="transaction-list" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody></table></div>
@@ -270,6 +365,91 @@
             </div>
         </main>
     </div>
+    <div id="goal-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Nova meta do mês</h3>
+            <form id="goal-form" class="space-y-4">
+                <div>
+                    <label for="goal-category" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Categoria</label>
+                    <select id="goal-category" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                        <option value="food">Alimentação</option>
+<option value="transport">Transporte</option>
+<option value="home">Casa</option>
+<option value="education">Educação</option>
+<option value="leisure">Lazer</option>
+<option value="health">Saúde</option>
+<option value="invest">Investimentos</option>
+<option value="shopping">Compras</option>
+<option value="other">Outros</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="goal-limit" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Limite mensal</label>
+                    <input type="text" id="goal-limit" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalMeta()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Criar meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="recurring-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Nova conta fixa</h3>
+            <form id="recurring-form" class="space-y-4">
+                <div>
+                    <label for="rec-desc" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Descrição</label>
+                    <input type="text" id="rec-desc" placeholder="Ex: Aluguel" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="rec-amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
+                        <input type="text" id="rec-amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                    <div>
+                        <label for="rec-day" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Dia do vencimento</label>
+                        <input type="number" id="rec-day" min="1" max="31" value="10" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="rec-category" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Categoria</label>
+                        <select id="rec-category" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                            <option value="salary">Receita</option>
+<option value="freelance">Freelance</option>
+<option value="food">Alimentação</option>
+<option value="transport">Transporte</option>
+<option value="home">Casa</option>
+<option value="education">Educação</option>
+<option value="leisure">Lazer</option>
+<option value="health">Saúde</option>
+<option value="invest">Investimentos</option>
+<option value="shopping">Compras</option>
+<option value="other">Outros</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="rec-type" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Tipo</label>
+                        <select id="rec-type" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                            <option value="expense">Saída</option>
+                            <option value="income">Entrada</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalRecorrente()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Criar conta fixa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="max-w-6xl mx-auto px-4 pb-8 text-center text-xs text-gray-400">
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 2.0
+    </footer>
+    <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function authed() { return request.auth != null; }
+    function isOwner(uid) { return authed() && request.auth.uid == uid; }
+    // A carteira do dono é legível por convidados listados em shares/{ownerUid}.guests
+    function isSharedGuest(ownerUid) {
+      return authed()
+        && exists(/databases/$(database)/documents/shares/$(ownerUid))
+        && request.auth.token.email in get(/databases/$(database)/documents/shares/$(ownerUid)).data.guests;
+    }
+    function canReadWallet(uid) { return isOwner(uid) || isSharedGuest(uid); }
+
+    // Transações, cartões, metas e contas fixas: só o dono escreve; dono e convidado leem.
+    match /transactions/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /cards/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /goals/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /recurring/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+
+    // Perfil do usuário (plano): cada um lê qualquer perfil autenticado (para o convite),
+    // mas só escreve no próprio documento.
+    match /users/{uid} {
+      allow read: if authed();
+      allow write: if isOwner(uid);
+    }
+
+    // Compartilhamento: um documento por dono (id = uid do dono), com a lista `guests`.
+    // Só o dono cria/altera; qualquer usuário autenticado pode ler (para aceitar o convite).
+    match /shares/{ownerUid} {
+      allow read: if authed();
+      allow write: if isOwner(ownerUid);
+    }
+  }
+}
+
+// IMPORTANTE: estas regras NÃO são aplicadas automaticamente pelo GitHub/Vercel.
+// Para valerem, publique este arquivo no console do Firebase:
+// Firebase Console > Firestore Database > Regras > cole o conteúdo e clique em Publicar.
+// Enquanto isso, o app continua filtrando tudo por uid nas consultas (como já fazia).
