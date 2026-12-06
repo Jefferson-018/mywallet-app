@@ -823,13 +823,18 @@ function renderMonthlySections() {
     if (cmpBody) {
         const semDados = cmp.prev.income === 0 && cmp.prev.expense === 0 && cmp.prev.balance === 0
             && cmp.cur.income === 0 && cmp.cur.expense === 0 && cmp.cur.balance === 0;
-        if (semDados) { cmpBody.innerHTML = '<tr><td colspan="4" class="p-2 text-sm text-gray-400">Sem lançamentos neste mês nem no anterior para comparar.</td></tr>'; }
+        if (semDados) { cmpBody.innerHTML = '<p class="text-sm text-gray-400">Sem lançamentos neste mês nem no anterior para comparar.</p>'; }
         else {
             const fmtPct = (v) => v === null ? '—' : (v > 0 ? '+' : '') + v.toFixed(0) + '%';
-            cmpBody.innerHTML = `
-                <tr class="border-b border-gray-100 dark:border-gray-700 text-sm"><td class="p-2 dark:text-gray-200">Entradas</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.prev.income)}</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.cur.income)}</td><td class="p-2 whitespace-nowrap font-bold">${fmtPct(cmp.incomeDelta)}</td></tr>
-                <tr class="border-b border-gray-100 dark:border-gray-700 text-sm"><td class="p-2 dark:text-gray-200">Saídas</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.prev.expense)}</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.cur.expense)}</td><td class="p-2 whitespace-nowrap font-bold">${fmtPct(cmp.expenseDelta)}</td></tr>
-                <tr class="text-sm"><td class="p-2 dark:text-gray-200">Saldo</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.prev.balance)}</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.cur.balance)}</td><td class="p-2 whitespace-nowrap font-bold">${formatBRL(cmp.balanceDelta)}</td></tr>`;
+            const row = (label, prev, cur, delta) => `
+                <div class="cmp-row">
+                    <div class="cmp-label">${label}</div>
+                    <div class="cmp-vals"><span class="text-gray-400">Ant.</span><span>${formatBRL(prev)}</span><span class="cmp-arrow">→</span><span class="cmp-cur">${formatBRL(cur)}</span><span class="cmp-delta">${delta}</span></div>
+                </div>`;
+            cmpBody.innerHTML =
+                row('Entradas', cmp.prev.income, cmp.cur.income, fmtPct(cmp.incomeDelta)) +
+                row('Saídas', cmp.prev.expense, cmp.cur.expense, fmtPct(cmp.expenseDelta)) +
+                row('Saldo', cmp.prev.balance, cmp.cur.balance, formatBRL(cmp.balanceDelta));
         }
     }
     const ctx = document.getElementById('evolutionChart');
@@ -838,7 +843,7 @@ function renderMonthlySections() {
         const isDark = document.documentElement.classList.contains('dark');
         evolutionChartInstance = new Chart(ctx, {
             type: 'bar',
-            data: { labels: last6.map(g => g.month), datasets: [
+            data: { labels: last6.map(g => formatMonthLabel(g.month)), datasets: [
                 { label: 'Entradas', data: last6.map(g => g.income), backgroundColor: '#10b981' },
                 { label: 'Saídas', data: last6.map(g => g.expense), backgroundColor: '#ef4444' },
             ]},
@@ -1122,7 +1127,7 @@ function renderBudget() {
     const cats = Object.entries(p.perCat).filter(([, v]) => v.planned > 0);
     box.innerHTML = `
         <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado: <b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento: ' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta: ' + formatBRL(p.remaining)}</span></div>
-        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-indigo-600'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
+        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-gradient-to-r from-indigo-600 to-violet-600'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
         ${cats.length ? cats.map(([cat, v]) => `
             <div class="mb-2">
                 <div class="flex justify-between text-xs"><span class="dark:text-gray-200">${categoryConfig[cat]?.label || cat}</span><span class="text-gray-500">${formatBRL(v.spent)} de ${formatBRL(v.planned)}</span></div>
@@ -1192,7 +1197,7 @@ function renderDreams() {
         const pct = target > 0 ? Math.min(100, Math.round(saved / target * 100)) : 0;
         return `<div class="mb-4">
             <div class="flex justify-between text-sm"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
-            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-indigo-600" style="width:${pct}%"></div></div>
+            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600" style="width:${pct}%"></div></div>
             <div class="flex justify-between items-center text-xs mt-1">
                 <span class="text-gray-400">${pct}% — faltam ${formatBRL(Math.max(0, target - saved))}</span>
                 ${activeWalletReadOnly ? '' : `<span class="flex gap-2">
