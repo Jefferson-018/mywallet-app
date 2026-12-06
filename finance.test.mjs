@@ -228,3 +228,6 @@ ok('expenseByCategory: divide as saídas por categoria, sem as entradas', () => 
   assert.equal(r[0].amount, 250);
   assert.equal(r[1].category, 'transport');
 });
+
+console.log(`\n${pass} passaram, ${fail} falharam (total, incluindo os testes novos).`);
+if (fail > 0) process.exit(1);
