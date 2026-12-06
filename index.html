@@ -73,9 +73,9 @@
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
         .rail-btn.active{background:rgba(198,244,50,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
-        /* bottom nav flutuante (celular) — fundo sólido: o vidro translúcido deixava o texto da página aparecer atrás dos ícones ao rolar */
-        .glass-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;width:calc(100% - 24px);max-width:480px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.35)}
-        html.dark .glass-nav{background:var(--surface);box-shadow:0 16px 40px -12px rgba(0,0,0,.8)}
+        /* bottom nav ancorada na borda inferior (celular) — fundo sólido e sem faixa livre embaixo: a barra flutuante a 16px deixava o conteúdo rolar e aparecer cortado na faixa abaixo dela */
+        .glass-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;width:100%;max-width:480px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-bottom:0;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
+        html.dark .glass-nav{background:var(--surface);box-shadow:0 -8px 30px -12px rgba(0,0,0,.8)}
         @media(min-width:768px){.glass-nav{display:none}}
         .bottom-nav-btn{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 2px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
         .bottom-nav-btn .nav-label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
