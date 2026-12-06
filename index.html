@@ -25,6 +25,28 @@
         .hide-scroll::-webkit-scrollbar { display: none; }
         .hide-scroll { -ms-overflow-style: none; }
         button { cursor: pointer; }
+        /* ---- Abas MyWallet 3.0 ---- */
+        .tab-btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; color: #4b5563; white-space: nowrap; transition: all .2s; min-height: 44px; }
+        .tab-btn:hover { background: #f3f4f6; color: #111827; }
+        .dark .tab-btn { color: #d1d5db; }
+        .dark .tab-btn:hover { background: #374151; color: #fff; }
+        .tab-btn.active { background: #4f46e5; color: #fff; box-shadow: 0 4px 12px rgba(79,70,229,.35); }
+        .tab-btn.active:hover { background: #4338ca; color: #fff; }
+        .tab-btn .lucide { width: 1.1rem; height: 1.1rem; }
+        .tab-panel { animation: fadeIn 0.35s ease-in-out; }
+        .tab-panel[hidden] { display: none; }
+        .section-head { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.25rem; }
+        .section-head .icon-box { flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; }
+        .dark .section-head .icon-box { background: #312e81; color: #a5b4fc; }
+        .section-head .icon-box .lucide { width: 1.25rem; height: 1.25rem; }
+        .step-dot { flex-shrink: 0; width: 1.75rem; height: 1.75rem; border-radius: 9999px; background: #4f46e5; color: #fff; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+        .bottom-nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.5rem 0 0.4rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; min-height: 56px; justify-content: center; }
+        .bottom-nav-btn .lucide { width: 1.35rem; height: 1.35rem; }
+        .bottom-nav-btn.active { color: #4f46e5; }
+        .dark .bottom-nav-btn { color: #9ca3af; }
+        .dark .bottom-nav-btn.active { color: #a5b4fc; }
+        input, select { min-height: 44px; }
+
         @media print { body > *:not(#print-area) { display: none !important; } #print-area { display: block !important; color: #000; } #print-area table { width: 100%; border-collapse: collapse; } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
         @keyframes slideIn { from { opacity: 0; transform: translateX(100%); } to { opacity: 1; transform: translateX(0); } }
@@ -143,15 +165,15 @@
                     <div>
                         <label for="card-bank" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Banco / Cor</label>
                         <select id="card-bank" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
-                            <option value="nubank">🟣 Nubank (Roxo)</option>
-                            <option value="itau">🟠 Itaú (Laranja)</option>
-                            <option value="bb">🟡 Banco do Brasil</option>
-                            <option value="santander">🔴 Santander</option>
-                            <option value="bradesco">🔴 Bradesco</option>
-                            <option value="inter">🟠 Inter (Laranja)</option>
-                            <option value="c6">⚫ C6 Bank (Preto)</option>
-                            <option value="blue">🔵 Azul (Genérico)</option>
-                            <option value="green">🟢 Verde (Genérico)</option>
+                            <option value="nubank">Nubank (Roxo)</option>
+                            <option value="itau">Itaú (Laranja)</option>
+                            <option value="bb">Banco do Brasil</option>
+                            <option value="santander">Santander</option>
+                            <option value="bradesco">Bradesco</option>
+                            <option value="inter">Inter (Laranja)</option>
+                            <option value="c6">C6 Bank (Preto)</option>
+                            <option value="blue">Azul (Genérico)</option>
+                            <option value="green">Verde (Genérico)</option>
                         </select>
                     </div>
                     <div>
@@ -209,6 +231,17 @@
             </div>
         </nav>
 
+        <div class="hidden md:block bg-white dark:bg-darkcard border-b border-gray-200 dark:border-gray-700 sticky top-16 z-40">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex gap-2 overflow-x-auto hide-scroll" role="tablist" aria-label="Seções do MyWallet">
+                    <button type="button" class="tab-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i> Visão geral</button>
+                    <button type="button" class="tab-btn" data-tab="add" onclick="mostrarAba('add')" aria-selected="false"><i data-lucide="plus-circle"></i> Adicionar</button>
+                    <button type="button" class="tab-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i> Transações</button>
+                    <button type="button" class="tab-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i> Cartões</button>
+                    <button type="button" class="tab-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i> Metas e contas</button>
+                    <button type="button" class="tab-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i> Plano</button>
+            </div>
+        </div>
+
         <div id="shared-banner" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
             <div class="bg-indigo-50 dark:bg-indigo-900/30 border border-indigo-200 dark:border-indigo-700 rounded-xl p-3 flex justify-between items-center gap-3">
                 <p class="text-sm dark:text-gray-200">Visualizando a carteira compartilhada de <b id="shared-banner-name"></b> (somente leitura).</p>
@@ -216,7 +249,21 @@
             </div>
         </div>
 
-        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-28 md:pb-12 space-y-8">
+            <div class="flex flex-wrap items-center gap-3 bg-white dark:bg-darkcard border border-gray-100 dark:border-gray-700 rounded-2xl px-4 py-3 shadow-sm">
+                <label for="month-filter" class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4"></i> Mês</label>
+                <select id="month-filter" class="px-3 py-1 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Filtro"></select>
+                <span class="text-xs text-gray-400 ml-auto hidden sm:block">Os valores de todas as abas seguem o mês selecionado.</span>
+            </div>
+
+            <section id="tab-overview" class="tab-panel space-y-8 ">
+                <div class="section-head">
+                    <div class="icon-box"><i data-lucide="layout-dashboard"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Visão geral</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Seu dinheiro em um só lugar — entradas, saídas, gráficos e evolução do mês selecionado.</p>
+                    </div>
+                </div>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div class="bg-emerald-500 p-6 rounded-2xl shadow-lg shadow-emerald-500/20 text-white card-hover relative overflow-hidden">
                     <div class="absolute right-0 top-0 opacity-10 transform translate-x-2 -translate-y-2"><i data-lucide="arrow-up-circle" class="w-24 h-24"></i></div>
@@ -235,14 +282,7 @@
                 </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="lg:col-span-3">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                        <i data-lucide="credit-card" class="w-5 h-5 text-indigo-500"></i> Meus Cartões
-                    </h3>
-                    <div id="cards-container" class="flex overflow-x-auto gap-4 pb-4 hide-scroll card-container-padding"></div>
-                </div>
-
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Gastos Diários</h3>
                     <div class="h-64"><canvas id="lineChart"></canvas></div>
@@ -254,29 +294,7 @@
                         <div id="no-data-msg" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden"><span class="text-sm">Sem dados</span></div>
                     </div>
                 </div>
-            </div>
-
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Metas do mês</h3>
-                        <button onclick="abrirModalMeta()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova meta</button>
-                    </div>
-                    <div id="goals-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
-                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Contas fixas</h3>
-                        <button onclick="abrirModalRecorrente()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova conta</button>
-                    </div>
-                    <div id="recurring-container"><p class="text-sm text-gray-400">Carregando...</p></div>
-                </div>
-                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Lembretes de vencimento</h3>
-                    <div id="reminders-container"><p class="text-sm text-gray-400">Carregando...</p></div>
-                </div>
-            </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
@@ -288,40 +306,33 @@
                     <table class="w-full text-left"><thead><tr class="text-xs text-gray-400 uppercase"><th class="p-3"></th><th class="p-3">Anterior</th><th class="p-3">Atual</th><th class="p-3">Variação</th></tr></thead><tbody id="compare-body"><tr><td colspan="4" class="p-3 text-sm text-gray-400">Carregando...</td></tr></tbody></table>
                 </div>
             </div>
+            </section>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Histórico mensal</h3>
-                    <p class="text-xs text-gray-400 mb-2">Toque num mês para ver os lançamentos dele.</p>
-                    <div id="monthly-history"><p class="text-sm text-gray-400">Carregando...</p></div>
-                </div>
-                <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Plano e compartilhamento</h3>
-                    <p id="plan-info" class="text-sm text-gray-500 dark:text-gray-400 mb-3">Plano Gratuito.</p>
-                    <button id="pro-btn" onclick="ativarProDemo()" class="owner-only mb-4 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Ativar Pro (demonstração — nada é cobrado)</button>
-                    <form id="share-form" class="owner-only flex gap-2 mb-4">
-                        <input type="email" id="share-email" placeholder="E-mail de quem vai ver sua carteira" class="flex-1 p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white text-sm" required>
-                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Compartilhar</button>
-                    </form>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilhei com</h4><div id="my-shares-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
-                        <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilharam comigo</h4><div id="shared-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
+            <section id="tab-add" class="tab-panel space-y-8 " hidden>
+                <div class="section-head">
+                    <div class="icon-box"><i data-lucide="plus-circle"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Adicionar movimentação</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Registre uma entrada ou saída em 3 passos. O valor aparece na hora no seu saldo.</p>
                     </div>
                 </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div id="add-form-card" class="owner-only lg:col-span-1 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto mb-2">
+                    <div class="flex items-center gap-3 bg-white dark:bg-darkcard border border-gray-100 dark:border-gray-700 rounded-2xl p-4"><span class="step-dot">1</span><div><p class="text-sm font-bold dark:text-white">Descrição</p><p class="text-xs text-gray-500 dark:text-gray-400">O que foi esse gasto ou entrada?</p></div></div>
+                    <div class="flex items-center gap-3 bg-white dark:bg-darkcard border border-gray-100 dark:border-gray-700 rounded-2xl p-4"><span class="step-dot">2</span><div><p class="text-sm font-bold dark:text-white">Valor e data</p><p class="text-xs text-gray-500 dark:text-gray-400">Quanto foi e quando aconteceu.</p></div></div>
+                    <div class="flex items-center gap-3 bg-white dark:bg-darkcard border border-gray-100 dark:border-gray-700 rounded-2xl p-4"><span class="step-dot">3</span><div><p class="text-sm font-bold dark:text-white">Categoria</p><p class="text-xs text-gray-500 dark:text-gray-400">Onde isso entra no seu orçamento.</p></div></div>
+                </div>
+                <div class="max-w-3xl mx-auto">
+                <div id="add-form-card" class="owner-only bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-5">Adicionar Movimentação</h3>
                     <form id="transaction-form" class="space-y-4">
                         <div>
                             <label for="desc" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Descrição</label>
-                            <input type="text" id="desc" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                            <input type="text" id="desc" placeholder="Ex: Mercado, salário, aluguel" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div>
                                 <label for="amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
-                                <input type="text" id="amount" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                                <input type="text" id="amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
                             </div>
                             <div>
                                 <label for="date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
@@ -331,27 +342,38 @@
                         <div>
                             <label for="category" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Categoria</label>
                             <select id="category" aria-label="Selecionar Categoria" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
-                                <option value="salary">💸 Receita</option>
-                                <option value="freelance">💻 Freelance</option>
-                                <option value="food">🍔 Alimentação</option>
-                                <option value="transport">🚗 Transporte</option>
-                                <option value="home">🏠 Casa</option>
-                                <option value="education">📚 Educação</option>
-                                <option value="leisure">🎮 Lazer</option>
-                                <option value="health">🏥 Saúde</option>
-                                <option value="invest">📈 Investimentos</option>
-                                <option value="shopping">🛍️ Compras</option>
-                                <option value="other">📦 Outros</option>
+                                <option value="salary">Receita</option>
+                                <option value="freelance">Freelance</option>
+                                <option value="food">Alimentação</option>
+                                <option value="transport">Transporte</option>
+                                <option value="home">Casa</option>
+                                <option value="education">Educação</option>
+                                <option value="leisure">Lazer</option>
+                                <option value="health">Saúde</option>
+                                <option value="invest">Investimentos</option>
+                                <option value="shopping">Compras</option>
+                                <option value="other">Outros</option>
                             </select>
                         </div>
                         <div>
                             <label for="transaction-source" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Forma de Pagamento</label>
                             <select id="transaction-source" aria-label="Forma de Pagamento" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
-                                <option value="wallet">💵 Carteira / Conta Corrente</option>
+                                <option value="wallet">Carteira / Conta Corrente</option>
                             </select>
                         </div>
                         <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition cursor-pointer">Adicionar</button>
                     </form>
+                </div>
+                </div>
+            </section>
+
+            <section id="tab-transactions" class="tab-panel space-y-8 " hidden>
+                <div class="section-head">
+                    <div class="icon-box"><i data-lucide="list"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Transações</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Busque, filtre e revise todos os seus lançamentos. Toque num mês do histórico para ver os lançamentos dele.</p>
+                    </div>
                 </div>
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                     <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
@@ -372,16 +394,107 @@
 <option value="shopping">Compras</option>
 <option value="other">Outros</option>
                             </select>
-                            <select id="month-filter" class="px-3 py-1 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Filtro"></select>
+                            
                             <button onclick="exportarCSV()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar CSV"><i data-lucide="download" class="w-4 h-4"></i></button>
                             <button onclick="exportarPDF()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar PDF">PDF</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full text-left"><tbody id="transaction-list" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody></table></div>
                 </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Histórico mensal</h3>
+                    <p class="text-xs text-gray-400 mb-2">Toque num mês para ver os lançamentos dele.</p>
+                    <div id="monthly-history"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                </div>
+            </section>
+
+            <section id="tab-cards" class="tab-panel space-y-8 " hidden>
+                <div class="section-head">
+                    <div class="icon-box"><i data-lucide="credit-card"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Meus cartões</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Seus cartões e o valor da fatura atual de cada um. Toque no lápis para editar.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-3">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                        <i data-lucide="credit-card" class="w-5 h-5 text-indigo-500"></i> Meus Cartões
+                    </h3>
+                    <div id="cards-container" class="flex overflow-x-auto gap-4 pb-4 hide-scroll card-container-padding"></div>
+                </div>
+                </div>
+            </section>
+
+            <section id="tab-goals" class="tab-panel space-y-8 " hidden>
+                <div class="section-head">
+                    <div class="icon-box"><i data-lucide="target"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Metas e contas</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Acompanhe suas metas do mês, suas contas fixas e os próximos vencimentos.</p>
+                    </div>
+                </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Metas do mês</h3>
+                        <button onclick="abrirModalMeta()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova meta</button>
+                    </div>
+                    <div id="goals-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Contas fixas</h3>
+                        <button onclick="abrirModalRecorrente()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova conta</button>
+                    </div>
+                    <div id="recurring-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Lembretes de vencimento</h3>
+                    <div id="reminders-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
             </div>
+            </section>
+
+            <section id="tab-plan" class="tab-panel space-y-8 " hidden>
+                <div class="section-head">
+                    <div class="icon-box"><i data-lucide="crown"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-gray-900 dark:text-white">Plano e compartilhamento</h2>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Seu plano atual e com quem você compartilha a sua carteira.</p>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Plano e compartilhamento</h3>
+                    <p id="plan-info" class="text-sm text-gray-500 dark:text-gray-400 mb-3">Plano Gratuito.</p>
+                    <button id="pro-btn" onclick="ativarProDemo()" class="owner-only mb-4 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Ativar Pro (demonstração — nada é cobrado)</button>
+                    <form id="share-form" class="owner-only flex gap-2 mb-4">
+                        <input type="email" id="share-email" placeholder="E-mail de quem vai ver sua carteira" class="flex-1 p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white text-sm" required>
+                        <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Compartilhar</button>
+                    </form>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilhei com</h4><div id="my-shares-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
+                        <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilharam comigo</h4><div id="shared-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
+                    </div>
+                </div>
+                </div>
+            </section>
         </main>
     </div>
+
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white dark:bg-darkcard border-t border-gray-200 dark:border-gray-700 flex" role="tablist" aria-label="Seções do MyWallet">
+            <button type="button" class="bottom-nav-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i> Visão geral</button>
+            <button type="button" class="bottom-nav-btn" data-tab="add" onclick="mostrarAba('add')" aria-selected="false"><i data-lucide="plus-circle"></i> Adicionar</button>
+            <button type="button" class="bottom-nav-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i> Transações</button>
+            <button type="button" class="bottom-nav-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i> Cartões</button>
+            <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i> Metas e contas</button>
+            <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i> Plano</button>
+    </nav>
+
     <div id="goal-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
         <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
             <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Nova meta do mês</h3>

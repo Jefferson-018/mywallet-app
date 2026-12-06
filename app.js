@@ -356,10 +356,10 @@ function carregarCartoes(uid) {
 }
 
 function popularSelectCartoes(cards) {
-    const defaultOption = '<option value="wallet">💵 Carteira / Conta Corrente</option>';
+    const defaultOption = '<option value="wallet">Carteira / Conta Corrente</option>';
     let options = defaultOption;
     cards.forEach(card => {
-        options += `<option value="${card.id}">💳 Cartão ${card.name} (Final ${card.last4})</option>`;
+        options += `<option value="${card.id}">Cartão ${card.name} (Final ${card.last4})</option>`;
     });
     sourceSelect.innerHTML = options;
 }
@@ -673,7 +673,7 @@ function renderRecorrentes() {
             <div class="flex items-center gap-2">
                 <span class="font-bold ${signed < 0 ? 'text-red-500' : 'text-green-500'}">${formatBRL(Math.abs(signed))}</span>
                 ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="text-xs px-2 py-1 bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 rounded-lg">Gerar no mês</button>
-                <button onclick="deletarRecorrente('${r.id}')" class="text-gray-400 hover:text-red-500">✕</button>`}
+                <button onclick="deletarRecorrente('${r.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}
             </div>
         </div>`;
     }).join('');
@@ -899,3 +899,31 @@ function showToast(msg) {
     t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${msg}`;
     c.appendChild(t); setTimeout(() => t.remove(), 3000);
 }
+
+// ==================== MyWallet 3.0 — Abas ====================
+// (O aviso de login em navegador interno já existe acima — não duplicado aqui.)
+// --- Abas ---
+const ABAS = ['overview', 'add', 'transactions', 'cards', 'goals', 'plan'];
+let abaAtual = 'overview';
+window.mostrarAba = (id) => {
+    if (!ABAS.includes(id)) return;
+    abaAtual = id;
+    document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== 'tab-' + id); });
+    document.querySelectorAll('.tab-btn, .bottom-nav-btn').forEach(b => {
+        const ativo = b.dataset.tab === id;
+        b.classList.toggle('active', ativo);
+        b.setAttribute('aria-selected', String(ativo));
+    });
+    if (window.lucide) lucide.createIcons();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (id === 'overview') {
+        // Os gráficos foram desenhados com a aba escondida (largura 0): redesenhar agora.
+        lastChartSig = '';
+        monthlySig = '';
+        renderCharts(filteredTransactions);
+        renderMonthlySections();
+        if (donutChartInstance) donutChartInstance.resize();
+        if (lineChartInstance) lineChartInstance.resize();
+        if (evolutionChartInstance) evolutionChartInstance.resize();
+    }
+};
