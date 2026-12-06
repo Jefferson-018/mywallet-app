@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyWallet — Saúde do app</title>
+<style>body{font-family:sans-serif;max-width:640px;margin:32px auto;padding:0 16px}li{margin:6px 0}.ok{color:green}.erro{color:red;font-weight:bold}.muted{color:#666}</style>
+</head>
+<body>
+<h1>MyWallet — Saúde do app</h1>
+<p class="muted">Versão 2.0 (Fases 1–4) · App estático, sem build · Firebase (projeto cashflow-app-59115) · Deploy Vercel</p>
+<h2>Arquivos do app</h2>
+<ul id="files"><li>Verificando...</li></ul>
+<h2>Funcionalidades</h2>
+<ul>
+  <li>Login Google (Firebase Auth)</li>
+  <li>Transações, cartões, metas, contas fixas e recorrentes (Firestore)</li>
+  <li>Comparativo mensal, gráfico de evolução, busca e filtros</li>
+  <li>Exportar CSV e PDF (impressão)</li>
+  <li>Planos Gratuito/Pro (demonstração) e carteira compartilhada</li>
+  <li>Testes: <a href="tests.html">tests.html</a> ou <code>node finance.test.mjs</code></li>
+</ul>
+<h2>Atenção</h2>
+<ul>
+  <li>As regras do Firestore (<code>firestore.rules</code>) precisam ser publicadas no console do Firebase para valerem — o GitHub/Vercel não aplicam regras sozinhos.</li>
+  <li>O plano Pro é uma demonstração: nada é cobrado.</li>
+</ul>
+<p><a href="index.html">Voltar ao app</a></p>
+<script>
+(async () => {
+  const ul = document.getElementById('files');
+  const files = ['index.html', 'app.js', 'firebase.js', 'finance.js'];
+  const rows = [];
+  for (const f of files) {
+    try {
+      const r = await fetch(f, { cache: 'no-store' });
+      rows.push(`<li class="${r.ok ? 'ok' : 'erro'}">${r.ok ? 'OK' : 'ERRO ' + r.status} — ${f}</li>`);
+    } catch (e) {
+      rows.push(`<li class="erro">ERRO — ${f} (${e.message})</li>`);
+    }
+  }
+  ul.innerHTML = rows.join('');
+})();
+</script>
+</body>
+</html>

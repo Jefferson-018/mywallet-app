@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyWallet — Testes</title>
+<style>body{font-family:sans-serif;max-width:640px;margin:32px auto;padding:0 16px}li{margin:6px 0}.pass{color:green}.fail{color:red;font-weight:bold}</style>
+</head>
+<body>
+<h1>MyWallet — Testes (finance.js)</h1>
+<p>Estes testes rodam no navegador, sem build. Mesmos testes do arquivo <code>finance.test.mjs</code> (rode com <code>node finance.test.mjs</code>).</p>
+<ul id="results"><li>Rodando...</li></ul>
+<p><a href="index.html">Voltar ao app</a> · <a href="saude.html">Saúde do app</a></p>
+<script type="module">
+import { calcTotals, groupByMonth, compareLastTwo, goalProgress, clampDay, dueDateForMonth, daysUntil, filterTransactions } from './finance.js';
+const results = [];
+function ok(name, fn) {
+  try { fn(); results.push(['pass', name]); }
+  catch (e) { results.push(['fail', name + ' — ' + e.message]); }
+}
+function eq(a, b) { if (a !== b) throw new Error('esperado ' + b + ', veio ' + a); }
+ok('calcTotals soma receitas e despesas', () => { const r = calcTotals([{amount:100},{amount:-30},{amount:50}]); eq(r.income,150); eq(r.expense,30); eq(r.balance,120); });
+ok('calcTotals lista vazia zera tudo', () => { const r = calcTotals([]); eq(r.balance,0); });
+ok('groupByMonth agrupa e ordena', () => { const g = groupByMonth([{amount:1000,date:'2026-11-05'},{amount:-200,date:'2026-11-10'},{amount:-100,date:'2026-12-01'}]); eq(g.length,2); eq(g[0].balance,800); });
+ok('compareLastTwo calcula variação', () => { const c = compareLastTwo([{month:'2026-11',income:1000,expense:500,balance:500},{month:'2026-12',income:1200,expense:400,balance:800}]); eq(c.incomeDelta,20); eq(c.balanceDelta,300); });
+ok('compareLastTwo retorna null com 1 mês', () => { if (compareLastTwo([{month:'2026-12',income:1,expense:0,balance:1}]) !== null) throw new Error('deveria ser null'); });
+ok('goalProgress calcula % e restante', () => { const p = goalProgress(150,500); eq(p.pct,30); eq(p.remaining,350); });
+ok('goalProgress marca estouro', () => { if (!goalProgress(600,500).over) throw new Error('deveria marcar over'); });
+ok('clampDay ajusta 31 para 28 em fev/2026', () => { eq(clampDay(31,2026,1),28); });
+ok('daysUntil conta dias', () => { eq(daysUntil(new Date(2026,11,15), new Date(2026,11,10)),5); });
+ok('filterTransactions busca e filtra', () => { const l=[{desc:'Mercado',category:'food'},{desc:'Uber',category:'transport'}]; eq(filterTransactions(l,{search:'mercado'}).length,1); eq(filterTransactions(l,{category:'food'}).length,1); });
+const ul = document.getElementById('results');
+ul.innerHTML = results.map(([s,n]) => `<li class="${s}">${s === 'pass' ? 'PASS' : 'FAIL'} — ${n}</li>`).join('');
+const fails = results.filter(r => r[0] === 'fail').length;
+const p = document.createElement('p');
+p.textContent = fails === 0 ? `${results.length} testes passaram.` : `${fails} teste(s) falharam.`;
+document.body.appendChild(p);
+</script>
+</body>
+</html>
