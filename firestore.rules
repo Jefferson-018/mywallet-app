@@ -34,6 +34,33 @@ service cloud.firestore {
       allow update, delete: if isOwner(resource.data.uid);
     }
 
+    // Contas, transferências, sonhos, orçamentos e investimentos: mesmo padrão.
+    match /accounts/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /transfers/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /dreams/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /budgets/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+    match /investments/{id} {
+      allow read: if canReadWallet(resource.data.uid);
+      allow create: if isOwner(request.resource.data.uid);
+      allow update, delete: if isOwner(resource.data.uid);
+    }
+
     // Perfil do usuário (plano): cada um lê qualquer perfil autenticado (para o convite),
     // mas só escreve no próprio documento.
     match /users/{uid} {
