@@ -26,7 +26,7 @@ export function groupByMonth(transactions) {
     .map(g => ({ ...g, balance: g.income - g.expense }));
 }
 
-export const CATEGORY_COLORS = ['#f97316', '#3b82f6', '#6366f1', '#06b6d4', '#a855f7', '#ef4444', '#eab308', '#ec4899', '#6b7280', '#10b981', '#14b8a6'];
+export const CATEGORY_COLORS = ['#6366f1', '#7c3aed', '#f97316', '#06b6d4', '#ec4899', '#10b981', '#eab308', '#ef4444', '#3b82f6', '#a855f7', '#14b8a6'];
 
 // Gasto por categoria (só saídas), ordenado do maior para o menor.
 // Usado pelo gráfico "Por Categoria", que antes mostrava só Entradas x Saídas.
