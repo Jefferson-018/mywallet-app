@@ -66,8 +66,8 @@
         .section-head .icon-box{flex-shrink:0;width:2.5rem;height:2.5rem;border-radius:.9rem;background:var(--surface2);color:var(--lime-ink);display:flex;align-items:center;justify-content:center}
         .section-head .icon-box .lucide{width:1.25rem;height:1.25rem}
         .step-dot{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:9999px;background:var(--lime);color:#0B0D10;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center}
-        /* sidebar fina (desktop) */
-        #side-rail{position:fixed;left:0;top:0;bottom:0;width:64px;z-index:50;display:none;flex-direction:column;align-items:center;gap:6px;padding:76px 0 16px;background:var(--surface);border-right:1px solid var(--line)}
+        /* sidebar fina (desktop) — ancorada ABAIXO do cabeçalho (h-16 64px + borda 1px = 65px): antes era top:0 com padding-top:76px e o ícone do topo ficava parcialmente cortado sob o cabeçalho ao rolar no PC; z-index 60 (acima do nav z-50) para nunca ficar por baixo dele */
+        #side-rail{position:fixed;left:0;top:65px;bottom:0;width:64px;z-index:60;display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 0 16px;background:var(--surface);border-right:1px solid var(--line)}
         @media(min-width:768px){#side-rail{display:flex}}
         .rail-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .2s}
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
@@ -327,7 +327,7 @@
         </div>
     </div>
 
-    <div id="app-screen" class="hidden fade-in">
+    <div id="app-screen" class="hidden">
         <nav class="mw-nav border-b border-gray-200/70 dark:border-gray-700/60 sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
                 <div class="flex items-center gap-2">
