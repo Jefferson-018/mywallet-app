@@ -9,9 +9,9 @@ const categoryConfig = {
     freelance: { label: 'Freelance', icon: 'laptop', color: 'text-emerald-600', bg: 'bg-emerald-100', type: 'income' },
     food: { label: 'Alimentação', icon: 'utensils', color: 'text-orange-600', bg: 'bg-orange-100', type: 'expense' },
     transport: { label: 'Transporte', icon: 'car', color: 'text-blue-600', bg: 'bg-blue-100', type: 'expense' },
-    home: { label: 'Casa', icon: 'home', color: 'text-indigo-600', bg: 'bg-indigo-100', type: 'expense' },
+    home: { label: 'Casa', icon: 'home', color: 'text-[#65a30d]', bg: 'bg-[#C6F432]/20', type: 'expense' },
     education: { label: 'Educação', icon: 'graduation-cap', color: 'text-cyan-600', bg: 'bg-cyan-100', type: 'expense' },
-    leisure: { label: 'Lazer', icon: 'gamepad-2', color: 'text-purple-600', bg: 'bg-purple-100', type: 'expense' },
+    leisure: { label: 'Lazer', icon: 'gamepad-2', color: 'text-rose-600', bg: 'bg-rose-100', type: 'expense' },
     health: { label: 'Saúde', icon: 'heart', color: 'text-red-600', bg: 'bg-red-100', type: 'expense' },
     invest: { label: 'Investimento', icon: 'trending-up', color: 'text-yellow-600', bg: 'bg-yellow-100', type: 'expense' },
     shopping: { label: 'Compras', icon: 'shopping-bag', color: 'text-pink-600', bg: 'bg-pink-100', type: 'expense' },
@@ -20,7 +20,7 @@ const categoryConfig = {
 
 // CORES DOS BANCOS
 const bankStyles = {
-    nubank: { bg: 'bg-gradient-to-br from-purple-600 to-purple-800' },
+    nubank: { bg: 'bg-[#0B0D10]' },
     itau: { bg: 'bg-gradient-to-br from-orange-500 to-orange-600' },
     bb: { bg: 'bg-gradient-to-br from-yellow-400 to-yellow-600' },
     santander: { bg: 'bg-gradient-to-br from-red-600 to-red-800' },
@@ -333,6 +333,7 @@ form.addEventListener('submit', async (e) => {
             aplicarFiltro();
         }
         form.reset();
+        if (window.fecharSheetAdicionar) window.fecharSheetAdicionar();
         const chk = document.getElementById('installment-check');
         if (chk) { chk.checked = false; document.getElementById('installment-fields')?.classList.add('hidden'); }
         document.getElementById('date').valueAsDate = new Date();
@@ -552,8 +553,8 @@ function renderCharts(transactions) {
     if (chartSig === lastChartSig) return;
     lastChartSig = chartSig;
     const isDark = document.documentElement.classList.contains('dark');
-    const textColor = isDark ? '#e5e7eb' : '#374151';
-    const gridColor = isDark ? '#374151' : '#e5e7eb';
+    const textColor = isDark ? '#F4F5F7' : '#5B6068';
+    const gridColor = isDark ? '#1B1F26' : '#E3E1D8';
 
     const ctxDonut = document.getElementById('expenseChart');
     const byCat = expenseByCategory(transactions);
@@ -608,7 +609,7 @@ function renderCharts(transactions) {
         type: 'line',
         data: {
             labels: Object.keys(expensesByDay),
-            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)', tension: 0.4, fill: true, pointRadius: 2 }]
+            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#C6F432', backgroundColor: 'rgba(198, 244, 50, 0.12)', tension: 0.4, fill: true, pointRadius: 2 }]
         },
         options: { 
             responsive: true, 
@@ -624,27 +625,39 @@ function renderCharts(transactions) {
 
 function renderList(transactions) {
     listElement.innerHTML = '';
-    if (transactions.length === 0) { listElement.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-gray-400">Vazio.</td></tr>'; return; }
+    if (transactions.length === 0) {
+        listElement.innerHTML = `<div class="empty-state"><i data-lucide="wallet"></i><p class="font-bold" style="color:var(--text)">Nenhuma transação ainda</p><p class="text-sm">Adicione a primeira e ela aparece aqui.</p><button type="button" onclick="abrirSheetAdicionar()" class="mt-3 px-4 py-2 btn-brand text-sm">Adicionar a primeira</button></div>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+    }
     transactions.forEach(t => {
         const conf = categoryConfig[t.category] || categoryConfig['other'];
         const isExpense = t.amount < 0;
         let fonteIcone = '';
-        if(t.source && t.source !== 'wallet') fonteIcone = '<i data-lucide="credit-card" class="w-3 h-3 text-indigo-500 ml-1"></i>';
-
-        const row = document.createElement('tr');
-        row.className = "hover:bg-gray-50 dark:hover:bg-gray-800 transition border-b border-gray-100 dark:border-gray-700";
+        if (t.source && t.source !== 'wallet') fonteIcone = '<i data-lucide="credit-card" class="w-3 h-3 ml-1" style="color:var(--lime-ink)"></i>';
+        const row = document.createElement('div');
+        row.className = "tx-row";
+        row.dataset.id = t.id;
         row.innerHTML = `
-            <td class="p-4"><div class="flex items-center gap-2"><div class="p-2 rounded ${conf.bg} dark:bg-opacity-20 ${conf.color}"><i data-lucide="${conf.icon}" class="w-4 h-4"></i></div><span class="text-sm dark:text-gray-200">${conf.label}</span></div></td>
-            <td class="p-4 text-sm dark:text-gray-300 flex items-center">${t.desc} ${fonteIcone}</td>
-            <td class="p-4 text-sm text-gray-500">${formatarData(t.date)}</td>
-            <td class="p-4 text-right font-bold text-sm ${isExpense ? 'text-red-500' : 'text-green-500'}">${Math.abs(t.amount).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</td>
-            <td class="p-4 text-center flex justify-center gap-2">
-                <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="text-gray-400 hover:text-indigo-500 transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                <button onclick="deletarItem('${t.id}')" aria-label="Excluir" class="text-gray-400 hover:text-red-500 transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-            </td>`;
+            <div class="tx-actions" aria-hidden="true">
+                <button type="button" onclick="prepararEdicao('${t.id}')" class="tx-edit">Editar</button>
+                <button type="button" onclick="deletarItem('${t.id}')" class="tx-del">Excluir</button>
+            </div>
+            <div class="tx-body">
+                <div class="p-2 rounded-xl ${conf.bg} ${conf.color} shrink-0"><i data-lucide="${conf.icon}" class="w-4 h-4"></i></div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-semibold truncate" style="color:var(--text)">${esc(t.desc)} ${fonteIcone}</p>
+                    <p class="text-xs" style="color:var(--muted)">${conf.label} · ${formatarData(t.date)} · ${isExpense ? 'Saída' : 'Entrada'}</p>
+                </div>
+                <p class="text-sm font-bold num whitespace-nowrap" style="color:${isExpense ? 'var(--expense)' : 'var(--income)'}">${isExpense ? '−' : '+'}${Math.abs(t.amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
+                <div class="hidden md:flex gap-2">
+                    <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="text-gray-400 hover:text-[#65a30d] dark:hover:text-[#C6F432] transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deletarItem('${t.id}')" aria-label="Excluir" class="text-gray-400 hover:text-red-500 transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                </div>
+            </div>`;
         listElement.appendChild(row);
     });
-    if(window.lucide) lucide.createIcons();
+    if (window.lucide) lucide.createIcons();
 }
 
 function renderValues(transactions) {
@@ -653,9 +666,13 @@ function renderValues(transactions) {
     const income = amounts.filter(item => item > 0).reduce((acc, item) => acc + item, 0);
     const expense = amounts.filter(item => item < 0).reduce((acc, item) => acc + item, 0);
     const format = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
-    document.getElementById('display-total').innerText = format(total);
-    document.getElementById('display-income').innerText = format(income);
-    document.getElementById('display-expense').innerText = format(Math.abs(expense));
+    animarNumero(document.getElementById('display-total'), total, format);
+    animarNumero(document.getElementById('display-income'), income, format);
+    animarNumero(document.getElementById('display-expense'), Math.abs(expense), format);
+    const compacto = document.getElementById('compact-saldo');
+    if (compacto) compacto.textContent = format(total);
+    const rotuloMes = document.getElementById('hero-month-label');
+    if (rotuloMes && monthFilter?.value) rotuloMes.textContent = formatMonthLabel(monthFilter.value);
 }
 
 // ==================== MyWallet 2.0 — Fases 1 a 4 ====================
@@ -749,7 +766,7 @@ function renderRecorrentes() {
             <div><p class="font-medium dark:text-gray-200">${r.desc}</p><p class="text-xs text-gray-400">Dia ${r.day} · ${label}</p></div>
             <div class="flex items-center gap-2">
                 <span class="font-bold ${signed < 0 ? 'text-red-500' : 'text-green-500'}">${formatBRL(Math.abs(signed))}</span>
-                ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="text-xs px-2 py-1 bg-indigo-100 dark:bg-indigo-900 text-indigo-600 dark:text-indigo-300 rounded-lg">Gerar no mês</button>
+                ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="text-xs px-2 py-1 bg-[#C6F432]/20 text-[#4D7C0F] dark:text-[#C6F432] rounded-lg">Gerar no mês</button>
                 <button onclick="deletarRecorrente('${r.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}
             </div>
         </div>`;
@@ -844,10 +861,10 @@ function renderMonthlySections() {
         evolutionChartInstance = new Chart(ctx, {
             type: 'bar',
             data: { labels: last6.map(g => formatMonthLabel(g.month)), datasets: [
-                { label: 'Entradas', data: last6.map(g => g.income), backgroundColor: '#10b981' },
-                { label: 'Saídas', data: last6.map(g => g.expense), backgroundColor: '#ef4444' },
+                { label: 'Entradas', data: last6.map(g => g.income), backgroundColor: '#3DDC97' },
+                { label: 'Saídas', data: last6.map(g => g.expense), backgroundColor: '#FF5C5C' },
             ]},
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#f3f4f6' : '#374151', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#f3f4f6' : '#374151' } }, x: { ticks: { color: isDark ? '#f3f4f6' : '#374151' } } } },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#F4F5F7' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } }, x: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } } } },
         });
     }
 }
@@ -1127,7 +1144,7 @@ function renderBudget() {
     const cats = Object.entries(p.perCat).filter(([, v]) => v.planned > 0);
     box.innerHTML = `
         <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado: <b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento: ' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta: ' + formatBRL(p.remaining)}</span></div>
-        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-gradient-to-r from-indigo-600 to-violet-600'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
+        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-[#C6F432]'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
         ${cats.length ? cats.map(([cat, v]) => `
             <div class="mb-2">
                 <div class="flex justify-between text-xs"><span class="dark:text-gray-200">${categoryConfig[cat]?.label || cat}</span><span class="text-gray-500">${formatBRL(v.spent)} de ${formatBRL(v.planned)}</span></div>
@@ -1197,16 +1214,24 @@ function renderDreams() {
         const pct = target > 0 ? Math.min(100, Math.round(saved / target * 100)) : 0;
         return `<div class="mb-4">
             <div class="flex justify-between text-sm"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
-            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-gradient-to-r from-indigo-600 to-violet-600" style="width:${pct}%"></div></div>
+            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#C6F432]" style="width:${pct}%"></div></div>
             <div class="flex justify-between items-center text-xs mt-1">
                 <span class="text-gray-400">${pct}% — faltam ${formatBRL(Math.max(0, target - saved))}</span>
                 ${activeWalletReadOnly ? '' : `<span class="flex gap-2">
-                    <button onclick="guardarSonho('${d.id}')" class="text-indigo-600 dark:text-indigo-400 font-bold">Guardar</button>
+                    <button onclick="guardarSonho('${d.id}')" class="font-bold" style="color:var(--lime-ink)">Guardar</button>
                     <button onclick="deletarSonho('${d.id}')" class="text-gray-400 hover:text-red-500">Excluir</button>
                 </span>`}
             </div>
         </div>`;
     }).join('');
+    allDreams.forEach(d => {
+        const target = Number(d.target) || 0, saved = Number(d.saved) || 0;
+        if (target > 0 && saved >= target && !sessionStorage.getItem('confete-' + d.id)) {
+            sessionStorage.setItem('confete-' + d.id, '1');
+            lancarConfete();
+            showToast('Meta batida: ' + d.name + '!');
+        }
+    });
 }
 
 window.guardarSonho = async (id) => {
@@ -1430,9 +1455,11 @@ const ABAS = ['overview', 'add', 'transactions', 'cards', 'goals', 'plan'];
 let abaAtual = 'overview';
 window.mostrarAba = (id) => {
     if (!ABAS.includes(id)) return;
+    if (id === 'add') { abrirSheetAdicionar(); return; }
+    fecharSheetAdicionar(true);
     abaAtual = id;
     document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== 'tab-' + id); });
-    document.querySelectorAll('.tab-btn, .bottom-nav-btn').forEach(b => {
+    document.querySelectorAll('.tab-btn, .bottom-nav-btn, .rail-btn').forEach(b => {
         const ativo = b.dataset.tab === id;
         b.classList.toggle('active', ativo);
         b.setAttribute('aria-selected', String(ativo));
@@ -1440,7 +1467,6 @@ window.mostrarAba = (id) => {
     if (window.lucide) lucide.createIcons();
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (id === 'overview') {
-        // Os gráficos foram desenhados com a aba escondida (largura 0): redesenhar agora.
         lastChartSig = '';
         monthlySig = '';
         renderCharts(filteredTransactions);
@@ -1448,5 +1474,144 @@ window.mostrarAba = (id) => {
         if (donutChartInstance) donutChartInstance.resize();
         if (lineChartInstance) lineChartInstance.resize();
         if (evolutionChartInstance) evolutionChartInstance.resize();
+    }
+};
+
+// ==================== MyWallet 4.0 — interações nativas ====================
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function animarNumero(el, valorFinal, format) {
+    if (!el) return;
+    if (REDUCED_MOTION) { el.textContent = format(valorFinal); return; }
+    const inicio = Number(el.dataset.valor || 0);
+    el.dataset.valor = String(valorFinal);
+    if (inicio === valorFinal) { el.textContent = format(valorFinal); return; }
+    const t0 = performance.now(), dur = 700;
+    const passo = (t) => {
+        const p = Math.min(1, (t - t0) / dur);
+        const e = 1 - Math.pow(1 - p, 3);
+        el.textContent = format(inicio + (valorFinal - inicio) * e);
+        if (p < 1) requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
+}
+// Bottom sheet (Adicionar)
+let abaAntesSheet = 'overview';
+window.abrirSheetAdicionar = () => {
+    if (abaAtual && abaAtual !== 'add') abaAntesSheet = abaAtual;
+    const sheet = document.getElementById('add-sheet');
+    const back = document.getElementById('add-backdrop');
+    if (!sheet) return;
+    sheet.hidden = false;
+    requestAnimationFrame(() => { sheet.classList.add('open'); back?.classList.add('open'); });
+    document.body.style.overflow = 'hidden';
+    document.querySelectorAll('.bottom-nav-btn, .rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'add'));
+    setTimeout(() => document.getElementById('desc')?.focus({ preventScroll: true }), 380);
+};
+window.fecharSheetAdicionar = (silencioso) => {
+    const sheet = document.getElementById('add-sheet');
+    const back = document.getElementById('add-backdrop');
+    if (!sheet || sheet.hidden) return;
+    sheet.classList.remove('open'); back?.classList.remove('open');
+    document.body.style.overflow = '';
+    setTimeout(() => { sheet.hidden = true; }, 380);
+    if (!silencioso) {
+        document.querySelectorAll('.bottom-nav-btn, .rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === abaAntesSheet));
+    }
+};
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharSheetAdicionar(); });
+// Arrastar o sheet para baixo fecha (alça)
+(() => {
+    const handle = document.getElementById('sheet-handle');
+    const sheet = document.getElementById('add-sheet');
+    if (!handle || !sheet) return;
+    let y0 = null, dy = 0;
+    handle.addEventListener('pointerdown', (e) => { y0 = e.clientY; handle.setPointerCapture(e.pointerId); });
+    handle.addEventListener('pointermove', (e) => {
+        if (y0 === null) return;
+        dy = Math.max(0, e.clientY - y0);
+        sheet.style.transform = `translateY(${dy}px)`;
+    });
+    handle.addEventListener('pointerup', () => {
+        sheet.style.transform = '';
+        if (dy > 110) fecharSheetAdicionar();
+        y0 = null; dy = 0;
+    });
+})();
+// Swipe nas transações: arrastar para a esquerda revela Editar/Excluir
+(() => {
+    const lista = document.getElementById('transaction-list');
+    if (!lista) return;
+    let x0 = null, row = null, dx = 0;
+    lista.addEventListener('pointerdown', (e) => {
+        row = e.target.closest('.tx-row');
+        if (!row || e.target.closest('button')) { row = null; return; }
+        x0 = e.clientX; dx = 0;
+    });
+    lista.addEventListener('pointermove', (e) => {
+        if (!row || x0 === null) return;
+        dx = Math.min(0, e.clientX - x0);
+        row.querySelector('.tx-body').style.transform = dx < -8 ? `translateX(${Math.max(dx, -148)}px)` : '';
+    });
+    const fim = () => {
+        if (!row) return;
+        const body = row.querySelector('.tx-body');
+        if (dx < -60) { row.classList.add('swiped'); body.style.transform = ''; }
+        else { row.classList.remove('swiped'); body.style.transform = ''; }
+        row = null; x0 = null; dx = 0;
+    };
+    lista.addEventListener('pointerup', fim);
+    lista.addEventListener('pointercancel', fim);
+    lista.addEventListener('click', (e) => {
+        const r = e.target.closest('.tx-row');
+        document.querySelectorAll('.tx-row.swiped').forEach(o => { if (o !== r) o.classList.remove('swiped'); });
+    });
+})();
+// Saldo encolhe e fixa no topo ao rolar + parallax leve do brilho
+(() => {
+    const glow = document.querySelector('.hero-glow');
+    let ticking = false;
+    window.addEventListener('scroll', () => {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(() => {
+            const y = window.scrollY || 0;
+            document.body.classList.toggle('scrolled', y > 140);
+            if (glow && !REDUCED_MOTION) glow.style.transform = `translateY(${y * 0.12}px)`;
+            ticking = false;
+        });
+    }, { passive: true });
+})();
+// Cards entram em cascata ao aparecer na tela
+(() => {
+    if (REDUCED_MOTION) return;
+    const io = new IntersectionObserver((entries) => {
+        entries.forEach((en, i) => {
+            if (en.isIntersecting) {
+                en.target.style.transitionDelay = Math.min(i * 60, 240) + 'ms';
+                en.target.classList.add('in');
+                io.unobserve(en.target);
+            }
+        });
+    }, { threshold: 0.08 });
+    const observar = () => document.querySelectorAll('.mw-card, .bento-hero, .bento-tile, .tx-row').forEach(el => {
+        if (!el.classList.contains('reveal')) el.classList.add('reveal');
+        io.observe(el);
+    });
+    observar();
+    new MutationObserver(observar).observe(document.getElementById('app-screen'), { childList: true, subtree: true });
+})();
+// Confete discreto ao bater uma meta
+window.lancarConfete = () => {
+    if (REDUCED_MOTION) return;
+    const cores = ['#C6F432', '#3DDC97', '#FF5C5C', '#F5B544', '#F4F5F7'];
+    for (let i = 0; i < 28; i++) {
+        const p = document.createElement('div');
+        p.className = 'confetti-piece';
+        p.style.left = Math.random() * 100 + 'vw';
+        p.style.background = cores[i % cores.length];
+        p.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+        p.style.animationDelay = (Math.random() * 0.4) + 's';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 3600);
     }
 };
