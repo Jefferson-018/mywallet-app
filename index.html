@@ -35,6 +35,7 @@
         .tab-btn .lucide { width: 1.1rem; height: 1.1rem; }
         .tab-panel { animation: fadeIn 0.35s ease-in-out; }
         .tab-panel[hidden] { display: none; }
+        .compare-table td, .compare-table th { white-space: nowrap; }
         .section-head { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1.25rem; }
         .section-head .icon-box { flex-shrink: 0; width: 2.5rem; height: 2.5rem; border-radius: 0.75rem; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; }
         .dark .section-head .icon-box { background: #312e81; color: #a5b4fc; }
@@ -370,7 +371,7 @@
                 </div>
                 <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Mês atual x anterior</h3>
-                    <table class="w-full text-left"><thead><tr class="text-xs text-gray-400 uppercase"><th class="p-3"></th><th class="p-3">Anterior</th><th class="p-3">Atual</th><th class="p-3">Variação</th></tr></thead><tbody id="compare-body"><tr><td colspan="4" class="p-3 text-sm text-gray-400">Carregando...</td></tr></tbody></table>
+                    <div class="overflow-x-auto"><table class="compare-table w-full text-left text-sm"><thead><tr class="text-xs text-gray-400 uppercase"><th class="p-2"></th><th class="p-2">Anterior</th><th class="p-2">Atual</th><th class="p-2">Variação</th></tr></thead><tbody id="compare-body"><tr><td colspan="4" class="p-2 text-sm text-gray-400">Carregando...</td></tr></tbody></table></div>
                 </div>
             </div>
             </section>
@@ -485,14 +486,14 @@
 <option value="other">Outros</option>
                             </select>
                             
-                            <button onclick="exportarCSV()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar CSV"><i data-lucide="download" class="w-4 h-4"></i></button>
+                            <button onclick="exportarCSV()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer flex items-center gap-1" aria-label="Exportar CSV"><i data-lucide="download" class="w-4 h-4"></i>CSV</button>
                             <button onclick="exportarPDF()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar PDF">PDF</button>
                         </div>
                     </div>
                     <div class="overflow-x-auto"><table class="w-full text-left"><tbody id="transaction-list" class="divide-y divide-gray-100 dark:divide-gray-700"></tbody></table></div>
                 </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="grid grid-cols-1 gap-6">
                 <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Histórico mensal</h3>
                     <p class="text-xs text-gray-400 mb-2">Toque num mês para ver os lançamentos dele.</p>
@@ -511,7 +512,7 @@
                 </div>
                 <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <div class="flex justify-between items-center mb-1">
-                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Minhas contas</h3>
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Contas bancárias</h3>
                         <button onclick="abrirModalConta()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova conta</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
@@ -523,9 +524,6 @@
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-3">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
-                        <i data-lucide="credit-card" class="w-5 h-5 text-indigo-500"></i> Meus Cartões
-                    </h3>
                     <div id="cards-container" class="flex overflow-x-auto gap-4 pb-4 hide-scroll card-container-padding"></div>
                 </div>
                 </div>
@@ -595,7 +593,6 @@
                 </div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
-                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Plano e compartilhamento</h3>
                     <p id="plan-info" class="text-sm text-gray-500 dark:text-gray-400 mb-3">Plano Gratuito.</p>
                     <button id="pro-btn" onclick="ativarProDemo()" class="owner-only mb-4 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Ativar Pro (demonstração — nada é cobrado)</button>
                     <form id="share-form" class="owner-only flex gap-2 mb-4">
