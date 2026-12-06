@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -114,6 +114,8 @@ if(themeToggle) {
         localStorage.setItem('theme', isDark ? 'dark' : 'light');
         updateThemeIcon(isDark);
         if(donutChartInstance) renderCharts(filteredTransactions);
+        monthlySig = '';
+        renderMonthlySections();
     });
 }
 
@@ -554,11 +556,11 @@ function renderCharts(transactions) {
     const gridColor = isDark ? '#374151' : '#e5e7eb';
 
     const ctxDonut = document.getElementById('expenseChart');
-    const income = transactions.filter(t => t.amount > 0).reduce((acc, t) => acc + t.amount, 0);
-    const expense = Math.abs(transactions.filter(t => t.amount < 0).reduce((acc, t) => acc + t.amount, 0));
-    
+    const byCat = expenseByCategory(transactions);
+    const expense = byCat.reduce((acc, c) => acc + c.amount, 0);
+
     if (donutChartInstance) donutChartInstance.destroy();
-    if (income === 0 && expense === 0) {
+    if (expense === 0) {
         document.getElementById('no-data-msg').classList.remove('hidden');
         ctxDonut.style.display = 'none';
     } else {
@@ -566,7 +568,7 @@ function renderCharts(transactions) {
         ctxDonut.style.display = 'block';
         donutChartInstance = new Chart(ctxDonut, {
             type: 'doughnut',
-            data: { labels: ['Entradas', 'Saídas'], datasets: [{ data: [income, expense], backgroundColor: ['#10b981', '#ef4444'], borderWidth: 0, hoverOffset: 4 }] },
+            data: { labels: byCat.map(c => categoryConfig[c.category]?.label || c.category), datasets: [{ data: byCat.map(c => c.amount), backgroundColor: byCat.map((_, i) => CATEGORY_COLORS[i % CATEGORY_COLORS.length]), borderWidth: 0, hoverOffset: 4 }] },
             options: { 
                 responsive: true, 
                 maintainAspectRatio: false, 
@@ -791,32 +793,43 @@ function renderLembretes() {
     box.innerHTML = items.length ? items.join('') : '<p class="text-sm text-gray-400">Nada vencendo nos próximos 3 dias.</p>';
 }
 
+const NOMES_MESES_CURTO = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+function formatMonthLabel(monthKey) {
+    const m = String(monthKey || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return monthKey;
+    return `${NOMES_MESES_CURTO[Number(m[2]) - 1]} ${m[1]}`;
+}
+
 function renderMonthlySections() {
-    const sig = allTransactions.map(t => t.id + ':' + t.amount + ':' + t.date).join(',');
+    const selectedMonth = monthFilter?.value || '';
+    const themeSig = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+    const sig = selectedMonth + '|' + themeSig + '|' + allTransactions.map(t => t.id + ':' + t.amount + ':' + t.date).join(',');
     if (sig === monthlySig) return;
     monthlySig = sig;
     const groups = groupByMonth(allTransactions);
-    const last6 = groups.slice(-6);
+    const last6 = groups.filter(g => !selectedMonth || g.month <= selectedMonth).slice(-6);
     const hist = document.getElementById('monthly-history');
     if (hist) {
         hist.innerHTML = last6.length ? [...last6].reverse().map(g => `
-            <button onclick="selecionarMes('${g.month}')" class="w-full flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded px-1">
-                <span class="font-medium dark:text-gray-200">${g.month}</span>
-                <span class="text-green-500">+${formatBRL(g.income)}</span>
-                <span class="text-red-500">−${formatBRL(g.expense)}</span>
-                <span class="font-bold dark:text-gray-100">${formatBRL(g.balance)}</span>
+            <button onclick="selecionarMes('${g.month}')" class="w-full flex items-center gap-2 py-2 border-b border-gray-100 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded px-1">
+                <span class="font-medium dark:text-gray-200 whitespace-nowrap">${formatMonthLabel(g.month)}</span>
+                <span class="ml-auto text-green-500 whitespace-nowrap">+${formatBRL(g.income)}</span>
+                <span class="text-red-500 whitespace-nowrap">−${formatBRL(g.expense)}</span>
+                <span class="font-bold dark:text-gray-100 whitespace-nowrap">${formatBRL(g.balance)}</span>
             </button>`).join('') : '<p class="text-sm text-gray-400">Sem histórico ainda.</p>';
     }
-    const cmp = compareLastTwo(groups);
+    const cmp = compareForMonth(groups, selectedMonth || (groups.length ? groups[groups.length - 1].month : ''));
     const cmpBody = document.getElementById('compare-body');
     if (cmpBody) {
-        if (!cmp) { cmpBody.innerHTML = '<tr><td colspan="4" class="p-3 text-sm text-gray-400">Precisa de pelo menos 2 meses com lançamentos para comparar.</td></tr>'; }
+        const semDados = cmp.prev.income === 0 && cmp.prev.expense === 0 && cmp.prev.balance === 0
+            && cmp.cur.income === 0 && cmp.cur.expense === 0 && cmp.cur.balance === 0;
+        if (semDados) { cmpBody.innerHTML = '<tr><td colspan="4" class="p-2 text-sm text-gray-400">Sem lançamentos neste mês nem no anterior para comparar.</td></tr>'; }
         else {
             const fmtPct = (v) => v === null ? '—' : (v > 0 ? '+' : '') + v.toFixed(0) + '%';
             cmpBody.innerHTML = `
-                <tr class="border-b border-gray-100 dark:border-gray-700 text-sm"><td class="p-3 dark:text-gray-200">Entradas</td><td class="p-3">${formatBRL(cmp.prev.income)}</td><td class="p-3">${formatBRL(cmp.cur.income)}</td><td class="p-3 font-bold">${fmtPct(cmp.incomeDelta)}</td></tr>
-                <tr class="border-b border-gray-100 dark:border-gray-700 text-sm"><td class="p-3 dark:text-gray-200">Saídas</td><td class="p-3">${formatBRL(cmp.prev.expense)}</td><td class="p-3">${formatBRL(cmp.cur.expense)}</td><td class="p-3 font-bold">${fmtPct(cmp.expenseDelta)}</td></tr>
-                <tr class="text-sm"><td class="p-3 dark:text-gray-200">Saldo</td><td class="p-3">${formatBRL(cmp.prev.balance)}</td><td class="p-3">${formatBRL(cmp.cur.balance)}</td><td class="p-3 font-bold">${formatBRL(cmp.balanceDelta)}</td></tr>`;
+                <tr class="border-b border-gray-100 dark:border-gray-700 text-sm"><td class="p-2 dark:text-gray-200">Entradas</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.prev.income)}</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.cur.income)}</td><td class="p-2 whitespace-nowrap font-bold">${fmtPct(cmp.incomeDelta)}</td></tr>
+                <tr class="border-b border-gray-100 dark:border-gray-700 text-sm"><td class="p-2 dark:text-gray-200">Saídas</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.prev.expense)}</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.cur.expense)}</td><td class="p-2 whitespace-nowrap font-bold">${fmtPct(cmp.expenseDelta)}</td></tr>
+                <tr class="text-sm"><td class="p-2 dark:text-gray-200">Saldo</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.prev.balance)}</td><td class="p-2 whitespace-nowrap">${formatBRL(cmp.cur.balance)}</td><td class="p-2 whitespace-nowrap font-bold">${formatBRL(cmp.balanceDelta)}</td></tr>`;
         }
     }
     const ctx = document.getElementById('evolutionChart');
@@ -829,7 +842,7 @@ function renderMonthlySections() {
                 { label: 'Entradas', data: last6.map(g => g.income), backgroundColor: '#10b981' },
                 { label: 'Saídas', data: last6.map(g => g.expense), backgroundColor: '#ef4444' },
             ]},
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#e5e7eb' : '#374151' } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#e5e7eb' : '#374151' } }, x: { ticks: { color: isDark ? '#e5e7eb' : '#374151' } } } },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#f3f4f6' : '#374151', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#f3f4f6' : '#374151' } }, x: { ticks: { color: isDark ? '#f3f4f6' : '#374151' } } } },
         });
     }
 }
@@ -1310,7 +1323,16 @@ function renderForecastInsights() {
     const ibox = document.getElementById('insights-box');
     if (!fbox && !ibox) return;
     const groups = groupByMonth(allTransactions);
-    const f = forecastMonth(filteredTransactions, new Date());
+    const selectedMonth = monthFilter?.value || '';
+    const hoje = new Date();
+    const mesAtualStr = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    // Mês passado: a previsão usa o último dia dele (projetado = realizado).
+    // Mês atual: usa o dia de hoje.
+    const forecastDate = selectedMonth && selectedMonth !== mesAtualStr
+        ? new Date(Number(selectedMonth.slice(0, 4)), Number(selectedMonth.slice(5, 7)), 0)
+        : hoje;
+    const f = forecastMonth(filteredTransactions, forecastDate);
+    const cmpMes = selectedMonth ? compareForMonth(groups, selectedMonth) : null;
     if (fbox) {
         fbox.innerHTML = `
             <p class="text-sm dark:text-gray-200">Gasto até hoje: <b>${formatBRL(f.spent)}</b> (${f.daysElapsed} de ${f.daysInMonth} dias)</p>
@@ -1322,7 +1344,8 @@ function renderForecastInsights() {
         const lines = [];
         if (ins.biggest) lines.push(`Maior gasto do mês: <b>${esc(ins.biggest.desc)}</b> — ${formatBRL(Math.abs(ins.biggest.amount))}.`);
         if (ins.biggestCategory) lines.push(`Categoria que mais pesa: <b>${categoryConfig[ins.biggestCategory[0]]?.label || ins.biggestCategory[0]}</b> — ${formatBRL(ins.biggestCategory[1])}.`);
-        if (ins.rising) lines.push(ins.rising.pct > 0 ? `Você gastou <b>${ins.rising.pct}% a mais</b> que no mês anterior.` : `Você gastou <b>${Math.abs(ins.rising.pct)}% a menos</b> que no mês anterior.`);
+        const risingPct = cmpMes ? cmpMes.expenseDelta : (ins.rising ? ins.rising.pct : null);
+        if (risingPct !== null && risingPct !== undefined) lines.push(risingPct > 0 ? `Você gastou <b>${risingPct}% a mais</b> que no mês anterior.` : `Você gastou <b>${Math.abs(risingPct)}% a menos</b> que no mês anterior.`);
         ibox.innerHTML = lines.length ? lines.map(l => `<p class="text-sm text-gray-600 dark:text-gray-300 py-0.5">${l}</p>`).join('') : '<p class="text-sm text-gray-400">Sem dados suficientes para insights ainda.</p>';
     }
 }
