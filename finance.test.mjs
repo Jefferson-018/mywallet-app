@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {
-  calcTotals, groupByMonth, compareLastTwo, goalProgress,
+  calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, goalProgress,
   clampDay, dueDateForMonth, daysUntil, filterTransactions,
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
@@ -190,4 +190,41 @@ ok('answerQuestion: responde com dados locais, sem inventar', () => {
   assert.ok(a.includes('250'));
   const s = answerQuestion('qual é meu saldo?', { transactions: tx });
   assert.ok(s.includes('2.750'));
+});
+
+ok('compareForMonth: compara o mês selecionado com o anterior a ele', () => {
+  const g = [
+    { month: '2026-10', income: 1000, expense: 500, balance: 500 },
+    { month: '2026-11', income: 1000, expense: 500, balance: 500 },
+    { month: '2026-12', income: 2000, expense: 150, balance: 1850 },
+  ];
+  const c = compareForMonth(g, '2026-11');
+  assert.equal(c.cur.month, '2026-11');
+  assert.equal(c.prev.month, '2026-10');
+  assert.equal(c.balanceDelta, 0);
+  const nov = compareForMonth(g, '2026-11');
+  assert.equal(nov.expenseDelta, 0);
+});
+
+ok('compareForMonth: mês sem lançamentos usa zeros, não o mês de dezembro', () => {
+  const g = [{ month: '2026-12', income: 2000, expense: 150, balance: 1850 }];
+  const c = compareForMonth(g, '2026-11');
+  assert.equal(c.cur.income, 0);
+  assert.equal(c.cur.balance, 0);
+  assert.equal(c.prev.income, 0);
+  assert.equal(c.expenseDelta, null);
+  assert.equal(c.balanceDelta, 0);
+});
+
+ok('expenseByCategory: divide as saídas por categoria, sem as entradas', () => {
+  const r = expenseByCategory([
+    { amount: -200, category: 'food' },
+    { amount: -100, category: 'transport' },
+    { amount: -50, category: 'food' },
+    { amount: 1000, category: 'salary' },
+  ]);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].category, 'food');
+  assert.equal(r[0].amount, 250);
+  assert.equal(r[1].category, 'transport');
 });
