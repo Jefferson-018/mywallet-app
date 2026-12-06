@@ -493,7 +493,7 @@ window.prepararEdicao = (id) => {
     document.getElementById('edit-date').value = t.date;
     document.getElementById('edit-category').value = t.category || 'other';
 }
-window.fecharModal = () => document.getElementById('edit-modal').classList.add('hidden');
+window.fecharModal = () => { document.getElementById('edit-modal').classList.add('hidden'); document.querySelectorAll('.tx-row.swiped').forEach(o => { o.classList.remove('swiped'); const b = o.querySelector('.tx-body'); if (b) b.style.transform = ''; }); };
 
 document.getElementById('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -536,7 +536,8 @@ function aplicarFiltro() {
     const catVal = document.getElementById('category-filter')?.value || '';
     filteredTransactions = filterTransactions(base, { search: searchVal, category: catVal });
     renderList(filteredTransactions);
-    renderValues(filteredTransactions);
+    // Saldo do topo é sempre o saldo real do mês (base), não o da lista filtrada.
+    renderValues(base);
     renderCharts(filteredTransactions);
     renderMetas();
     renderLembretes();
@@ -1459,6 +1460,14 @@ window.mostrarAba = (id) => {
     fecharSheetAdicionar(true);
     abaAtual = id;
     document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== 'tab-' + id); });
+    // Garante que o conteúdo da aba aparece sempre: força o reveal e re-força
+    // 600ms depois, caso o IntersectionObserver não dispare (tela preta/branca).
+    const painelAtivo = document.getElementById('tab-' + id);
+    if (painelAtivo) {
+        void painelAtivo.offsetHeight;
+        painelAtivo.querySelectorAll('.reveal').forEach(el => { el.style.transitionDelay = '0ms'; el.classList.add('in'); });
+        setTimeout(() => painelAtivo.querySelectorAll('.reveal:not(.in)').forEach(el => el.classList.add('in')), 600);
+    }
     document.querySelectorAll('.tab-btn, .bottom-nav-btn, .rail-btn').forEach(b => {
         const ativo = b.dataset.tab === id;
         b.classList.toggle('active', ativo);
@@ -1568,7 +1577,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
 })();
 // Saldo encolhe e fixa no topo ao rolar + parallax leve do brilho
 (() => {
-    const glow = document.querySelector('.hero-glow');
     let ticking = false;
     window.addEventListener('scroll', () => {
         if (ticking) return;
@@ -1576,7 +1584,6 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
         requestAnimationFrame(() => {
             const y = window.scrollY || 0;
             document.body.classList.toggle('scrolled', y > 140);
-            if (glow && !REDUCED_MOTION) glow.style.transform = `translateY(${y * 0.12}px)`;
             ticking = false;
         });
     }, { passive: true });
