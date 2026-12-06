@@ -26,6 +26,46 @@ export function groupByMonth(transactions) {
     .map(g => ({ ...g, balance: g.income - g.expense }));
 }
 
+export const CATEGORY_COLORS = ['#f97316', '#3b82f6', '#6366f1', '#06b6d4', '#a855f7', '#ef4444', '#eab308', '#ec4899', '#6b7280', '#10b981', '#14b8a6'];
+
+// Gasto por categoria (só saídas), ordenado do maior para o menor.
+// Usado pelo gráfico "Por Categoria", que antes mostrava só Entradas x Saídas.
+export function expenseByCategory(transactions) {
+  const byCat = {};
+  for (const t of transactions || []) {
+    if (Number(t.amount) >= 0) continue;
+    const cat = t.category || 'other';
+    byCat[cat] = (byCat[cat] || 0) + Math.abs(Number(t.amount) || 0);
+  }
+  const total = Object.values(byCat).reduce((a, v) => a + v, 0);
+  return Object.entries(byCat)
+    .sort((a, b) => b[1] - a[1])
+    .map(([category, amount]) => ({ category, amount, pct: total > 0 ? (amount / total) * 100 : 0 }));
+}
+
+export function prevMonthKey(monthKey) {
+  const m = String(monthKey || '').match(/^(\d{4})-(\d{2})$/);
+  if (!m) return '';
+  const d = new Date(Number(m[1]), Number(m[2]) - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+// Comparativo ancorado no mês selecionado (e não nos 2 últimos meses com
+// dados). Se o mês selecionado ou o anterior não tiver lançamentos, usa zeros.
+export function compareForMonth(groups, monthKey) {
+  const zero = (month) => ({ month, income: 0, expense: 0, balance: 0 });
+  const list = groups || [];
+  const cur = list.find(g => g.month === monthKey) || zero(monthKey);
+  const prev = list.find(g => g.month === prevMonthKey(monthKey)) || zero(prevMonthKey(monthKey));
+  const pct = (c, p) => (p === 0 ? null : ((c - p) / p) * 100);
+  return {
+    prev, cur,
+    incomeDelta: pct(cur.income, prev.income),
+    expenseDelta: pct(cur.expense, prev.expense),
+    balanceDelta: cur.balance - prev.balance,
+  };
+}
+
 export function compareLastTwo(groups) {
   if (!groups || groups.length < 2) return null;
   const prev = groups[groups.length - 2];
