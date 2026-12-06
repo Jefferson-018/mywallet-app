@@ -29,7 +29,7 @@
         .num { font-variant-numeric: tabular-nums; }
         .brand-mark { background: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #2e1065); box-shadow: 0 8px 20px rgba(79,70,229,.35); }
         .brand-pill { background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; font-size: .6rem; font-weight: 800; letter-spacing: .08em; padding: .15rem .45rem; border-radius: 9999px; }
-        .mw-card { background: #fff; border: 1px solid rgba(15,15,30,.08); border-radius: 20px; box-shadow: 0 1px 2px rgba(15,15,30,.04), 0 8px 24px -12px rgba(79,70,229,.18); transition: transform .2s, box-shadow .2s; }
+        .mw-card { background: #fff; border: 1px solid rgba(15,15,30,.08); border-radius: 20px; box-shadow: 0 1px 2px rgba(15,15,30,.04), 0 8px 24px -12px rgba(79,70,229,.18); transition: transform .2s, box-shadow .2s; min-width: 0; }
         .dark .mw-card { background: #17172b; border-color: rgba(255,255,255,.08); box-shadow: 0 1px 2px rgba(0,0,0,.3), 0 10px 28px -12px rgba(0,0,0,.6); }
         .mw-card:hover { box-shadow: 0 2px 4px rgba(15,15,30,.05), 0 14px 32px -12px rgba(79,70,229,.28); }
         .mw-nav { backdrop-filter: blur(14px); background: rgba(255,255,255,.85); }
@@ -81,11 +81,33 @@
         .dark .section-head .icon-box { background: linear-gradient(135deg, #312e81, #4c1d95); color: #c7d2fe; }
         .section-head .icon-box .lucide { width: 1.25rem; height: 1.25rem; }
         .step-dot { flex-shrink: 0; width: 1.75rem; height: 1.75rem; border-radius: 9999px; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px -2px rgba(79,70,229,.45); }
-        .bottom-nav-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.5rem 0 0.4rem; font-size: 0.65rem; font-weight: 600; color: #6b7280; min-height: 56px; justify-content: center; }
+        .bottom-nav-btn { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0.5rem 2px 0.4rem; font-size: 0.6rem; font-weight: 600; color: #6b7280; min-height: 56px; min-width: 0; white-space: nowrap; justify-content: center; }
         .bottom-nav-btn .lucide { width: 1.35rem; height: 1.35rem; }
         .bottom-nav-btn.active { color: #4f46e5; } .bottom-nav-btn.active .lucide { filter: drop-shadow(0 2px 4px rgba(79,70,229,.4)); }
         .dark .bottom-nav-btn { color: #9ca3af; }
         .dark .bottom-nav-btn.active { color: #a5b4fc; }
+        /* ---- Correções de celular (2026-12-06): nada pode sair da tela ---- */
+        html, body { overflow-x: hidden; }
+        .tab-panel .grid > * { min-width: 0; }
+        /* Histórico mensal: no celular os valores quebram para a linha de baixo */
+        .hist-row { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .5rem; text-align: left; }
+        .hist-row .hist-vals { display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .5rem; margin-left: auto; }
+        @media (max-width: 480px) {
+            .hist-row { font-size: .8rem; }
+            .hist-row .hist-vals { margin-left: 0; flex-basis: 100%; }
+            .mw-card.p-6 { padding: 1rem; }
+        }
+        @media (max-width: 767px) {
+            /* Lista de transações empilhada: a tabela de 5 colunas não cabe no celular */
+            #transaction-list tr { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; padding: .8rem 1rem; }
+            #transaction-list td { display: block; padding: 0; border: 0; }
+            #transaction-list td:nth-child(1) .text-sm { display: none; }
+            #transaction-list td:nth-child(2) { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; }
+            #transaction-list td:nth-child(3) { order: 4; font-size: .75rem; }
+            #transaction-list td:nth-child(4) { margin-left: auto; }
+            #transaction-list td:nth-child(5) { order: 5; margin-left: auto; display: flex; gap: .6rem; }
+            #transaction-list td[colspan="5"] { padding: 2rem 1rem; text-align: center; width: 100%; }
+        }
         input, select { min-height: 44px; }
 
         @media print { body > *:not(#print-area) { display: none !important; } #print-area { display: block !important; color: #000; } #print-area table { width: 100%; border-collapse: collapse; } }
@@ -654,7 +676,7 @@
             <button type="button" class="bottom-nav-btn" data-tab="add" onclick="mostrarAba('add')" aria-selected="false"><i data-lucide="plus-circle"></i> Adicionar</button>
             <button type="button" class="bottom-nav-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i> Transações</button>
             <button type="button" class="bottom-nav-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i> Cartões</button>
-            <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i> Metas e contas</button>
+            <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i> Metas</button>
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i> Plano</button>
     </nav>
 
