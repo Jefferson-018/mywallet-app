@@ -51,6 +51,23 @@
                 <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Logo Google" class="w-5 h-5 group-hover:scale-110 transition">
                 Entrar com Google
             </button>
+            <div id="login-error" class="hidden mt-4 text-left bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 text-sm rounded-xl p-4">
+                <p class="font-bold mb-1">Não foi possível entrar com o Google</p>
+                <p id="login-error-text"></p>
+            </div>
+            <div id="inapp-warning" class="hidden mt-4 text-left bg-amber-50 dark:bg-amber-900/30 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-sm rounded-xl p-4">
+                <p class="font-bold mb-1">Você está dentro do Instagram ou do Facebook</p>
+                <p class="mb-3">O login com Google não funciona dentro do Instagram ou do Facebook. Abra o MyWallet no Safari ou no Chrome e faça o login por lá.</p>
+                <ol class="list-decimal list-inside mb-3 space-y-1">
+                    <li>Toque nos <b>três pontinhos (···)</b> no canto superior direito.</li>
+                    <li>Toque em <b>“Abrir no Safari”</b> (ou “Abrir no navegador”).</li>
+                    <li>Faça o login com o Google no Safari ou no Chrome.</li>
+                </ol>
+                <a id="open-external-btn" href="https://mywallet-app-chi.vercel.app/" target="_blank" rel="noopener" class="block text-center w-full py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition mb-2">Abrir no Safari / Chrome</a>
+                <button id="copy-link-btn" type="button" class="block w-full py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition">Copiar endereço</button>
+                <p class="mt-2 text-center break-all">mywallet-app-chi.vercel.app</p>
+                <p id="copy-feedback" class="hidden mt-1 text-center font-semibold text-emerald-600 dark:text-emerald-400">Endereço copiado! Cole no Safari ou no Chrome.</p>
+            </div>
         </div>
     </div>
 

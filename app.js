@@ -147,7 +147,63 @@ function popularSeletorMeses() {
 popularSeletorMeses();
 
 // --- AUTH ---
-loginBtn.addEventListener('click', async () => { try { await signInWithPopup(auth, provider); } catch (e) { console.error(e); } });
+// Login com Google não funciona dentro do navegador interno do Instagram /
+// Facebook (WKWebView com storage particionado): o popup do Firebase perde o
+// sessionStorage e o Firebase devolve "missing initial state". Por isso não
+// usamos signInWithRedirect como padrão — ele falha no mesmo ambiente. Em
+// vez disso, detectamos o navegador interno e avisamos na tela de login.
+const APP_URL = 'https://mywallet-app-chi.vercel.app/';
+const INAPP_MESSAGE = 'O login com Google não funciona dentro do Instagram ou do Facebook. Abra o MyWallet no Safari ou no Chrome e faça o login por lá. Toque nos três pontinhos (···) no canto superior direito e depois em “Abrir no Safari”.';
+function isInAppBrowser() {
+    const ua = navigator.userAgent || '';
+    return /instagram|fbav|fban|facebook|fb_iab|fbios/i.test(ua);
+}
+function showLoginError(msg) {
+    const box = document.getElementById('login-error');
+    const text = document.getElementById('login-error-text');
+    if (!box || !text) { alert(msg); return; }
+    text.textContent = msg;
+    box.classList.remove('hidden');
+}
+function showInAppWarning() {
+    document.getElementById('inapp-warning')?.classList.remove('hidden');
+}
+if (isInAppBrowser()) showInAppWarning();
+document.getElementById('copy-link-btn')?.addEventListener('click', async () => {
+    try {
+        await navigator.clipboard.writeText(APP_URL);
+    } catch (e) {
+        const input = document.createElement('input');
+        input.value = APP_URL;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+    }
+    document.getElementById('copy-feedback')?.classList.remove('hidden');
+});
+loginBtn.addEventListener('click', async () => {
+    if (isInAppBrowser()) {
+        showInAppWarning();
+        showLoginError(INAPP_MESSAGE);
+        return;
+    }
+    try {
+        await signInWithPopup(auth, provider);
+    } catch (e) {
+        console.error(e);
+        const code = e && e.code ? String(e.code) : '';
+        if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+            showLoginError('O navegador bloqueou a janela do Google. Permita pop-ups para este site e toque novamente em “Entrar com Google”. Se estiver dentro do Instagram ou do Facebook, abra o MyWallet no Safari ou no Chrome.');
+        } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+            showLoginError('A janela do Google foi fechada antes de terminar o login. Toque novamente em “Entrar com Google”.');
+        } else if (code === 'auth/unauthorized-domain' || /missing initial state/i.test(e && e.message ? e.message : '')) {
+            showLoginError(INAPP_MESSAGE);
+        } else {
+            showLoginError('Não foi possível entrar com o Google. Verifique sua conexão e tente novamente. Se estiver dentro do Instagram ou do Facebook, abra o MyWallet no Safari ou no Chrome.');
+        }
+    }
+});
 logoutBtn.addEventListener('click', () => { toggleLoading(true); signOut(auth); });
 
 onAuthStateChanged(auth, (user) => {
