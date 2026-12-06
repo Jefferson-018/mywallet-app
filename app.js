@@ -111,11 +111,19 @@ if (userTheme === 'dark' || (!userTheme && systemTheme)) {
 if(themeToggle) {
     themeToggle.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
+        document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
         localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        // Força repintura imediata em toda a página (inclusive já rolada):
+        // sem isso, no celular o fundo/texto podiam ficar no tema antigo.
+        void document.documentElement.offsetHeight;
+        document.body.classList.toggle('scrolled', (window.scrollY || 0) > 140);
         updateThemeIcon(isDark);
-        if(donutChartInstance) renderCharts(filteredTransactions);
-        monthlySig = '';
-        renderMonthlySections();
+        try {
+            monthlySig = '';
+            renderMonthlySections();
+            if (document.getElementById('tab-overview') && !document.getElementById('tab-overview').hidden) renderCharts(filteredTransactions);
+        } catch (e) { console.error('tema: falha ao redesenhar', e); }
+        void document.documentElement.offsetHeight;
     });
 }
 
@@ -237,6 +245,9 @@ onAuthStateChanged(auth, (user) => {
         carregarInvestimentos(user.uid);
         carregarPerfil(user.uid);
         carregarCompartilhamentos(user);
+        // Rede de segurança: se o Firestore demorar/falhar, a tela de
+        // carregamento some mesmo assim (antes ela só sumia no snapshot).
+        setTimeout(() => toggleLoading(false), 5000);
     } else {
         currentUser = null;
         toggleLoading(false);
@@ -406,7 +417,7 @@ function carregarDados(uid) {
         allTransactions = transactions;
         aplicarFiltro();
         toggleLoading(false);
-    });
+    }, (err) => { console.error('carregarDados', err); toggleLoading(false); });
 }
 
 function carregarCartoes(uid) {
@@ -550,9 +561,16 @@ function aplicarFiltro() {
 }
 
 function renderCharts(transactions) {
+    // Aba Visão geral oculta => canvas tem tamanho 0: adiar (mostrarAba
+    // redesenha ao abrir a aba). Criar gráfico aqui travava/quebrava o app.
+    const painelOverview = document.getElementById('tab-overview');
+    if (painelOverview && painelOverview.hidden) { lastChartSig = ''; return; }
     const chartSig = (transactions || []).map(t => t.id + ':' + t.amount).join(',') + '|' + (document.documentElement.classList.contains('dark') ? 'dark' : 'light');
     if (chartSig === lastChartSig) return;
     lastChartSig = chartSig;
+    try { renderChartsInner(transactions); } catch (e) { console.error('renderCharts', e); lastChartSig = ''; }
+}
+function renderChartsInner(transactions) {
     const isDark = document.documentElement.classList.contains('dark');
     const textColor = isDark ? '#F4F5F7' : '#5B6068';
     const gridColor = isDark ? '#1B1F26' : '#E3E1D8';
@@ -651,7 +669,7 @@ function renderList(transactions) {
                     <p class="text-xs" style="color:var(--muted)">${conf.label} · ${formatarData(t.date)} · ${isExpense ? 'Saída' : 'Entrada'}</p>
                 </div>
                 <p class="text-sm font-bold num whitespace-nowrap" style="color:${isExpense ? 'var(--expense)' : 'var(--income)'}">${isExpense ? '−' : '+'}${Math.abs(t.amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
-                <div class="hidden md:flex gap-2">
+                <div class="flex gap-2 shrink-0">
                     <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="text-gray-400 hover:text-[#65a30d] dark:hover:text-[#C6F432] transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                     <button onclick="deletarItem('${t.id}')" aria-label="Excluir" class="text-gray-400 hover:text-red-500 transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                 </div>
@@ -856,17 +874,17 @@ function renderMonthlySections() {
         }
     }
     const ctx = document.getElementById('evolutionChart');
-    if (ctx && window.Chart) {
+    if (ctx && window.Chart && ctx.offsetParent !== null) {
         if (evolutionChartInstance) evolutionChartInstance.destroy();
         const isDark = document.documentElement.classList.contains('dark');
-        evolutionChartInstance = new Chart(ctx, {
+        try { evolutionChartInstance = new Chart(ctx, {
             type: 'bar',
             data: { labels: last6.map(g => formatMonthLabel(g.month)), datasets: [
                 { label: 'Entradas', data: last6.map(g => g.income), backgroundColor: '#3DDC97' },
                 { label: 'Saídas', data: last6.map(g => g.expense), backgroundColor: '#FF5C5C' },
             ]},
             options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#F4F5F7' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } }, x: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } } } },
-        });
+        }); } catch (e) { console.error('evolutionChart', e); }
     }
 }
 
@@ -1460,13 +1478,13 @@ window.mostrarAba = (id) => {
     fecharSheetAdicionar(true);
     abaAtual = id;
     document.querySelectorAll('.tab-panel').forEach(p => { p.hidden = (p.id !== 'tab-' + id); });
-    // Garante que o conteúdo da aba aparece sempre: força o reveal e re-força
-    // 600ms depois, caso o IntersectionObserver não dispare (tela preta/branca).
+    // Sem animação de entrada com opacity:0 (era ela que deixava a aba preta/
+    // branca no celular). O painel ativo já nasce visível; só força um reflow.
     const painelAtivo = document.getElementById('tab-' + id);
     if (painelAtivo) {
+        painelAtivo.style.opacity = '1';
+        painelAtivo.style.transform = 'none';
         void painelAtivo.offsetHeight;
-        painelAtivo.querySelectorAll('.reveal').forEach(el => { el.style.transitionDelay = '0ms'; el.classList.add('in'); });
-        setTimeout(() => painelAtivo.querySelectorAll('.reveal:not(.in)').forEach(el => el.classList.add('in')), 600);
     }
     document.querySelectorAll('.tab-btn, .bottom-nav-btn, .rail-btn').forEach(b => {
         const ativo = b.dataset.tab === id;
@@ -1474,15 +1492,17 @@ window.mostrarAba = (id) => {
         b.setAttribute('aria-selected', String(ativo));
     });
     if (window.lucide) lucide.createIcons();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (id === 'overview') {
         lastChartSig = '';
         monthlySig = '';
-        renderCharts(filteredTransactions);
-        renderMonthlySections();
-        if (donutChartInstance) donutChartInstance.resize();
-        if (lineChartInstance) lineChartInstance.resize();
-        if (evolutionChartInstance) evolutionChartInstance.resize();
+        try {
+            renderCharts(filteredTransactions);
+            renderMonthlySections();
+            if (donutChartInstance) donutChartInstance.resize();
+            if (lineChartInstance) lineChartInstance.resize();
+            if (evolutionChartInstance) evolutionChartInstance.resize();
+        } catch (e) { console.error('mostrarAba overview', e); }
     }
 };
 
@@ -1550,26 +1570,36 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
 (() => {
     const lista = document.getElementById('transaction-list');
     if (!lista) return;
-    let x0 = null, row = null, dx = 0;
+    let x0 = null, y0 = null, t0 = 0, row = null, dx = 0, dy = 0;
     lista.addEventListener('pointerdown', (e) => {
         row = e.target.closest('.tx-row');
         if (!row || e.target.closest('button')) { row = null; return; }
-        x0 = e.clientX; dx = 0;
+        x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); dx = 0; dy = 0;
     });
     lista.addEventListener('pointermove', (e) => {
         if (!row || x0 === null) return;
         dx = Math.min(0, e.clientX - x0);
+        dy = e.clientY - (y0 ?? e.clientY);
         row.querySelector('.tx-body').style.transform = dx < -8 ? `translateX(${Math.max(dx, -148)}px)` : '';
     });
-    const fim = () => {
+    const fim = (cancelado) => {
         if (!row) return;
         const body = row.querySelector('.tx-body');
+        const eraSwiped = row.classList.contains('swiped');
+        // Toque simples (sem arrastar e sem rolar) abre o Editar: antes o toque
+        // só destacava a linha e o Editar nunca abria no celular.
+        if (!cancelado && !eraSwiped && Math.abs(dx) < 10 && Math.abs(dy) < 10 && (Date.now() - t0) < 500) {
+            const id = row.dataset.id;
+            row = null; x0 = null; y0 = null; dx = 0; dy = 0;
+            if (id) window.prepararEdicao(id);
+            return;
+        }
         if (dx < -60) { row.classList.add('swiped'); body.style.transform = ''; }
         else { row.classList.remove('swiped'); body.style.transform = ''; }
-        row = null; x0 = null; dx = 0;
+        row = null; x0 = null; y0 = null; dx = 0; dy = 0;
     };
-    lista.addEventListener('pointerup', fim);
-    lista.addEventListener('pointercancel', fim);
+    lista.addEventListener('pointerup', () => fim(false));
+    lista.addEventListener('pointercancel', () => fim(true));
     lista.addEventListener('click', (e) => {
         const r = e.target.closest('.tx-row');
         document.querySelectorAll('.tx-row.swiped').forEach(o => { if (o !== r) o.classList.remove('swiped'); });
@@ -1588,25 +1618,9 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
         });
     }, { passive: true });
 })();
-// Cards entram em cascata ao aparecer na tela
-(() => {
-    if (REDUCED_MOTION) return;
-    const io = new IntersectionObserver((entries) => {
-        entries.forEach((en, i) => {
-            if (en.isIntersecting) {
-                en.target.style.transitionDelay = Math.min(i * 60, 240) + 'ms';
-                en.target.classList.add('in');
-                io.unobserve(en.target);
-            }
-        });
-    }, { threshold: 0.08 });
-    const observar = () => document.querySelectorAll('.mw-card, .bento-hero, .bento-tile, .tx-row').forEach(el => {
-        if (!el.classList.contains('reveal')) el.classList.add('reveal');
-        io.observe(el);
-    });
-    observar();
-    new MutationObserver(observar).observe(document.getElementById('app-screen'), { childList: true, subtree: true });
-})();
+// Entrada em cascata REMOVIDA (MyWallet 4.0 fix): o IntersectionObserver
+// deixava cartões com opacity:0 em abas ocultas e a tela ficava preta/branca
+// no celular. O conteúdo agora nasce sempre visível (.reveal sem opacity:0).
 // Confete discreto ao bater uma meta
 window.lancarConfete = () => {
     if (REDUCED_MOTION) return;

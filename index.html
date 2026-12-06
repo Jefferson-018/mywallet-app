@@ -23,6 +23,8 @@
         /* ============ MyWallet 4.0 — tokens (modo escuro primeiro) ============ */
         :root{--bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EDEBE2;--line:rgba(11,13,16,.09);--text:#14161A;--muted:#5B6068;--lime:#C6F432;--lime-ink:#4D7C0F;--income:#0E9F6E;--expense:#E5484D;--radius:24px}
         html.dark{--bg:#0B0D10;--surface:#14171C;--surface2:#1B1F26;--line:rgba(255,255,255,.06);--text:#F4F5F7;--muted:#8A919C;--lime-ink:#C6F432;--income:#3DDC97;--expense:#FF5C5C}
+        html{background:var(--bg);color-scheme:light}
+        html.dark{background:#0B0D10;color-scheme:dark}
         html,body{background:var(--bg)}
         body{color:var(--text);font-family:'Inter',system-ui,sans-serif;overflow-x:hidden}
         h1,h2,h3{font-family:'Space Grotesk','Inter',sans-serif;letter-spacing:-.02em}
@@ -42,7 +44,7 @@
         @media(max-width:480px){.bento-hero{padding:20px}.hero-saldo{font-size:2.7rem}}
         body.scrolled .hero-saldo{font-size:clamp(2rem,7vw,2.6rem)}
         #compact-hero{display:none;align-items:baseline;gap:.4rem}
-        body.scrolled #compact-hero{display:flex}
+        @media(min-width:768px){body.scrolled #compact-hero{display:flex}}
         .tile-num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.6rem;line-height:1.1}
         /* marca / botões / inputs */
         .brand-mark{background:var(--lime);color:#0B0D10;box-shadow:0 8px 20px rgba(198,244,50,.28)}
@@ -52,14 +54,12 @@
         .btn-brand:active{transform:scale(.97)}
         .mw-input{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:border-color .15s,box-shadow .15s}
         .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,244,50,.28)}
-        .mw-nav{background:rgba(246,244,239,.85);backdrop-filter:blur(16px);border-color:var(--line)}
-        html.dark .mw-nav{background:rgba(11,13,16,.82);backdrop-filter:blur(16px);border-color:var(--line)}
+        .mw-nav{background:var(--surface);border-color:var(--line)}
         .tab-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1rem;border-radius:9999px;font-size:.875rem;font-weight:600;color:var(--muted);white-space:nowrap;transition:all .2s;min-height:44px}
         .tab-btn:hover{background:var(--surface2);color:var(--text)}
         .tab-btn.active{background:var(--lime);color:#0B0D10;box-shadow:0 6px 16px -4px rgba(198,244,50,.5)}
         .tab-btn .lucide{width:1.1rem;height:1.1rem}
-        .tab-panel{animation:fadeIn .35s ease-in-out}
-        .tab-panel[hidden]{display:none}
+                .tab-panel[hidden]{display:none}
         .section-head{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:1.25rem}
         .section-head .icon-box{flex-shrink:0;width:2.5rem;height:2.5rem;border-radius:.9rem;background:var(--surface2);color:var(--lime-ink);display:flex;align-items:center;justify-content:center}
         .section-head .icon-box .lucide{width:1.25rem;height:1.25rem}
@@ -72,8 +72,8 @@
         .rail-btn.active{background:rgba(198,244,50,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
         /* bottom nav flutuante em vidro (celular) */
-        .glass-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;width:calc(100% - 24px);max-width:480px;justify-content:space-between;background:rgba(255,255,255,.88);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.35)}
-        html.dark .glass-nav{background:rgba(20,23,28,.86);backdrop-filter:blur(18px);box-shadow:0 16px 40px -12px rgba(0,0,0,.8)}
+        .glass-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;width:calc(100% - 24px);max-width:480px;justify-content:space-between;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.35)}
+        html.dark .glass-nav{background:rgba(20,23,28,.96);backdrop-filter:blur(18px);box-shadow:0 16px 40px -12px rgba(0,0,0,.8)}
         @media(min-width:768px){.glass-nav{display:none}}
         .bottom-nav-btn{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 2px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
         .bottom-nav-btn .nav-label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
@@ -115,7 +115,7 @@
         @media(max-width:480px){.hist-row{font-size:.8rem}.hist-row .hist-vals{margin-left:0;flex-basis:100%}}
         @media(max-width:767px){.form-duo{grid-template-columns:1fr!important}input[type="date"]{min-width:0;width:100%;font-size:.9rem;padding-left:.75rem;padding-right:.5rem}.mw-input{min-width:0}}
         /* entrada em cascata + confete + estados vazios */
-        .reveal{opacity:0;transform:translateY(16px);transition:opacity .5s ease,transform .5s ease}
+        .reveal{opacity:1;transform:none}
         .reveal.in{opacity:1;transform:none}
         .confetti-piece{position:fixed;top:-14px;z-index:120;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:confetti-fall linear forwards}
         @keyframes confetti-fall{to{transform:translateY(105vh) rotate(720deg);opacity:.85}}
@@ -129,7 +129,9 @@
         .hide-scroll{-ms-overflow-style:none}
         button{cursor:pointer}
         input,select{min-height:44px}
+        #app-screen{min-height:100dvh}
         footer{padding-bottom:120px}
+        @media(max-width:767px){footer{margin-bottom:150px;padding-bottom:24px}}
         @media(min-width:768px){footer{padding-bottom:40px}}
         @media print{body>*:not(#print-area){display:none!important}#print-area{display:block!important;color:#000}#print-area table{width:100%;border-collapse:collapse}}
         @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -137,6 +139,7 @@
         .loader{border:4px solid var(--surface2);border-top:4px solid var(--lime);border-radius:50%;width:40px;height:40px;animation:spin 1s linear infinite}
         @keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
         #ask-input,#share-email{min-width:0}
+        @media(max-width:480px){#ask-form{flex-direction:column}#ask-form button{width:100%}}
         .mw-card p{overflow-wrap:break-word}
         @media(max-width:480px){#share-form{flex-direction:column}#share-form button{width:100%}}
         @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
@@ -686,8 +689,6 @@
                 </div>
             </section>
         </main>
-    </div>
-
     <nav class="glass-nav" role="tablist" aria-label="Seções do MyWallet">
             <button type="button" class="bottom-nav-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i><span class="nav-label">Visão geral</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i><span class="nav-label">Transações</span></button>
@@ -696,6 +697,7 @@
             <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i><span class="nav-label">Metas</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i><span class="nav-label">Plano</span></button>
     </nav>
+    </div>
 
     <div id="goal-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
         <div class="mw-card p-6 w-full max-w-md shadow-2xl m-4 fade-in">
