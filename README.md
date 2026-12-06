@@ -16,6 +16,33 @@ Aplicação web para controle de finanças pessoais. Gerencie entradas e saídas
 ### Cartões
 - Cadastro de cartões com banco e bandeira (Nubank, Itaú, BB, Santander, Bradesco, Inter, C6; Visa, Mastercard, Elo, Hipercard, Amex)
 - Fatura atualizada automaticamente ao lançar um gasto no cartão
+- Fatura completa: limite do cartão, saldo disponível, dia de fechamento e botão "Marcar fatura como paga" (zerar a fatura não lança despesa nova — a despesa já foi contada na compra)
+- Parcelamento: ao lançar uma compra no cartão, dá para dividir em até 24x — cada parcela é lançada no mês certo, sem duplicar, e só a parcela do mês entra na fatura
+
+### Contas bancárias
+- Contas bancárias e carteira, cada uma com seu saldo (conta corrente, poupança, dinheiro)
+- Transferência entre contas — não conta como gasto nem como receita
+- Saldo total em contas, somado ao patrimônio
+
+### Orçamento e metas de sonho
+- Orçamento do mês: total planejado e quanto ainda resta, no total e por categoria
+- Metas de sonho (viagem, reserva de emergência, carro): valor alvo em R$, quanto já foi guardado e progresso — botão "Guardar" soma um valor à meta
+- Assinaturas: contas fixas de saída somadas, com o custo total por mês
+
+### Previsão e insights
+- Previsão de fim de mês pelo ritmo dos dias já passados (gasto projetado e saldo previsto)
+- Insights: maior gasto do mês, categoria que mais pesa e variação vs. mês anterior
+
+### O que merece atenção (camada local)
+- Regras simples sobre os seus próprios dados, na Visão geral: cobranças duplicadas no mês, metas estouradas e contas vencendo
+- Pergunte ao MyWallet: pergunta em linguagem natural ("quanto gastei com mercado esse mês?") respondida só com os seus lançamentos — sem IA externa, sem API paga
+- Patrimônio: saldo das contas + investimentos registrados manualmente (valor e rendimento informado por você). O app não conecta em banco nenhum, não usa Open Finance e não pede senha de banco.
+
+### Importar extrato (CSV)
+- Importação manual do extrato do banco em CSV (arrastar e soltar ou escolher o arquivo), com prévia antes de confirmar
+- Categorização automática por palavras-chave na descrição (mercado, Uber, Netflix...)
+- Lançamentos já importados não entram de novo (sem duplicar)
+- Arquivo CSV de exemplo disponível no próprio app
 
 ### Metas e contas fixas
 - Metas de gasto por categoria, com barra de progresso no mês
@@ -70,7 +97,7 @@ node finance.test.mjs
 
 - `index.html` — telas do app
 - `app.js` — lógica (transações, cartões, metas, contas fixas, planos, compartilhamento)
-- `finance.js` — funções puras de cálculo (totais, agrupamento mensal, comparativo, metas, vencimentos), usadas pelo app e pelos testes
+- `finance.js` — funções puras de cálculo (totais, agrupamento mensal, comparativo, metas, vencimentos, CSV, previsão, atenção, pergunta), usadas pelo app e pelos testes
 - `firebase.js` — configuração do Firebase e exports do Auth/Firestore
 - `firestore.rules` — regras de acesso do Firestore
 - `finance.test.mjs` — testes automatizados das funções de cálculo
