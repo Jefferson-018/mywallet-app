@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -80,6 +80,15 @@ let unsubscribeMyShares = null;
 let evolutionChartInstance = null;
 let lastChartSig = '';
 let monthlySig = '';
+let allAccounts = [];
+let allDreams = [];
+let allBudgets = [];
+let allInvestments = [];
+let unsubscribeAccounts = null;
+let unsubscribeDreams = null;
+let unsubscribeBudgets = null;
+let unsubscribeInvestments = null;
+let csvPendingRows = [];
 
 if(window.lucide) lucide.createIcons();
 const dateInput = document.getElementById('date');
@@ -220,6 +229,10 @@ onAuthStateChanged(auth, (user) => {
         carregarCartoes(user.uid);
         carregarMetas(user.uid);
         carregarRecorrentes(user.uid);
+        carregarContas(user.uid);
+        carregarSonhos(user.uid);
+        carregarOrcamento(user.uid);
+        carregarInvestimentos(user.uid);
         carregarPerfil(user.uid);
         carregarCompartilhamentos(user);
     } else {
@@ -232,6 +245,10 @@ onAuthStateChanged(auth, (user) => {
         if (unsubscribeCards) unsubscribeCards();
         if (unsubscribeGoals) unsubscribeGoals();
         if (unsubscribeRecurring) unsubscribeRecurring();
+        if (unsubscribeAccounts) unsubscribeAccounts();
+        if (unsubscribeDreams) unsubscribeDreams();
+        if (unsubscribeBudgets) unsubscribeBudgets();
+        if (unsubscribeInvestments) unsubscribeInvestments();
         if (unsubscribeProfile) unsubscribeProfile();
         if (unsubscribeShares) unsubscribeShares();
         if (unsubscribeMyShares) unsubscribeMyShares();
@@ -242,6 +259,12 @@ onAuthStateChanged(auth, (user) => {
 });
 
 // --- SALVAR TRANSAÇÃO ---
+// Parcelamento: se marcado e a forma de pagamento for um cartão, cria uma
+// transação por parcela, com a data no mês certo (sem duplicar: cada parcela
+// tem installmentGroup + número). Só a parcela do mês atual entra na fatura.
+document.getElementById('installment-check')?.addEventListener('change', (e) => {
+    document.getElementById('installment-fields')?.classList.toggle('hidden', !e.target.checked);
+});
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!currentUser) return;
@@ -253,33 +276,63 @@ form.addEventListener('submit', async (e) => {
     const paymentSource = document.getElementById('transaction-source').value;
     const type = categoryConfig[category].type;
     const finalAmount = type === 'expense' ? -Math.abs(amountVal) : Math.abs(amountVal);
+    const parcelar = document.getElementById('installment-check')?.checked;
+    const nParcelas = Math.min(24, Math.max(2, parseInt(document.getElementById('installment-count')?.value || '2', 10) || 2));
 
     try {
-        await addDoc(collection(db, "transactions"), { 
-            uid: currentUser.uid, 
-            desc: desc, 
-            amount: finalAmount, 
-            date: dateVal, 
-            category: category, 
-            source: paymentSource, 
-            createdAt: new Date() 
-        });
-
-        if (type === 'expense' && paymentSource !== 'wallet') {
-            const card = allCards.find(c => c.id === paymentSource);
-            if (card) {
-                const novaFatura = (card.bill || 0) + Math.abs(amountVal);
-                await updateDoc(doc(db, "cards", paymentSource), { bill: novaFatura });
-                showToast(`Fatura do ${card.name} atualizada!`);
+        if (parcelar && paymentSource !== 'wallet' && type === 'expense') {
+            const group = 'parc_' + Date.now();
+            const totalCents = Math.round(amountVal * 100);
+            const per = Math.floor(totalCents / nParcelas);
+            const resto = totalCents - per * nParcelas;
+            for (let i = 0; i < nParcelas; i++) {
+                const cents = per + (i === nParcelas - 1 ? resto : 0);
+                const pDate = addMonthsClamped(dateVal, i);
+                await addDoc(collection(db, "transactions"), {
+                    uid: currentUser.uid,
+                    desc: `${desc} (${i + 1}/${nParcelas})`,
+                    amount: -cents / 100,
+                    date: pDate,
+                    category: category,
+                    source: paymentSource,
+                    installmentGroup: group,
+                    installmentNumber: i + 1,
+                    installmentTotal: nParcelas,
+                    createdAt: new Date()
+                });
+                if (i === 0) {
+                    const card = allCards.find(c => c.id === paymentSource);
+                    if (card) await updateDoc(doc(db, "cards", paymentSource), { bill: (card.bill || 0) + cents / 100 });
+                }
             }
+            showToast(`Compra parcelada em ${nParcelas}x!`);
+        } else {
+            await addDoc(collection(db, "transactions"), {
+                uid: currentUser.uid,
+                desc: desc,
+                amount: finalAmount,
+                date: dateVal,
+                category: category,
+                source: paymentSource,
+                createdAt: new Date()
+            });
+            if (type === 'expense' && paymentSource !== 'wallet') {
+                const card = allCards.find(c => c.id === paymentSource);
+                if (card) {
+                    const novaFatura = (card.bill || 0) + Math.abs(amountVal);
+                    await updateDoc(doc(db, "cards", paymentSource), { bill: novaFatura });
+                    showToast(`Fatura do ${card.name} atualizada!`);
+                }
+            }
+            showToast("Salvo!");
         }
-
-        showToast("Salvo!");
         if(monthFilter && dateVal && monthFilter.value !== dateVal.slice(0, 7)) {
             monthFilter.value = dateVal.slice(0, 7);
             aplicarFiltro();
         }
         form.reset();
+        const chk = document.getElementById('installment-check');
+        if (chk) { chk.checked = false; document.getElementById('installment-fields')?.classList.add('hidden'); }
         document.getElementById('date').valueAsDate = new Date();
     } catch (e) { alert("Erro ao salvar"); console.error(e); }
 });
@@ -295,6 +348,10 @@ window.prepararEdicaoCartao = (id) => {
     document.getElementById('edit-card-id').value = id;
     document.getElementById('edit-card-name').value = card.name;
     document.getElementById('edit-card-bill').value = (card.bill || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    const lim = document.getElementById('edit-card-limit');
+    if (lim) lim.value = (card.limit || 0) ? (card.limit || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : '';
+    const clo = document.getElementById('edit-card-closing');
+    if (clo) clo.value = card.closingDay || 10;
 }
 window.fecharModalEdicaoCartao = () => document.getElementById('edit-card-modal').classList.add('hidden');
 
@@ -307,8 +364,10 @@ cardForm.addEventListener('submit', async (e) => {
     const name = document.getElementById('card-name').value;
     const last4 = document.getElementById('card-last4').value;
     const bill = limparValorMoeda(document.getElementById('card-bill').value);
+    const limit = limparValorMoeda(document.getElementById('card-limit')?.value || '');
+    const closingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('card-closing')?.value || '10', 10) || 10));
     try {
-        await addDoc(collection(db, "cards"), { uid: currentUser.uid, bank, flag, name, last4, bill, createdAt: new Date() });
+        await addDoc(collection(db, "cards"), { uid: currentUser.uid, bank, flag, name, last4, bill, limit, closingDay, createdAt: new Date() });
         showToast("Cartão Criado!");
         fecharModalCartao();
         cardForm.reset();
@@ -320,8 +379,10 @@ editCardForm.addEventListener('submit', async (e) => {
     const id = document.getElementById('edit-card-id').value;
     const name = document.getElementById('edit-card-name').value;
     const bill = limparValorMoeda(document.getElementById('edit-card-bill').value);
+    const limit = limparValorMoeda(document.getElementById('edit-card-limit')?.value || '');
+    const closingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('edit-card-closing')?.value || '10', 10) || 10));
     try {
-        await updateDoc(doc(db, "cards", id), { name, bill });
+        await updateDoc(doc(db, "cards", id), { name, bill, limit, closingDay });
         showToast("Cartão Atualizado!");
         fecharModalEdicaoCartao();
     } catch(e) { alert("Erro ao editar cartão"); }
@@ -382,8 +443,10 @@ function renderCards(cards) {
                     </div>
                 </div>
                 <div class="z-10">
-                    <p class="text-xs text-white/80 mb-1">Fatura Atual</p>
+                    <p class="text-xs text-white/80 mb-1">Fatura Atual${card.closingDay ? ' · fecha dia ' + card.closingDay : ''}</p>
                     <p class="text-2xl font-bold">${(card.bill || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>
+                    ${card.limit ? `<p class="text-xs text-white/80 mt-1">Limite ${card.limit.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})} · disponível ${(Math.max(0, card.limit - (card.bill || 0))).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>` : ''}
+                    ${!activeWalletReadOnly && (card.bill || 0) > 0 ? `<button onclick="pagarFatura('${card.id}')" class="mt-2 text-xs font-bold bg-white/20 hover:bg-white/30 rounded-lg px-2 py-1">Marcar fatura como paga</button>` : ''}
                 </div>
                 <div class="flex justify-between items-end z-10">
                     <p class="text-sm tracking-widest">**** ${card.last4}</p>
@@ -408,6 +471,13 @@ function renderCards(cards) {
 }
 
 window.deletarItem = async (id) => { if(confirm("Apagar?")) await deleteDoc(doc(db, "transactions", id)); }
+window.pagarFatura = async (id) => {
+    const card = allCards.find(c => c.id === id);
+    if (!card) return;
+    if (!confirm(`Marcar a fatura de ${card.name} (${formatBRL(card.bill || 0)}) como paga? Isso zera a fatura. Não lança despesa nova — a despesa já foi contada quando você comprou.`)) return;
+    try { await updateDoc(doc(db, "cards", id), { bill: 0 }); showToast('Fatura paga!'); }
+    catch (e) { alert('Erro ao pagar fatura'); }
+};
 window.deletarCartao = async (id) => { if(confirm("Remover este cartão?")) await deleteDoc(doc(db, "cards", id)); }
 
 window.prepararEdicao = (id) => { 
@@ -468,6 +538,11 @@ function aplicarFiltro() {
     renderMetas();
     renderLembretes();
     renderMonthlySections();
+    renderAttention();
+    renderForecastInsights();
+    renderBudget();
+    renderSubscriptions();
+    renderPatrimony();
 }
 
 function renderCharts(transactions) {
@@ -820,10 +895,18 @@ window.trocarCarteira = (uid, label, readOnly) => {
     if (unsubscribeCards) unsubscribeCards();
     if (unsubscribeGoals) unsubscribeGoals();
     if (unsubscribeRecurring) unsubscribeRecurring();
+    if (unsubscribeAccounts) unsubscribeAccounts();
+    if (unsubscribeDreams) unsubscribeDreams();
+    if (unsubscribeBudgets) unsubscribeBudgets();
+    if (unsubscribeInvestments) unsubscribeInvestments();
     carregarDados(uid);
     carregarCartoes(uid);
     carregarMetas(uid);
     carregarRecorrentes(uid);
+    carregarContas(uid);
+    carregarSonhos(uid);
+    carregarOrcamento(uid);
+    carregarInvestimentos(uid);
     showToast('Visualizando carteira compartilhada (somente leitura).');
 };
 
@@ -837,10 +920,18 @@ window.voltarMinhaCarteira = () => {
     if (unsubscribeCards) unsubscribeCards();
     if (unsubscribeGoals) unsubscribeGoals();
     if (unsubscribeRecurring) unsubscribeRecurring();
+    if (unsubscribeAccounts) unsubscribeAccounts();
+    if (unsubscribeDreams) unsubscribeDreams();
+    if (unsubscribeBudgets) unsubscribeBudgets();
+    if (unsubscribeInvestments) unsubscribeInvestments();
     carregarDados(currentUser.uid);
     carregarCartoes(currentUser.uid);
     carregarMetas(currentUser.uid);
     carregarRecorrentes(currentUser.uid);
+    carregarContas(currentUser.uid);
+    carregarSonhos(currentUser.uid);
+    carregarOrcamento(currentUser.uid);
+    carregarInvestimentos(currentUser.uid);
 };
 
 document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
@@ -899,6 +990,410 @@ function showToast(msg) {
     t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${msg}`;
     c.appendChild(t); setTimeout(() => t.remove(), 3000);
 }
+
+
+// ==================== Pacotes 1-3 + camada local ====================
+// Pacote 1: contas bancárias, transferência, fatura completa, parcelamento
+//   (o parcelamento em si está no submit da transação, acima).
+// Pacote 2: orçamento do mês, metas de sonho, previsão e insights.
+// Pacote 3: importação de extrato por CSV (manual) + assinaturas.
+// Camada local: "O que merece atenção", pergunta em linguagem natural e
+//   patrimônio — tudo calculado sobre os dados do usuário, sem API externa,
+//   sem Open Finance e sem nenhuma conexão com banco.
+
+function esc(s) { return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function carregarContas(uid) {
+    const q = query(collection(db, 'accounts'), where('uid', '==', uid));
+    if (unsubscribeAccounts) unsubscribeAccounts();
+    unsubscribeAccounts = onSnapshot(q, (snap) => {
+        allAccounts = [];
+        snap.forEach(d => allAccounts.push({ id: d.id, ...d.data() }));
+        renderAccounts();
+        renderPatrimony();
+    });
+}
+
+function renderAccounts() {
+    const box = document.getElementById('accounts-container');
+    const totalEl = document.getElementById('accounts-total');
+    const total = allAccounts.reduce((s, x) => s + (Number(x.balance) || 0), 0);
+    if (totalEl) totalEl.textContent = formatBRL(total);
+    if (!box) return;
+    if (!allAccounts.length) { box.innerHTML = '<p class="text-sm text-gray-400">Nenhuma conta ainda. Crie uma com o saldo que ela tem hoje.</p>'; return; }
+    const typeLabel = { corrente: 'Conta corrente', poupanca: 'Poupança', carteira: 'Carteira', outra: 'Outra' };
+    box.innerHTML = allAccounts.map(c => `
+        <div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700 text-sm">
+            <div><p class="font-medium dark:text-gray-200">${esc(c.name)}</p><p class="text-xs text-gray-400">${typeLabel[c.type] || c.type || ''}</p></div>
+            <div class="flex items-center gap-2">
+                <span class="font-bold dark:text-gray-100">${formatBRL(c.balance || 0)}</span>
+                ${activeWalletReadOnly ? '' : `<button onclick="deletarConta('${c.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}
+            </div>
+        </div>`).join('');
+}
+
+window.deletarConta = async (id) => { if (confirm('Excluir esta conta? As transferências dela continuam no histórico.')) await deleteDoc(doc(db, 'accounts', id)); };
+window.abrirModalConta = () => document.getElementById('account-modal')?.classList.remove('hidden');
+window.fecharModalConta = () => document.getElementById('account-modal')?.classList.add('hidden');
+window.abrirModalTransferencia = () => {
+    const from = document.getElementById('transfer-from');
+    const to = document.getElementById('transfer-to');
+    if (!from || !to) return;
+    const opts = allAccounts.map(c => `<option value="${c.id}">${esc(c.name)} — ${formatBRL(c.balance || 0)}</option>`).join('');
+    from.innerHTML = opts; to.innerHTML = opts;
+    if (allAccounts.length > 1) to.value = allAccounts[1].id;
+    const d = document.getElementById('transfer-date');
+    if (d) d.valueAsDate = new Date();
+    document.getElementById('transfer-modal')?.classList.remove('hidden');
+};
+window.fecharModalTransferencia = () => document.getElementById('transfer-modal')?.classList.add('hidden');
+
+document.getElementById('account-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser || activeWalletReadOnly) return;
+    const name = document.getElementById('account-name').value.trim();
+    const type = document.getElementById('account-type').value;
+    const balance = limparValorMoeda(document.getElementById('account-balance').value);
+    if (!name) return alert('Dê um nome para a conta');
+    try {
+        await addDoc(collection(db, 'accounts'), { uid: activeWalletUid, name, type, balance, createdAt: new Date() });
+        showToast('Conta criada!');
+        fecharModalConta();
+        e.target.reset();
+    } catch (err) { alert('Erro ao criar conta'); }
+});
+
+document.getElementById('transfer-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser || activeWalletReadOnly) return;
+    const fromId = document.getElementById('transfer-from').value;
+    const toId = document.getElementById('transfer-to').value;
+    const amount = limparValorMoeda(document.getElementById('transfer-amount').value);
+    const dateVal = document.getElementById('transfer-date').value;
+    if (!fromId || !toId || fromId === toId) return alert('Escolha duas contas diferentes');
+    if (amount <= 0) return alert('Valor inválido');
+    const from = allAccounts.find(c => c.id === fromId);
+    const to = allAccounts.find(c => c.id === toId);
+    if (!from || !to) return alert('Conta não encontrada');
+    if ((Number(from.balance) || 0) < amount) return alert('Saldo insuficiente na conta de origem');
+    try {
+        await updateDoc(doc(db, 'accounts', fromId), { balance: (Number(from.balance) || 0) - amount });
+        await updateDoc(doc(db, 'accounts', toId), { balance: (Number(to.balance) || 0) + amount });
+        await addDoc(collection(db, 'transfers'), { uid: activeWalletUid, fromAccountId: fromId, toAccountId: toId, fromName: from.name, toName: to.name, amount, date: dateVal, createdAt: new Date() });
+        showToast('Transferência feita! (Não conta como gasto nem receita.)');
+        fecharModalTransferencia();
+        e.target.reset();
+    } catch (err) { alert('Erro ao transferir'); console.error(err); }
+});
+
+// --- Pacote 2: orçamento do mês ---
+function carregarOrcamento(uid) {
+    const q = query(collection(db, 'budgets'), where('uid', '==', uid));
+    if (unsubscribeBudgets) unsubscribeBudgets();
+    unsubscribeBudgets = onSnapshot(q, (snap) => {
+        allBudgets = [];
+        snap.forEach(d => allBudgets.push({ id: d.id, ...d.data() }));
+        renderBudget();
+    });
+}
+
+function renderBudget() {
+    const box = document.getElementById('budget-box');
+    if (!box) return;
+    const month = monthFilter?.value || '';
+    const b = allBudgets.find(x => x.month === month);
+    if (!b) { box.innerHTML = '<p class="text-sm text-gray-400">Sem orçamento para este mês. Toque em "Editar orçamento" e planeje quanto vai gastar.</p>'; return; }
+    const spentByCat = {};
+    for (const t of filteredTransactions.filter(x => Number(x.amount) < 0)) spentByCat[t.category] = (spentByCat[t.category] || 0) + Math.abs(Number(t.amount) || 0);
+    const p = budgetProgress(b, spentByCat);
+    const cats = Object.entries(p.perCat).filter(([, v]) => v.planned > 0);
+    box.innerHTML = `
+        <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado: <b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento: ' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta: ' + formatBRL(p.remaining)}</span></div>
+        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-indigo-600'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
+        ${cats.length ? cats.map(([cat, v]) => `
+            <div class="mb-2">
+                <div class="flex justify-between text-xs"><span class="dark:text-gray-200">${categoryConfig[cat]?.label || cat}</span><span class="text-gray-500">${formatBRL(v.spent)} de ${formatBRL(v.planned)}</span></div>
+                <div class="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full mt-0.5"><div class="h-1.5 rounded-full ${v.over ? 'bg-red-500' : 'bg-emerald-500'}" style="width:${v.planned > 0 ? Math.min(100, Math.round(v.spent / v.planned * 100)) : 0}%"></div></div>
+            </div>`).join('') : '<p class="text-xs text-gray-400">Sem limites por categoria — só o total do mês.</p>'}`;
+}
+
+window.abrirModalOrcamento = () => {
+    const box = document.getElementById('budget-cats');
+    if (box && !box.children.length) {
+        const cats = ['food', 'transport', 'home', 'education', 'leisure', 'health', 'invest', 'shopping', 'other'];
+        box.innerHTML = cats.map(c => `
+            <div>
+                <label for="budget-cat-${c}" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">${categoryConfig[c]?.label || c}</label>
+                <input type="text" id="budget-cat-${c}" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-2 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white text-sm">
+            </div>`).join('');
+    }
+    const month = monthFilter?.value || '';
+    const b = allBudgets.find(x => x.month === month);
+    if (b) {
+        document.getElementById('budget-total').value = (Number(b.total) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        for (const [cat, v] of Object.entries(b.perCategory || {})) {
+            const el = document.getElementById('budget-cat-' + cat);
+            if (el && Number(v) > 0) el.value = Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+    }
+    document.getElementById('budget-modal')?.classList.remove('hidden');
+};
+window.fecharModalOrcamento = () => document.getElementById('budget-modal')?.classList.add('hidden');
+
+document.getElementById('budget-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser || activeWalletReadOnly) return;
+    const month = monthFilter?.value || '';
+    const total = limparValorMoeda(document.getElementById('budget-total').value);
+    if (total <= 0) return alert('Informe o total planejado');
+    const perCategory = {};
+    for (const c of ['food', 'transport', 'home', 'education', 'leisure', 'health', 'invest', 'shopping', 'other']) {
+        const v = limparValorMoeda(document.getElementById('budget-cat-' + c)?.value || '');
+        if (v > 0) perCategory[c] = v;
+    }
+    try {
+        await setDoc(doc(db, 'budgets', activeWalletUid + '_' + month), { uid: activeWalletUid, month, total, perCategory, updatedAt: serverTimestamp() }, { merge: true });
+        showToast('Orçamento salvo!');
+        fecharModalOrcamento();
+    } catch (err) { alert('Erro ao salvar orçamento'); }
+});
+
+// --- Pacote 2: metas de sonho ---
+function carregarSonhos(uid) {
+    const q = query(collection(db, 'dreams'), where('uid', '==', uid));
+    if (unsubscribeDreams) unsubscribeDreams();
+    unsubscribeDreams = onSnapshot(q, (snap) => {
+        allDreams = [];
+        snap.forEach(d => allDreams.push({ id: d.id, ...d.data() }));
+        renderDreams();
+    });
+}
+
+function renderDreams() {
+    const box = document.getElementById('dreams-container');
+    if (!box) return;
+    if (!allDreams.length) { box.innerHTML = '<p class="text-sm text-gray-400">Nenhuma meta de sonho. Ex.: viagem, reserva de emergência, carro.</p>'; return; }
+    box.innerHTML = allDreams.map(d => {
+        const target = Number(d.target) || 0;
+        const saved = Number(d.saved) || 0;
+        const pct = target > 0 ? Math.min(100, Math.round(saved / target * 100)) : 0;
+        return `<div class="mb-4">
+            <div class="flex justify-between text-sm"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
+            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-indigo-600" style="width:${pct}%"></div></div>
+            <div class="flex justify-between items-center text-xs mt-1">
+                <span class="text-gray-400">${pct}% — faltam ${formatBRL(Math.max(0, target - saved))}</span>
+                ${activeWalletReadOnly ? '' : `<span class="flex gap-2">
+                    <button onclick="guardarSonho('${d.id}')" class="text-indigo-600 dark:text-indigo-400 font-bold">Guardar</button>
+                    <button onclick="deletarSonho('${d.id}')" class="text-gray-400 hover:text-red-500">Excluir</button>
+                </span>`}
+            </div>
+        </div>`;
+    }).join('');
+}
+
+window.guardarSonho = async (id) => {
+    const d = allDreams.find(x => x.id === id);
+    if (!d) return;
+    const raw = prompt(`Quanto você quer guardar em "${d.name}" agora? (ex.: 100)`);
+    if (raw === null) return;
+    const v = limparValorMoeda(raw);
+    if (!(v > 0)) return alert('Valor inválido');
+    try { await updateDoc(doc(db, 'dreams', id), { saved: (Number(d.saved) || 0) + v }); showToast('Valor guardado!'); }
+    catch (e) { alert('Erro ao guardar'); }
+};
+window.deletarSonho = async (id) => { if (confirm('Excluir esta meta de sonho?')) await deleteDoc(doc(db, 'dreams', id)); };
+window.abrirModalSonho = () => document.getElementById('dream-modal')?.classList.remove('hidden');
+window.fecharModalSonho = () => document.getElementById('dream-modal')?.classList.add('hidden');
+
+document.getElementById('dream-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser || activeWalletReadOnly) return;
+    const name = document.getElementById('dream-name').value.trim();
+    const target = limparValorMoeda(document.getElementById('dream-target').value);
+    const saved = limparValorMoeda(document.getElementById('dream-saved')?.value || '');
+    if (!name || target <= 0) return alert('Informe o nome e o valor alvo');
+    try {
+        await addDoc(collection(db, 'dreams'), { uid: activeWalletUid, name, target, saved, createdAt: new Date() });
+        showToast('Meta de sonho criada!');
+        fecharModalSonho();
+        e.target.reset();
+    } catch (err) { alert('Erro ao criar meta de sonho'); }
+});
+
+// --- Pacote 3: assinaturas (a partir das contas fixas de saída) ---
+function renderSubscriptions() {
+    const box = document.getElementById('subscriptions-box');
+    const totalEl = document.getElementById('subscriptions-total');
+    if (!box && !totalEl) return;
+    const subs = allRecurring.filter(r => r.type === 'expense' && r.active !== false);
+    const total = subs.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+    if (totalEl) totalEl.textContent = formatBRL(total);
+    if (box) box.innerHTML = subs.length
+        ? subs.map(r => `<p class="text-sm dark:text-gray-200 flex justify-between py-1 border-b border-gray-100 dark:border-gray-700"><span>${esc(r.desc)} · dia ${r.day}</span><b>${formatBRL(r.amount)}</b></p>`).join('')
+        : '<p class="text-sm text-gray-400">Nenhuma assinatura ou conta fixa de saída. Crie uma conta fixa na aba Metas e contas.</p>';
+}
+
+// --- Pacote 3: importar extrato CSV (manual, sem conexão com banco) ---
+function mostrarPreviewCSV(rows, duplicates, errors) {
+    const box = document.getElementById('csv-preview');
+    const btn = document.getElementById('csv-confirm-btn');
+    if (!box) return;
+    let html = '';
+    if (errors.length) html += `<p class="text-xs text-amber-600 dark:text-amber-400 mb-2">${esc(errors.slice(0, 3).join(' '))}</p>`;
+    if (!rows.length) { html += '<p class="text-sm text-gray-400">Nenhum lançamento válido no arquivo.</p>'; }
+    else {
+        html += `<p class="text-sm dark:text-gray-200 mb-2">${rows.length} lançamento(s) novo(s) para importar${duplicates ? ` · ${duplicates} já existente(s) ignorado(s)` : ''}.</p>`;
+        html += `<div class="max-h-48 overflow-y-auto text-xs"><table class="w-full text-left"><thead><tr class="text-gray-400"><th class="p-1">Data</th><th class="p-1">Descrição</th><th class="p-1">Valor</th><th class="p-1">Categoria</th></tr></thead><tbody>
+            ${rows.slice(0, 10).map(r => `<tr class="border-t border-gray-100 dark:border-gray-700"><td class="p-1">${r.date}</td><td class="p-1">${esc(r.desc)}</td><td class="p-1 ${r.amount < 0 ? 'text-red-500' : 'text-green-500'}">${formatBRL(r.amount)}</td><td class="p-1">${categoryConfig[r.category]?.label || r.category}</td></tr>`).join('')}
+            </tbody></table>${rows.length > 10 ? `<p class="text-gray-400 mt-1">... e mais ${rows.length - 10}.</p>` : ''}</div>`;
+    }
+    box.innerHTML = html;
+    if (btn) btn.classList.toggle('hidden', !rows.length);
+}
+
+async function processarArquivoCSV(file) {
+    if (!file) return;
+    const text = await file.text();
+    const { rows, errors } = parseCSV(text);
+    const { toImport, duplicates } = dedupeImport(rows, allTransactions);
+    csvPendingRows = toImport;
+    mostrarPreviewCSV(toImport, duplicates.length, errors);
+    if (!toImport.length && !errors.length) showToast('Nada novo para importar.');
+}
+
+document.getElementById('csv-file')?.addEventListener('change', (e) => processarArquivoCSV(e.target.files[0]));
+document.getElementById('csv-drop')?.addEventListener('dragover', (e) => { e.preventDefault(); });
+document.getElementById('csv-drop')?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    processarArquivoCSV(e.dataTransfer.files[0]);
+});
+
+window.confirmarImportacaoCSV = async () => {
+    if (!currentUser || activeWalletReadOnly) return;
+    if (!csvPendingRows.length) return showToast('Nada para importar.');
+    const rows = csvPendingRows;
+    csvPendingRows = [];
+    let ok = 0;
+    try {
+        for (const r of rows) {
+            await addDoc(collection(db, 'transactions'), { uid: activeWalletUid, desc: r.desc, amount: r.amount, date: r.date, category: r.category, source: 'csv', createdAt: new Date() });
+            ok++;
+        }
+        showToast(`${ok} lançamento(s) importado(s)!`);
+        document.getElementById('csv-preview').innerHTML = '';
+        document.getElementById('csv-confirm-btn')?.classList.add('hidden');
+        const input = document.getElementById('csv-file');
+        if (input) input.value = '';
+    } catch (e) { alert('Erro ao importar'); console.error(e); }
+};
+
+window.baixarCSVExemplo = () => {
+    const csv = 'Data;Descrição;Valor\n05/12/2026;Mercado Assai;-250,00\n06/12/2026;Uber;-22,50\n07/12/2026;Netflix;-39,90\n10/12/2026;Salário;3000,00\n';
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' }));
+    link.download = 'extrato-exemplo.csv';
+    link.click();
+};
+
+// --- Camada local: atenção, previsão, insights, patrimônio, pergunta ---
+function renderAttention() {
+    const box = document.getElementById('attention-box');
+    if (!box) return;
+    const items = attentionItems({ transactions: allTransactions, goals: allGoals, recurring: allRecurring, month: monthFilter?.value || '' });
+    box.innerHTML = items.length
+        ? items.map(i => `<p class="text-sm py-1 border-b border-gray-100 dark:border-gray-700 last:border-0"><b class="dark:text-gray-100">${esc(i.title)}:</b> <span class="text-gray-600 dark:text-gray-300">${esc(i.detail)}</span></p>`).join('')
+        : '<p class="text-sm text-gray-400">Tudo certo por aqui: nenhuma cobrança duplicada, meta estourada ou conta vencendo nos próximos 3 dias.</p>';
+}
+
+function renderForecastInsights() {
+    const fbox = document.getElementById('forecast-box');
+    const ibox = document.getElementById('insights-box');
+    if (!fbox && !ibox) return;
+    const groups = groupByMonth(allTransactions);
+    const f = forecastMonth(filteredTransactions, new Date());
+    if (fbox) {
+        fbox.innerHTML = `
+            <p class="text-sm dark:text-gray-200">Gasto até hoje: <b>${formatBRL(f.spent)}</b> (${f.daysElapsed} de ${f.daysInMonth} dias)</p>
+            <p class="text-sm dark:text-gray-200">Previsão de gasto no fim do mês: <b>${formatBRL(f.projectedExpense)}</b> (média de ${formatBRL(f.dailyAvg)}/dia)</p>
+            <p class="text-sm dark:text-gray-200">Saldo previsto: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
+    }
+    if (ibox) {
+        const ins = topInsights(filteredTransactions, groups);
+        const lines = [];
+        if (ins.biggest) lines.push(`Maior gasto do mês: <b>${esc(ins.biggest.desc)}</b> — ${formatBRL(Math.abs(ins.biggest.amount))}.`);
+        if (ins.biggestCategory) lines.push(`Categoria que mais pesa: <b>${categoryConfig[ins.biggestCategory[0]]?.label || ins.biggestCategory[0]}</b> — ${formatBRL(ins.biggestCategory[1])}.`);
+        if (ins.rising) lines.push(ins.rising.pct > 0 ? `Você gastou <b>${ins.rising.pct}% a mais</b> que no mês anterior.` : `Você gastou <b>${Math.abs(ins.rising.pct)}% a menos</b> que no mês anterior.`);
+        ibox.innerHTML = lines.length ? lines.map(l => `<p class="text-sm text-gray-600 dark:text-gray-300 py-0.5">${l}</p>`).join('') : '<p class="text-sm text-gray-400">Sem dados suficientes para insights ainda.</p>';
+    }
+}
+
+function carregarInvestimentos(uid) {
+    const q = query(collection(db, 'investments'), where('uid', '==', uid));
+    if (unsubscribeInvestments) unsubscribeInvestments();
+    unsubscribeInvestments = onSnapshot(q, (snap) => {
+        allInvestments = [];
+        snap.forEach(d => allInvestments.push({ id: d.id, ...d.data() }));
+        renderPatrimony();
+    });
+}
+
+function renderPatrimony() {
+    const p = patrimonyTotal(allAccounts, allInvestments);
+    const totalEl = document.getElementById('patrimony-total');
+    const accEl = document.getElementById('patrimony-accounts');
+    const invEl = document.getElementById('patrimony-investments');
+    if (totalEl) totalEl.textContent = formatBRL(p.total);
+    if (accEl) accEl.textContent = formatBRL(p.accounts);
+    if (invEl) invEl.textContent = formatBRL(p.investments);
+    const box = document.getElementById('investments-container');
+    if (!box) return;
+    box.innerHTML = allInvestments.length
+        ? allInvestments.map(inv => `
+            <div class="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-700 text-sm">
+                <div><p class="font-medium dark:text-gray-200">${esc(inv.name)}</p><p class="text-xs text-gray-400">${inv.yieldPct ? `Rendimento informado: ${inv.yieldPct}% ao ano` : 'Sem rendimento informado'}</p></div>
+                <div class="flex items-center gap-2"><span class="font-bold dark:text-gray-100">${formatBRL(inv.amount)}</span>
+                ${activeWalletReadOnly ? '' : `<button onclick="deletarInvestimento('${inv.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}</div>
+            </div>`).join('')
+        : '<p class="text-sm text-gray-400">Nenhum investimento registrado.</p>';
+}
+
+window.deletarInvestimento = async (id) => { if (confirm('Excluir este investimento?')) await deleteDoc(doc(db, 'investments', id)); };
+window.abrirModalInvestimento = () => document.getElementById('investment-modal')?.classList.remove('hidden');
+window.fecharModalInvestimento = () => document.getElementById('investment-modal')?.classList.add('hidden');
+
+document.getElementById('investment-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!currentUser || activeWalletReadOnly) return;
+    const name = document.getElementById('investment-name').value.trim();
+    const amount = limparValorMoeda(document.getElementById('investment-amount').value);
+    const yieldPct = parseFloat(document.getElementById('investment-yield')?.value || '') || null;
+    if (!name || amount <= 0) return alert('Informe o nome e o valor');
+    try {
+        await addDoc(collection(db, 'investments'), { uid: activeWalletUid, name, amount, yieldPct, createdAt: new Date() });
+        showToast('Investimento registrado!');
+        fecharModalInvestimento();
+        e.target.reset();
+    } catch (err) { alert('Erro ao salvar investimento'); }
+});
+
+window.perguntarPronto = (q) => {
+    const input = document.getElementById('ask-input');
+    if (input) input.value = q;
+    responderPergunta(q);
+};
+
+function responderPergunta(q) {
+    const ans = document.getElementById('ask-answer');
+    if (!ans) return;
+    const groups = groupByMonth(allTransactions);
+    ans.textContent = answerQuestion(q, { transactions: filteredTransactions, groups, dreams: allDreams, today: new Date() });
+    ans.classList.remove('hidden');
+}
+
+document.getElementById('ask-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    responderPergunta(document.getElementById('ask-input')?.value || '');
+});
 
 // ==================== MyWallet 3.0 — Abas ====================
 // (O aviso de login em navegador interno já existe acima — não duplicado aqui.)
