@@ -811,11 +811,11 @@ function renderMonthlySections() {
     const hist = document.getElementById('monthly-history');
     if (hist) {
         hist.innerHTML = last6.length ? [...last6].reverse().map(g => `
-            <button onclick="selecionarMes('${g.month}')" class="w-full flex items-center gap-2 py-2 border-b border-gray-100 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded px-1">
+            <button onclick="selecionarMes('${g.month}')" class="hist-row w-full py-2 border-b border-gray-100 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded px-1">
                 <span class="font-medium dark:text-gray-200 whitespace-nowrap">${formatMonthLabel(g.month)}</span>
-                <span class="ml-auto text-green-500 whitespace-nowrap">+${formatBRL(g.income)}</span>
+                <span class="hist-vals"><span class="text-green-500 whitespace-nowrap">+${formatBRL(g.income)}</span>
                 <span class="text-red-500 whitespace-nowrap">−${formatBRL(g.expense)}</span>
-                <span class="font-bold dark:text-gray-100 whitespace-nowrap">${formatBRL(g.balance)}</span>
+                <span class="font-bold dark:text-gray-100 whitespace-nowrap">${formatBRL(g.balance)}</span></span>
             </button>`).join('') : '<p class="text-sm text-gray-400">Sem histórico ainda.</p>';
     }
     const cmp = compareForMonth(groups, selectedMonth || (groups.length ? groups[groups.length - 1].month : ''));
