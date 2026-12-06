@@ -98,6 +98,11 @@
             .mw-card.p-6 { padding: 1rem; }
         }
         @media (max-width: 767px) {
+            /* Formulários: VALOR/DATA (e outros pares) empilham no celular — o campo de data
+               do iOS mostra "6 de dez. de 2026" e estourava para fora em 2 colunas */
+            .form-duo { grid-template-columns: 1fr !important; }
+            input[type="date"] { min-width: 0; width: 100%; font-size: .9rem; padding-left: .75rem; padding-right: .5rem; }
+            .mw-input { min-width: 0; }
             /* Lista de transações empilhada: a tabela de 5 colunas não cabe no celular */
             #transaction-list tr { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .6rem; padding: .8rem 1rem; }
             #transaction-list td { display: block; padding: 0; border: 0; }
@@ -165,7 +170,7 @@
                     <label for="edit-desc" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Descrição</label>
                     <input type="text" id="edit-desc" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
                 </div>
-                <div class="grid grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 form-duo">
                     <div>
                         <label for="edit-amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
                         <input type="text" id="edit-amount" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
@@ -459,7 +464,7 @@
                             <label for="desc" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Descrição</label>
                             <input type="text" id="desc" placeholder="Ex: Mercado, salário, aluguel" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 form-duo">
                             <div>
                                 <label for="amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
                                 <input type="text" id="amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
