@@ -494,17 +494,25 @@ window.pagarFatura = async (id) => {
 };
 window.deletarCartao = async (id) => { if(confirm("Remover este cartão?")) await deleteDoc(doc(db, "cards", id)); }
 
+let editModalOpenedAt = 0;
 window.prepararEdicao = (id) => { 
     const t = allTransactions.find(item => item.id === id);
     if (!t) return;
     document.getElementById('edit-modal').classList.remove('hidden');
+    editModalOpenedAt = Date.now();
     document.getElementById('edit-id').value = id;
     document.getElementById('edit-desc').value = t.desc;
     document.getElementById('edit-amount').value = Math.abs(t.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
     document.getElementById('edit-date').value = t.date;
     document.getElementById('edit-category').value = t.category || 'other';
 }
-window.fecharModal = () => { document.getElementById('edit-modal').classList.add('hidden'); document.querySelectorAll('.tx-row.swiped').forEach(o => { o.classList.remove('swiped'); const b = o.querySelector('.tx-body'); if (b) b.style.transform = ''; }); };
+// Cancelar do Editar: o botão só dependia de `click`, que no celular só é
+// disparado num toque limpo (sem deslizar o dedo) — o 1º toque era engolido.
+// Agora o `pointerup` fecha no 1º toque físico, e o `click` ignora o clique
+// fantasma do toque que abriu o modal (o iOS dispara o click desse toque
+// sobre o modal que acabou de aparecer).
+window.fecharModal = (ev) => { if (ev && ev.type === 'click' && Date.now() - editModalOpenedAt < 350) return; document.getElementById('edit-modal').classList.add('hidden'); document.querySelectorAll('.tx-row.swiped').forEach(o => { o.classList.remove('swiped'); const b = o.querySelector('.tx-body'); if (b) b.style.transform = ''; }); };
+document.getElementById('edit-cancel-btn')?.addEventListener('pointerup', (e) => { const b = e.currentTarget, r = b.getBoundingClientRect(); if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) window.fecharModal(); });
 
 document.getElementById('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();

@@ -31,6 +31,8 @@
         .num{font-variant-numeric:tabular-nums}
         .app-bg{background:var(--bg)}
         :focus-visible{outline:3px solid var(--lime);outline-offset:2px;border-radius:10px}
+        /* toque responde no 1º toque no celular: sem atraso de duplo-toque do iOS */
+        button{touch-action:manipulation}
         .accent-text{color:var(--lime-ink)}
         .muted-text{color:var(--muted)}
         /* superfícies / bento */
@@ -71,9 +73,9 @@
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
         .rail-btn.active{background:rgba(198,244,50,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
-        /* bottom nav flutuante em vidro (celular) */
-        .glass-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;width:calc(100% - 24px);max-width:480px;justify-content:space-between;background:rgba(255,255,255,.96);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.35)}
-        html.dark .glass-nav{background:rgba(20,23,28,.96);backdrop-filter:blur(18px);box-shadow:0 16px 40px -12px rgba(0,0,0,.8)}
+        /* bottom nav flutuante (celular) — fundo sólido: o vidro translúcido deixava o texto da página aparecer atrás dos ícones ao rolar */
+        .glass-nav{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:6px 8px;border-radius:999px;width:calc(100% - 24px);max-width:480px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);box-shadow:0 16px 40px -12px rgba(0,0,0,.35)}
+        html.dark .glass-nav{background:var(--surface);box-shadow:0 16px 40px -12px rgba(0,0,0,.8)}
         @media(min-width:768px){.glass-nav{display:none}}
         .bottom-nav-btn{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 2px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
         .bottom-nav-btn .nav-label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
@@ -221,7 +223,7 @@
                     </select>
                 </div>
                 <div class="flex gap-3 mt-6">
-                    <button type="button" onclick="fecharModal()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="button" id="edit-cancel-btn" onclick="fecharModal(event)" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
                     <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar</button>
                 </div>
             </form>
