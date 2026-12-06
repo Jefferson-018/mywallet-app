@@ -149,6 +149,16 @@
                     <label for="edit-card-bill" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor Fatura Atual</label>
                     <input type="text" id="edit-card-bill" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
                 </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="edit-card-limit" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Limite do cartão</label>
+                        <input type="text" id="edit-card-limit" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
+                    </div>
+                    <div>
+                        <label for="edit-card-closing" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Dia do fechamento</label>
+                        <input type="number" id="edit-card-closing" min="1" max="31" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
+                    </div>
+                </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalEdicaoCartao()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
                     <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Salvar Alterações</button>
@@ -202,6 +212,16 @@
                     <div>
                         <label for="card-bill" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Fatura Inicial</label>
                         <input type="text" id="card-bill" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="card-limit" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Limite do cartão</label>
+                        <input type="text" id="card-limit" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
+                    </div>
+                    <div>
+                        <label for="card-closing" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Dia do fechamento</label>
+                        <input type="number" id="card-closing" min="1" max="31" value="10" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
                     </div>
                 </div>
 
@@ -282,6 +302,53 @@
                 </div>
             </div>
 
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">O que merece atenção</h3>
+                    <p class="text-xs text-gray-400 mb-3">Regras simples sobre os seus próprios dados: cobranças que se repetem, metas estouradas e contas vencendo. Nada aqui conecta em banco nenhum.</p>
+                    <div id="attention-box"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Pergunte ao MyWallet</h3>
+                        <p class="text-xs text-gray-400 mb-3">Pergunte em linguagem natural. A resposta é calculada só com os seus lançamentos deste mês — sem internet, sem IA externa.</p>
+                        <form id="ask-form" class="flex gap-2">
+                            <input id="ask-input" type="text" placeholder="Ex: quanto gastei com mercado esse mês?" class="flex-1 p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white text-sm" autocomplete="off">
+                            <button type="submit" class="px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Perguntar</button>
+                        </form>
+                        <div class="flex flex-wrap gap-2 mt-3">
+                            <button type="button" onclick="perguntarPronto('qual é meu saldo?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Qual é meu saldo?</button>
+                            <button type="button" onclick="perguntarPronto('qual foi meu maior gasto?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Qual foi meu maior gasto?</button>
+                            <button type="button" onclick="perguntarPronto('quanto gastei com mercado esse mês?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Quanto gastei com mercado?</button>
+                        </div>
+                        <p id="ask-answer" class="text-sm dark:text-gray-200 mt-3 hidden"></p>
+                    </div>
+                    <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Previsão e insights</h3>
+                        <p class="text-xs text-gray-400 mb-3">Previsão de fim de mês pelo ritmo dos dias já passados.</p>
+                        <div id="forecast-box"><p class="text-sm text-gray-400">Carregando...</p></div>
+                        <div id="insights-box" class="mt-3"></div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Patrimônio</h3>
+                        <span id="patrimony-total" class="text-lg font-bold text-indigo-600 dark:text-indigo-400">R$ 0,00</span>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-4">Saldo das suas contas + investimentos registrados manualmente. Nada é buscado em banco.</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div><p class="text-sm font-bold dark:text-gray-200 mb-2">Contas: <span id="patrimony-accounts">R$ 0,00</span></p><p class="text-xs text-gray-400">Gerencie as contas na aba Cartões.</p></div>
+                        <div>
+                            <div class="flex justify-between items-center mb-2">
+                                <p class="text-sm font-bold dark:text-gray-200">Investimentos: <span id="patrimony-investments">R$ 0,00</span></p>
+                                <button onclick="abrirModalInvestimento()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Novo investimento</button>
+                            </div>
+                            <div id="investments-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Gastos Diários</h3>
@@ -361,6 +428,16 @@
                                 <option value="wallet">Carteira / Conta Corrente</option>
                             </select>
                         </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4">
+                            <label class="flex items-center gap-2 text-sm font-bold dark:text-gray-200">
+                                <input type="checkbox" id="installment-check" class="w-5 h-5 accent-indigo-600"> Parcelar no cartão
+                            </label>
+                            <p class="text-xs text-gray-400 mt-1">Só funciona quando a forma de pagamento é um cartão. As parcelas são lançadas nos meses certos, uma por mês.</p>
+                            <div id="installment-fields" class="hidden mt-3">
+                                <label for="installment-count" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Em quantas vezes?</label>
+                                <input type="number" id="installment-count" min="2" max="24" value="3" class="w-full p-3 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
+                            </div>
+                        </div>
                         <button type="submit" class="w-full py-3 bg-indigo-600 text-white font-bold rounded-xl hover:bg-indigo-700 transition cursor-pointer">Adicionar</button>
                     </form>
                 </div>
@@ -374,6 +451,19 @@
                         <h2 class="text-xl font-bold text-gray-900 dark:text-white">Transações</h2>
                         <p class="text-sm text-gray-500 dark:text-gray-400">Busque, filtre e revise todos os seus lançamentos. Toque num mês do histórico para ver os lançamentos dele.</p>
                     </div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Importar extrato (CSV)</h3>
+                    <p class="text-xs text-gray-400 mb-3">Importação manual do extrato do seu banco, em arquivo CSV. O app não conecta em banco nenhum e não pede senha de banco: você baixa o extrato no app do banco e solta o arquivo aqui. A categoria é sugerida automaticamente e você confirma antes de importar. Lançamentos já importados não entram de novo.</p>
+                    <div id="csv-drop" class="border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-xl p-4 text-center text-sm text-gray-500 dark:text-gray-400">
+                        Arraste o arquivo CSV aqui ou
+                        <label for="csv-file" class="text-indigo-600 dark:text-indigo-400 font-bold cursor-pointer underline">escolha o arquivo</label>
+                        <input id="csv-file" type="file" accept=".csv,text/csv" class="hidden">
+                    </div>
+                    <div id="csv-preview" class="mt-3"></div>
+                    <button id="csv-confirm-btn" type="button" onclick="confirmarImportacaoCSV()" class="hidden mt-3 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700">Importar lançamentos</button>
+                    <p class="text-xs text-gray-400 mt-2">Exemplo de arquivo: <span class="font-mono">extrato-exemplo.csv</span> — baixe no botão abaixo para testar.</p>
+                    <button type="button" onclick="baixarCSVExemplo()" class="mt-1 text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg dark:text-gray-200">Baixar CSV de exemplo</button>
                 </div>
                 <div class="lg:col-span-2 bg-white dark:bg-darkcard rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                     <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex justify-between items-center">
@@ -419,6 +509,18 @@
                         <p class="text-sm text-gray-500 dark:text-gray-400">Seus cartões e o valor da fatura atual de cada um. Toque no lápis para editar.</p>
                     </div>
                 </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Minhas contas</h3>
+                        <button onclick="abrirModalConta()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova conta</button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
+                    <div class="flex flex-wrap items-center gap-3 mb-3">
+                        <p class="text-sm dark:text-gray-200">Saldo total em contas: <b id="accounts-total">R$ 0,00</b></p>
+                        <button onclick="abrirModalTransferencia()" class="owner-only text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg dark:text-gray-200 hover:bg-gray-200">Transferir entre contas</button>
+                    </div>
+                    <div id="accounts-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-3">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
@@ -455,6 +557,30 @@
                 <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
                     <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-4">Lembretes de vencimento</h3>
                     <div id="reminders-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Orçamento do mês</h3>
+                        <button onclick="abrirModalOrcamento()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Editar orçamento</button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Quanto você planeja gastar no mês e quanto ainda resta, no total e por categoria.</p>
+                    <div id="budget-box"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <div class="flex justify-between items-center mb-1">
+                        <h3 class="text-lg font-bold text-gray-900 dark:text-white">Metas de sonho</h3>
+                        <button onclick="abrirModalSonho()" class="owner-only text-xs px-3 py-1 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">Nova meta</button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-3">Objetivos de longo prazo: viagem, reserva de emergência, carro. Guarde aos poucos e acompanhe o progresso em R$.</p>
+                    <div id="dreams-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+                <div class="bg-white dark:bg-darkcard p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
+                    <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-1">Assinaturas</h3>
+                    <p class="text-xs text-gray-400 mb-3">Suas contas fixas de saída, somadas: quanto as assinaturas custam por mês.</p>
+                    <p class="text-sm dark:text-gray-200">Custo total no mês: <b id="subscriptions-total">R$ 0,00</b></p>
+                    <div id="subscriptions-box" class="mt-2"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
             </div>
             </section>
@@ -576,8 +702,142 @@
         </div>
     </div>
 
+    <div id="account-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Nova conta</h3>
+            <form id="account-form" class="space-y-4">
+                <div>
+                    <label for="account-name" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Nome da conta</label>
+                    <input type="text" id="account-name" placeholder="Ex: Conta Nubank, Carteira" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="account-type" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Tipo</label>
+                        <select id="account-type" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                            <option value="corrente">Conta corrente</option>
+                            <option value="poupanca">Poupança</option>
+                            <option value="carteira">Carteira (dinheiro)</option>
+                            <option value="outra">Outra</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="account-balance" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Saldo inicial</label>
+                        <input type="text" id="account-balance" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalConta()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Criar conta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="transfer-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Transferir entre contas</h3>
+            <form id="transfer-form" class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="transfer-from" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">De</label>
+                        <select id="transfer-from" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer"></select>
+                    </div>
+                    <div>
+                        <label for="transfer-to" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Para</label>
+                        <select id="transfer-to" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="transfer-amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
+                        <input type="text" id="transfer-amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                    <div>
+                        <label for="transfer-date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
+                        <input type="date" id="transfer-date" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalTransferencia()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Transferir</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="dream-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Nova meta de sonho</h3>
+            <form id="dream-form" class="space-y-4">
+                <div>
+                    <label for="dream-name" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">O que você quer conquistar?</label>
+                    <input type="text" id="dream-name" placeholder="Ex: Viagem, reserva de emergência" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="dream-target" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor alvo</label>
+                        <input type="text" id="dream-target" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                    <div>
+                        <label for="dream-saved" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Já guardado</label>
+                        <input type="text" id="dream-saved" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalSonho()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Criar meta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="budget-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in max-h-[90vh] overflow-y-auto">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Orçamento do mês</h3>
+            <form id="budget-form" class="space-y-4">
+                <div>
+                    <label for="budget-total" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Quanto você planeja gastar no mês (total)?</label>
+                    <input type="text" id="budget-total" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                </div>
+                <p class="text-xs text-gray-400">Limite por categoria (opcional — deixe em branco quem não quiser limitar):</p>
+                <div id="budget-cats" class="grid grid-cols-2 gap-3"></div>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalOrcamento()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Salvar orçamento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="investment-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
+        <div class="bg-white dark:bg-darkcard p-6 rounded-2xl w-full max-w-md shadow-2xl m-4 fade-in">
+            <h3 class="text-xl font-bold mb-4 text-indigo-600 dark:text-indigo-400">Novo investimento</h3>
+            <form id="investment-form" class="space-y-4">
+                <div>
+                    <label for="investment-name" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Nome</label>
+                    <input type="text" id="investment-name" placeholder="Ex: Tesouro Selic, CDB" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label for="investment-amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor atual</label>
+                        <input type="text" id="investment-amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white" required>
+                    </div>
+                    <div>
+                        <label for="investment-yield" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Rendimento (% ao ano, opcional)</label>
+                        <input type="number" id="investment-yield" step="0.1" min="0" placeholder="Ex: 10" class="w-full p-3 bg-gray-50 dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
+                    </div>
+                </div>
+                <p class="text-xs text-gray-400">O valor é registrado manualmente por você. O app não busca rendimento em corretora nem em banco.</p>
+                <div class="flex gap-3 mt-6">
+                    <button type="button" onclick="fecharModalInvestimento()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
+                    <button type="submit" class="flex-1 py-3 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition">Salvar investimento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <footer class="max-w-6xl mx-auto px-4 pb-8 text-center text-xs text-gray-400">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 2.0
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 3.1
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>
