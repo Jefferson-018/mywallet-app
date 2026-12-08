@@ -99,7 +99,11 @@ function updateThemeIcon(isDark) {
     if(window.lucide) lucide.createIcons();
 }
 
-const userTheme = localStorage.getItem('theme');
+// O acesso ao armazenamento pode lançar exceção em navegador interno
+// com cookies/armazenamento bloqueado — e isso mataria o módulo inteiro
+// antes de qualquer função existir (abas, +, tour e login mortos).
+let userTheme = null;
+try { userTheme = localStorage.getItem('theme'); } catch (e) { console.error('tema: sem acesso ao armazenamento', e); }
 const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches;
 if (userTheme === 'dark' || (!userTheme && systemTheme)) {
     document.documentElement.classList.add('dark');
@@ -112,7 +116,7 @@ if(themeToggle) {
     themeToggle.addEventListener('click', () => {
         const isDark = document.documentElement.classList.toggle('dark');
         document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-        localStorage.setItem('theme', isDark ? 'dark' : 'light');
+        try { localStorage.setItem('theme', isDark ? 'dark' : 'light'); } catch (e) { console.error('tema: sem acesso ao armazenamento', e); }
         // Força repintura imediata em toda a página (inclusive já rolada):
         // sem isso, no celular o fundo/texto podiam ficar no tema antigo.
         void document.documentElement.offsetHeight;
@@ -239,6 +243,9 @@ loginBtn.addEventListener('click', async () => {
 logoutBtn.addEventListener('click', () => { toggleLoading(true); signOut(auth); });
 
 onAuthStateChanged(auth, (user) => {
+    // O módulo inicializou e resolveu o estado de login: desarma o
+    // watchdog da tela de carregamento (ver index.html).
+    window.__mwReady = true;
     if (user) {
         currentUser = user;
         loginScreen.classList.add('hidden');
@@ -613,6 +620,14 @@ window.exportarCSV = () => {
     link.click();
 }
 
+// Um widget quebrado não pode deixar a tela vazia: cada render roda
+// isolado e o erro vai só para o console. Antes, uma exceção em qualquer
+// render no meio da lista travava todos os renders seguintes (saldo em
+// R$ 0,00, "Carregando..." preso, rosca vazia).
+function rodarSeguro(nome, fn) {
+    try { fn(); } catch (e) { console.error('render:' + nome, e); }
+}
+
 function aplicarFiltro() {
     const mesSelecionado = monthFilter.value;
     let base;
@@ -621,18 +636,18 @@ function aplicarFiltro() {
     const searchVal = document.getElementById('search-input')?.value || '';
     const catVal = document.getElementById('category-filter')?.value || '';
     filteredTransactions = filterTransactions(base, { search: searchVal, category: catVal });
-    renderList(filteredTransactions);
+    rodarSeguro('renderList', () => renderList(filteredTransactions));
     // Saldo do topo é sempre o saldo real do mês (base), não o da lista filtrada.
-    renderValues(base);
-    renderCharts(filteredTransactions);
-    renderMetas();
-    renderLembretes();
-    renderMonthlySections();
-    renderAttention();
-    renderForecastInsights();
-    renderBudget();
-    renderSubscriptions();
-    renderPatrimony();
+    rodarSeguro('renderValues', () => renderValues(base));
+    rodarSeguro('renderCharts', () => renderCharts(filteredTransactions));
+    rodarSeguro('renderMetas', renderMetas);
+    rodarSeguro('renderLembretes', renderLembretes);
+    rodarSeguro('renderMonthlySections', renderMonthlySections);
+    rodarSeguro('renderAttention', renderAttention);
+    rodarSeguro('renderForecastInsights', renderForecastInsights);
+    rodarSeguro('renderBudget', renderBudget);
+    rodarSeguro('renderSubscriptions', renderSubscriptions);
+    rodarSeguro('renderPatrimony', renderPatrimony);
 }
 
 function renderCharts(transactions) {
@@ -1417,10 +1432,13 @@ function renderDreams() {
     });
     allDreams.forEach(d => {
         const target = Number(d.target) || 0, saved = Number(d.saved) || 0;
-        if (target > 0 && saved >= target && !sessionStorage.getItem('confete-' + d.id)) {
-            sessionStorage.setItem('confete-' + d.id, '1');
-            lancarConfete();
-            showToast('Meta batida: ' + d.name + '!');
+        if (target > 0 && saved >= target) {
+            // sessionStorage pode lançar exceção com armazenamento
+            // bloqueado: isola para não quebrar o render da meta.
+            let jaComemorou = false;
+            try { jaComemorou = !!sessionStorage.getItem('confete-' + d.id); if (!jaComemorou) sessionStorage.setItem('confete-' + d.id, '1'); }
+            catch (e) { console.error('confete: sem acesso ao armazenamento', e); }
+            if (!jaComemorou) { lancarConfete(); showToast('Meta batida: ' + d.name + '!'); }
         }
     });
 }
@@ -1503,24 +1521,31 @@ function lerSimulador() {
 function atualizarOdometro(el, texto) {
     if (!el) return;
     if (REDUCED_MOTION) { el.textContent = texto; return; }
-    const padrao = texto.replace(/\d/g, '0');
-    let cols = el.querySelectorAll('.odo-col');
-    if (el.dataset.padrao !== padrao) {
-        el.innerHTML = '';
-        texto.split('').forEach((ch, i) => {
-            const s = document.createElement('span');
-            if (/\d/.test(ch)) {
-                s.className = 'odo-col'; s.style.setProperty('--i', i);
-                s.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>';
-            } else { s.className = 'odo-sym'; s.textContent = ch; }
-            el.appendChild(s);
-        });
-        el.dataset.padrao = padrao;
-        cols = el.querySelectorAll('.odo-col');
-    }
-    let j = 0;
-    texto.split('').forEach(ch => { if (/\d/.test(ch)) cols[j++].style.setProperty('--d', ch); });
-    el.setAttribute('aria-label', texto);
+    try {
+        // Reconstrói as colunas sempre que o padrão OU a quantidade de
+        // dígitos divergir do DOM: sem isso, qualquer dessincronismo
+        // (restauração de página, texto trocado por fora) deixava
+        // cols[j] undefined e a exceção travava o resto do simulador.
+        const digitos = [...texto].filter(ch => /\d/.test(ch)).length;
+        const padrao = texto.replace(/\d/g, '0');
+        let cols = el.querySelectorAll('.odo-col');
+        if (el.dataset.padrao !== padrao || cols.length !== digitos) {
+            el.innerHTML = '';
+            texto.split('').forEach((ch, i) => {
+                const s = document.createElement('span');
+                if (/\d/.test(ch)) {
+                    s.className = 'odo-col'; s.style.setProperty('--i', i);
+                    s.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>';
+                } else { s.className = 'odo-sym'; s.textContent = ch; }
+                el.appendChild(s);
+            });
+            el.dataset.padrao = padrao;
+            cols = el.querySelectorAll('.odo-col');
+        }
+        let j = 0;
+        texto.split('').forEach(ch => { if (/\d/.test(ch)) { const col = cols[j++]; if (col) col.style.setProperty('--d', ch); } });
+        el.setAttribute('aria-label', texto);
+    } catch (e) { console.error('atualizarOdometro', e); el.textContent = texto; }
 }
 function atualizarSimulador() {
     const { renda, gastos } = lerSimulador();
@@ -1529,13 +1554,16 @@ function atualizarSimulador() {
     set('sim-renda-val', formatBRL(r.income));
     for (const c of SIM_CATS) set(`sim-${c}-val`, formatBRL(r.expenses[c]));
     set('sim-gastos', formatBRL(r.totalExpenses));
-    atualizarOdometro(document.getElementById('sim-sobra'), formatBRL(r.leftover));
+    // % guardada, 12 meses, barra e cor vêm ANTES do odômetro e nunca mais
+    // dependem dele: antes, uma exceção no odômetro congelava tudo isso.
     set('sim-pct', r.income > 0 ? `${r.leftoverPct}% da renda guardada` : 'defina uma renda para ver a % guardada');
     set('sim-12m', formatBRL(r.yearly));
     const barra = document.getElementById('sim-barra');
     if (barra) barra.style.width = Math.max(0, Math.min(100, r.leftoverPct)) + '%';
     const sobraEl = document.getElementById('sim-sobra');
     if (sobraEl) sobraEl.style.color = r.leftover < 0 ? 'var(--expense)' : 'var(--lime-ink)';
+    try { atualizarOdometro(sobraEl, formatBRL(r.leftover)); }
+    catch (e) { console.error('atualizarSimulador: odômetro', e); if (sobraEl) sobraEl.textContent = formatBRL(r.leftover); }
 }
 window.preencherSimuladorComMesAtual = () => {
     const totals = calcTotals(filteredTransactions);
@@ -2017,16 +2045,16 @@ function entrarDemo() {
     document.getElementById('demo-banner')?.classList.remove('hidden');
     lastChartSig = '';
     monthlySig = '';
-    mostrarAba('overview');
-    aplicarFiltro();
-    renderDreams();
-    renderRecorrentes();
-    renderLembretes();
-    renderAccounts();
+    rodarSeguro('mostrarAba', () => mostrarAba('overview'));
+    rodarSeguro('aplicarFiltro', aplicarFiltro);
+    rodarSeguro('renderDreams', renderDreams);
+    rodarSeguro('renderRecorrentes', renderRecorrentes);
+    rodarSeguro('renderLembretes', renderLembretes);
+    rodarSeguro('renderAccounts', renderAccounts);
     const sharesMsg = '<p class="text-sm text-gray-400">Na demonstração o compartilhamento fica desligado. Entre com sua conta para compartilhar a carteira.</p>';
     const mineEl = document.getElementById('my-shares-list'); if (mineEl) mineEl.innerHTML = sharesMsg;
     const theirsEl = document.getElementById('shared-list'); if (theirsEl) theirsEl.innerHTML = sharesMsg;
-    renderCards([]);
+    rodarSeguro('renderCards', () => renderCards([]));
 }
 
 window.sairDemo = () => {
@@ -2056,10 +2084,10 @@ window.sairDemo = () => {
     } else {
         lastChartSig = '';
         monthlySig = '';
-        mostrarAba('overview');
-        aplicarFiltro();
-        renderDreams();
-        renderCards(allCards);
+        rodarSeguro('mostrarAba', () => mostrarAba('overview'));
+        rodarSeguro('aplicarFiltro', aplicarFiltro);
+        rodarSeguro('renderDreams', renderDreams);
+        rodarSeguro('renderCards', () => renderCards(allCards));
         carregarCompartilhamentos(currentUser);
     }
 };
@@ -2122,13 +2150,25 @@ window.tourPasso = (dir) => {
 };
 
 window.iniciarTour = () => {
-    if (tourAtivo) return;
+    // Idempotente: se o tour já está ativo, só reexibe o passo atual
+    // (antes, um segundo toque não fazia nada visível e parecia morto).
+    const overlay = document.getElementById('tour-overlay');
+    if (tourAtivo) {
+        overlay?.classList.remove('hidden');
+        if (overlay && overlay.querySelector('#tour-card')?.offsetParent !== null) mostrarPassoTour();
+        return;
+    }
     entrarDemo();
     tourAtivo = true;
     passoTour = 0;
-    document.getElementById('tour-overlay')?.classList.remove('hidden');
+    overlay?.classList.remove('hidden');
     mostrarPassoTour();
 };
+
+// Toque na cortina do tour encerra o guia (a demo continua ativa): antes
+// o backdrop cobria a tela inteira e roubava todos os toques — abas e o
+// botão + pareciam mortos durante o tour.
+document.querySelector('.tour-backdrop')?.addEventListener('click', () => { if (tourAtivo) encerrarTour(); });
 
 window.addEventListener('resize', () => { if (tourAtivo) posicionarTour(); });
 window.addEventListener('scroll', () => { if (tourAtivo) posicionarTour(); }, { passive: true });

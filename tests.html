@@ -8,27 +8,307 @@
 </head>
 <body>
 <h1>MyWallet — Testes (finance.js)</h1>
-<p>Estes testes rodam no navegador, sem build. Mesmos testes do arquivo <code>finance.test.mjs</code> (rode com <code>node finance.test.mjs</code>).</p>
+<p>Estes testes rodam no navegador, sem build. São os mesmos testes do arquivo <code>finance.test.mjs</code> (rode com <code>node --test finance.test.mjs</code>).</p>
 <ul id="results"><li>Rodando...</li></ul>
 <p><a href="index.html">Voltar ao app</a> · <a href="saude.html">Saúde do app</a></p>
 <script type="module">
-import { calcTotals, groupByMonth, compareLastTwo, goalProgress, clampDay, dueDateForMonth, daysUntil, filterTransactions } from './finance.js';
+import {
+  calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, goalProgress,
+  clampDay, dueDateForMonth, daysUntil, filterTransactions,
+  autoCategorize, parseCSV, dedupeImport, forecastMonth,
+  detectDuplicates, topInsights, attentionItems, addMonthsClamped,
+  patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
+  planDream, simulateBudget, parseValorDigitado, projectMonthEnd,
+} from './finance.js';
 const results = [];
 function ok(name, fn) {
   try { fn(); results.push(['pass', name]); }
   catch (e) { results.push(['fail', name + ' — ' + e.message]); }
 }
-function eq(a, b) { if (a !== b) throw new Error('esperado ' + b + ', veio ' + a); }
-ok('calcTotals soma receitas e despesas', () => { const r = calcTotals([{amount:100},{amount:-30},{amount:50}]); eq(r.income,150); eq(r.expense,30); eq(r.balance,120); });
-ok('calcTotals lista vazia zera tudo', () => { const r = calcTotals([]); eq(r.balance,0); });
-ok('groupByMonth agrupa e ordena', () => { const g = groupByMonth([{amount:1000,date:'2026-11-05'},{amount:-200,date:'2026-11-10'},{amount:-100,date:'2026-12-01'}]); eq(g.length,2); eq(g[0].balance,800); });
-ok('compareLastTwo calcula variação', () => { const c = compareLastTwo([{month:'2026-11',income:1000,expense:500,balance:500},{month:'2026-12',income:1200,expense:400,balance:800}]); eq(c.incomeDelta,20); eq(c.balanceDelta,300); });
-ok('compareLastTwo retorna null com 1 mês', () => { if (compareLastTwo([{month:'2026-12',income:1,expense:0,balance:1}]) !== null) throw new Error('deveria ser null'); });
-ok('goalProgress calcula % e restante', () => { const p = goalProgress(150,500); eq(p.pct,30); eq(p.remaining,350); });
-ok('goalProgress marca estouro', () => { if (!goalProgress(600,500).over) throw new Error('deveria marcar over'); });
-ok('clampDay ajusta 31 para 28 em fev/2026', () => { eq(clampDay(31,2026,1),28); });
-ok('daysUntil conta dias', () => { eq(daysUntil(new Date(2026,11,15), new Date(2026,11,10)),5); });
-ok('filterTransactions busca e filtra', () => { const l=[{desc:'Mercado',category:'food'},{desc:'Uber',category:'transport'}]; eq(filterTransactions(l,{search:'mercado'}).length,1); eq(filterTransactions(l,{category:'food'}).length,1); });
+function eq(a, b) { if (a !== b) throw new Error('esperado ' + JSON.stringify(b) + ', veio ' + JSON.stringify(a)); }
+function deepEq(a, b) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error('esperado ' + JSON.stringify(b) + ', veio ' + JSON.stringify(a)); }
+function affirm(v, msg) { if (!v) throw new Error(msg || 'afirmação falhou'); }
+ok('calcTotals: soma receitas, despesas e saldo', () => {
+  const r = calcTotals([{ amount: 100 }, { amount: -30 }, { amount: 50 }]);
+  eq(r.income, 150);
+  eq(r.expense, 30);
+  eq(r.balance, 120);
+});
+
+ok('calcTotals: lista vazia zera tudo', () => {
+  deepEq(calcTotals([]), { income: 0, expense: 0, balance: 0 });
+});
+
+ok('groupByMonth: agrupa por mês e ordena', () => {
+  const g = groupByMonth([
+    { amount: 1000, date: '2026-11-05' },
+    { amount: -200, date: '2026-11-10' },
+    { amount: -100, date: '2026-12-01' },
+  ]);
+  eq(g.length, 2);
+  eq(g[0].month, '2026-11');
+  eq(g[0].balance, 800);
+  eq(g[1].expense, 100);
+});
+
+ok('compareLastTwo: calcula variação entre os 2 últimos meses', () => {
+  const c = compareLastTwo([
+    { month: '2026-11', income: 1000, expense: 500, balance: 500 },
+    { month: '2026-12', income: 1200, expense: 400, balance: 800 },
+  ]);
+  eq(c.incomeDelta, 20);
+  eq(c.expenseDelta, -20);
+  eq(c.balanceDelta, 300);
+});
+
+ok('compareLastTwo: retorna null com menos de 2 meses', () => {
+  eq(compareLastTwo([{ month: '2026-12', income: 1, expense: 0, balance: 1 }]), null);
+});
+
+ok('goalProgress: calcula % e quanto falta', () => {
+  const p = goalProgress(150, 500);
+  eq(p.pct, 30);
+  eq(p.remaining, 350);
+  eq(p.over, false);
+});
+
+ok('goalProgress: marca estouro acima do limite', () => {
+  const p = goalProgress(600, 500);
+  eq(p.pct, 100);
+  eq(p.over, true);
+});
+
+ok('clampDay: dia 31 vira 28 em fevereiro de 2026', () => {
+  eq(clampDay(31, 2026, 1), 28);
+});
+
+ok('dueDateForMonth: vencimento no dia certo', () => {
+  const d = dueDateForMonth(10, 2026, 11);
+  eq(d.getDate(), 10);
+  eq(d.getMonth(), 11);
+});
+
+ok('daysUntil: conta dias até o vencimento', () => {
+  eq(daysUntil(new Date(2026, 11, 15), new Date(2026, 11, 10)), 5);
+  eq(daysUntil(new Date(2026, 11, 9), new Date(2026, 11, 10)), -1);
+});
+
+ok('filterTransactions: busca por texto e por categoria', () => {
+  const list = [
+    { desc: 'Mercado', category: 'food' },
+    { desc: 'Uber', category: 'transport' },
+    { desc: 'Mercado Livre', category: 'shopping' },
+  ];
+  eq(filterTransactions(list, { search: 'mercado' }).length, 2);
+  eq(filterTransactions(list, { category: 'food' }).length, 1);
+  eq(filterTransactions(list, { search: 'uber', category: 'food' }).length, 0);
+});
+
+ok('autoCategorize: mercado vira food, uber vira transport', () => {
+  eq(autoCategorize('Mercado Assai'), 'food');
+  eq(autoCategorize('Uber *Viagem'), 'transport');
+  eq(autoCategorize('Netflix'), 'leisure');
+  eq(autoCategorize('coisa estranha'), 'other');
+});
+
+ok('parseAmountBR: aceita 1.234,56 e -50,00', () => {
+  eq(parseAmountBR('1.234,56'), 1234.56);
+  eq(parseAmountBR('-50,00'), -50);
+  eq(parseAmountBR('R$ 10,00'), 10);
+});
+
+ok('parseCSV: lê extrato com ; e data BR, categoriza', () => {
+  const { rows, errors } = parseCSV('Data;Descrição;Valor\n05/12/2026;Mercado Assai;-250,00\n06/12/2026;Salário;3000,00\n');
+  eq(errors.length, 0);
+  eq(rows.length, 2);
+  eq(rows[0].date, '2026-12-05');
+  eq(rows[0].category, 'food');
+  eq(rows[1].amount, 3000);
+});
+
+ok('dedupeImport: não importa o que já existe', () => {
+  const ex = [{ date: '2026-12-05', desc: 'Mercado', amount: -250 }];
+  const { toImport, duplicates } = dedupeImport([
+    { date: '2026-12-05', desc: 'Mercado', amount: -250 },
+    { date: '2026-12-06', desc: 'Uber', amount: -20 },
+  ], ex);
+  eq(toImport.length, 1);
+  eq(duplicates.length, 1);
+});
+
+ok('forecastMonth: projeta despesa pelo ritmo do mês', () => {
+  const tx = [{ amount: -100, date: '2026-12-05' }, { amount: 1000, date: '2026-12-01' }];
+  const f = forecastMonth(tx, new Date(2026, 11, 10));
+  eq(f.daysElapsed, 10);
+  eq(f.projectedExpense, 310);
+});
+
+ok('detectDuplicates: acha cobrança repetida no mês', () => {
+  const d = detectDuplicates([
+    { desc: 'Netflix', amount: -39.9, date: '2026-12-01' },
+    { desc: 'Netflix', amount: -39.9, date: '2026-12-15' },
+    { desc: 'Uber', amount: -20, date: '2026-12-02' },
+  ]);
+  eq(d.length, 1);
+  eq(d[0].count, 2);
+});
+
+ok('topInsights: maior gasto e maior categoria', () => {
+  const ins = topInsights([
+    { desc: 'Aluguel', amount: -1200, date: '2026-12-05', category: 'home' },
+    { desc: 'Mercado', amount: -200, date: '2026-12-06', category: 'food' },
+  ], null);
+  eq(ins.biggest.desc, 'Aluguel');
+  eq(ins.biggestCategory[0], 'home');
+});
+
+ok('attentionItems: sinaliza duplicata e meta estourada', () => {
+  const items = attentionItems({
+    transactions: [
+      { desc: 'Netflix', amount: -39.9, date: '2026-12-01' },
+      { desc: 'Netflix', amount: -39.9, date: '2026-12-15' },
+      { desc: 'Mercado', amount: -600, date: '2026-12-05', category: 'food' },
+    ],
+    goals: [{ category: 'food', limit: 500 }],
+    recurring: [], month: '2026-12',
+  });
+  affirm(items.some(i => i.type === 'duplicate'));
+  affirm(items.some(i => i.type === 'goal'));
+});
+
+ok('addMonthsClamped: parcela de 31 jan cai em 28 fev', () => {
+  eq(addMonthsClamped('2026-01-31', 1), '2026-02-28');
+  eq(addMonthsClamped('2026-12-10', 2), '2027-02-10');
+});
+
+ok('patrimonyTotal: soma contas e investimentos', () => {
+  const p = patrimonyTotal([{ balance: 1000 }, { balance: 500 }], [{ amount: 2000 }]);
+  eq(p.total, 3500);
+});
+
+ok('budgetProgress: calcula restante do orçamento', () => {
+  const b = budgetProgress({ total: 3000, perCategory: { food: 800 } }, { food: 500 });
+  eq(b.remaining, 2500);
+  eq(b.perCat.food.remaining, 300);
+});
+
+ok('answerQuestion: responde com dados locais, sem inventar', () => {
+  const tx = [
+    { desc: 'Mercado Assai', amount: -250, date: '2026-12-05', category: 'food' },
+    { desc: 'Salário', amount: 3000, date: '2026-12-01', category: 'salary' },
+  ];
+  const a = answerQuestion('quanto gastei com mercado esse mês?', { transactions: tx });
+  affirm(a.includes('250'));
+  const s = answerQuestion('qual é meu saldo?', { transactions: tx });
+  affirm(s.includes('2.750'));
+});
+
+ok('compareForMonth: compara o mês selecionado com o anterior a ele', () => {
+  const g = [
+    { month: '2026-10', income: 1000, expense: 500, balance: 500 },
+    { month: '2026-11', income: 1000, expense: 500, balance: 500 },
+    { month: '2026-12', income: 2000, expense: 150, balance: 1850 },
+  ];
+  const c = compareForMonth(g, '2026-11');
+  eq(c.cur.month, '2026-11');
+  eq(c.prev.month, '2026-10');
+  eq(c.balanceDelta, 0);
+  const nov = compareForMonth(g, '2026-11');
+  eq(nov.expenseDelta, 0);
+});
+
+ok('compareForMonth: mês sem lançamentos usa zeros, não o mês de dezembro', () => {
+  const g = [{ month: '2026-12', income: 2000, expense: 150, balance: 1850 }];
+  const c = compareForMonth(g, '2026-11');
+  eq(c.cur.income, 0);
+  eq(c.cur.balance, 0);
+  eq(c.prev.income, 0);
+  eq(c.expenseDelta, null);
+  eq(c.balanceDelta, 0);
+});
+
+ok('expenseByCategory: divide as saídas por categoria, sem as entradas', () => {
+  const r = expenseByCategory([
+    { amount: -200, category: 'food' },
+    { amount: -100, category: 'transport' },
+    { amount: -50, category: 'food' },
+    { amount: 1000, category: 'salary' },
+  ]);
+  eq(r.length, 2);
+  eq(r[0].category, 'food');
+  eq(r[0].amount, 250);
+  eq(r[1].category, 'transport');
+});
+
+ok('planDream: divide o que falta pelo prazo, com valor semanal', () => {
+  const p = planDream(3000, 1200, 12);
+  eq(p.remaining, 1800);
+  eq(p.monthly, 150);
+  affirm(p.weekly > 0 && p.weekly < p.monthly);
+  eq(p.reached, false);
+  affirm(typeof p.finishLabel === 'string' && p.finishLabel.length > 0);
+});
+
+ok('planDream: meta já alcançada zera o plano mensal', () => {
+  const p = planDream(1000, 1200, 6);
+  eq(p.remaining, 0);
+  eq(p.monthly, 0);
+  eq(p.reached, true);
+});
+
+ok('planDream: prazo zero não divide por zero', () => {
+  const p = planDream(1000, 0, 0);
+  eq(p.remaining, 1000);
+  eq(p.monthly, 0);
+  eq(p.reached, false);
+});
+
+ok('planDream: caso do teste — alvo 12000, guardado 1000, 12 meses', () => {
+  const p = planDream(12000, 1000, 12);
+  eq(p.remaining, 11000);
+  eq(p.monthly, 916.67);
+});
+
+ok('parseValorDigitado: lê o valor formatado pela máscara', () => {
+  eq(parseValorDigitado('R$ 1.000,00'), 1000);
+  eq(parseValorDigitado('R$ 0,50'), 0.5);
+  eq(parseValorDigitado('R$ 12.000,00'), 12000);
+});
+
+ok('parseValorDigitado: mesmo resultado antes da máscara formatar', () => {
+  // O evento `input` dispara antes do `keyup` da máscara: o campo ainda
+  // mostra o valor transitório ("R$ 100,000") e a prévia lia só 100.
+  eq(parseValorDigitado('R$ 100,000'), 1000);
+  eq(parseValorDigitado('R$ 10,000'), 100);
+  eq(parseValorDigitado(''), 0);
+  eq(parseValorDigitado(null), 0);
+  eq(parseValorDigitado('50'), 0.5);
+});
+
+ok('simulateBudget: sobra, % guardada e projeção de 12 meses', () => {
+  const s = simulateBudget(5000, { food: 800, transport: 300, home: 1200, leisure: 200, other: 100 });
+  eq(s.totalExpenses, 2600);
+  eq(s.leftover, 2400);
+  eq(s.leftoverPct, 48);
+  eq(s.yearly, 28800);
+});
+
+ok('simulateBudget: sem renda a % guardada é zero e a sobra fica negativa', () => {
+  const s = simulateBudget(0, { food: 100 });
+  eq(s.leftover, -100);
+  eq(s.leftoverPct, 0);
+  eq(s.yearly, -1200);
+});
+
+ok('projectMonthEnd: projeta o fim do mês pelo ritmo dos dias passados', () => {
+  eq(projectMonthEnd(1000, 10, 30), 3000);
+  eq(projectMonthEnd(450, 15, 30), 900);
+});
+
+ok('projectMonthEnd: no dia 1 não há ritmo — devolve o gasto atual', () => {
+  eq(projectMonthEnd(200, 1, 31), 200);
+  eq(projectMonthEnd(0, 10, 30), 0);
+});
 const ul = document.getElementById('results');
 ul.innerHTML = results.map(([s,n]) => `<li class="${s}">${s === 'pass' ? 'PASS' : 'FAIL'} — ${n}</li>`).join('');
 const fails = results.filter(r => r[0] === 'fail').length;

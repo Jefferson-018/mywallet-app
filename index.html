@@ -212,6 +212,24 @@
         <div class="loader mb-4"></div>
         <p class="accent-text font-semibold animate-pulse">Carregando...</p>
     </div>
+    <script>
+        // Rede de segurança contra tela em branco: a tela de carregamento
+        // cobre tudo (inclusive o login) e só some quando o módulo roda.
+        // Se o app.js não carregar (CDN lento ou bloqueado), nada
+        // responderia para sempre. Depois de ~8s sem sinal do módulo,
+        // mostra o login com um aviso para recarregar.
+        window.__mwReady = false;
+        setTimeout(function () {
+            if (window.__mwReady) return;
+            var l = document.getElementById('loading-screen');
+            if (l) l.style.display = 'none';
+            var login = document.getElementById('login-screen');
+            if (login) { login.classList.remove('hidden'); login.classList.add('flex'); }
+            var box = document.getElementById('login-error');
+            var txt = document.getElementById('login-error-text');
+            if (box && txt) { txt.textContent = 'O app demorou para carregar. Verifique sua conexão e recarregue a página.'; box.classList.remove('hidden'); }
+        }, 8000);
+    </script>
     <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2"></div>
 
     <div id="login-screen" class="fixed inset-0 z-[60] app-bg flex items-center justify-center hidden">
