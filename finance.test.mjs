@@ -5,6 +5,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
+  planDream, simulateBudget,
 } from './finance.js';
 
 let pass = 0;
@@ -227,6 +228,44 @@ ok('expenseByCategory: divide as saídas por categoria, sem as entradas', () => 
   assert.equal(r[0].category, 'food');
   assert.equal(r[0].amount, 250);
   assert.equal(r[1].category, 'transport');
+});
+
+ok('planDream: divide o que falta pelo prazo, com valor semanal', () => {
+  const p = planDream(3000, 1200, 12);
+  assert.equal(p.remaining, 1800);
+  assert.equal(p.monthly, 150);
+  assert.ok(p.weekly > 0 && p.weekly < p.monthly);
+  assert.equal(p.reached, false);
+  assert.ok(typeof p.finishLabel === 'string' && p.finishLabel.length > 0);
+});
+
+ok('planDream: meta já alcançada zera o plano mensal', () => {
+  const p = planDream(1000, 1200, 6);
+  assert.equal(p.remaining, 0);
+  assert.equal(p.monthly, 0);
+  assert.equal(p.reached, true);
+});
+
+ok('planDream: prazo zero não divide por zero', () => {
+  const p = planDream(1000, 0, 0);
+  assert.equal(p.remaining, 1000);
+  assert.equal(p.monthly, 0);
+  assert.equal(p.reached, false);
+});
+
+ok('simulateBudget: sobra, % guardada e projeção de 12 meses', () => {
+  const s = simulateBudget(5000, { food: 800, transport: 300, home: 1200, leisure: 200, other: 100 });
+  assert.equal(s.totalExpenses, 2600);
+  assert.equal(s.leftover, 2400);
+  assert.equal(s.leftoverPct, 48);
+  assert.equal(s.yearly, 28800);
+});
+
+ok('simulateBudget: sem renda a % guardada é zero e a sobra fica negativa', () => {
+  const s = simulateBudget(0, { food: 100 });
+  assert.equal(s.leftover, -100);
+  assert.equal(s.leftoverPct, 0);
+  assert.equal(s.yearly, -1200);
 });
 
 console.log(`\n${pass} passaram, ${fail} falharam (total, incluindo os testes novos).`);

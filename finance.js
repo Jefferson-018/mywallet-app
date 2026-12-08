@@ -114,6 +114,40 @@ export function formatBRL(v) {
   return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
 
+// ================= Pacote interativo 4.1 =================
+// Configurador de metas de sonho e simulador de gastos. Tudo puro
+// (sem DOM, sem Firebase): só calcula sobre os valores informados.
+
+export function planDream(target, saved = 0, months = 12) {
+  const t = Math.max(0, Number(target) || 0);
+  const s = Math.max(0, Number(saved) || 0);
+  const m = Math.max(0, Math.floor(Number(months) || 0));
+  const remaining = Math.max(0, Math.round((t - s) * 100) / 100);
+  if (remaining <= 0) return { target: t, saved: s, remaining: 0, months: m, monthly: 0, weekly: 0, reached: true, finishLabel: 'já alcançada' };
+  if (m <= 0) return { target: t, saved: s, remaining, months: m, monthly: 0, weekly: 0, reached: false, finishLabel: null };
+  const monthly = Math.round((remaining / m) * 100) / 100;
+  const weekly = Math.round((monthly * 12 / 52) * 100) / 100;
+  const finish = new Date();
+  finish.setMonth(finish.getMonth() + m);
+  const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  return { target: t, saved: s, remaining, months: m, monthly, weekly, reached: false, finishLabel: `${MESES[finish.getMonth()]} ${finish.getFullYear()}` };
+}
+
+export function simulateBudget(income, expenses = {}) {
+  const inc = Math.max(0, Number(income) || 0);
+  const cats = {};
+  let totalExpenses = 0;
+  for (const [k, v] of Object.entries(expenses || {})) {
+    const n = Math.max(0, Number(v) || 0);
+    cats[k] = Math.round(n * 100) / 100;
+    totalExpenses += n;
+  }
+  totalExpenses = Math.round(totalExpenses * 100) / 100;
+  const leftover = Math.round((inc - totalExpenses) * 100) / 100;
+  const leftoverPct = inc > 0 ? Math.round((leftover / inc) * 1000) / 10 : 0;
+  return { income: inc, expenses: cats, totalExpenses, leftover, leftoverPct, yearly: Math.round(leftover * 12 * 100) / 100 };
+}
+
 // ================= Pacotes 1-3 + camada local =================
 // Tudo aqui é puro (sem DOM, sem Firebase) e testável. Nenhuma função aqui
 // conecta em banco, Open Finance ou API externa: só calcula sobre os dados
