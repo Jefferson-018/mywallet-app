@@ -102,15 +102,20 @@
         .nav-grid{--nav-cell:min(66px,14.2vw);display:grid;grid-template-columns:repeat(6,var(--nav-cell));width:calc(6*var(--nav-cell));margin-left:calc(50% - 2.5*var(--nav-cell));align-items:center}
         html.dark .glass-nav{background:var(--surface);box-shadow:0 -8px 30px -12px rgba(0,0,0,.8)}
         @media(min-width:768px){.glass-nav{display:none}}
-        .bottom-nav-btn{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 1px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
+        .bottom-nav-btn{position:relative;flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 1px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
         .bottom-nav-btn .nav-label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
         #plan-badge{white-space:nowrap}
         html{scroll-padding-bottom:120px}
         .bottom-nav-btn .lucide{width:1.3rem;height:1.3rem}
         .bottom-nav-btn.active{color:var(--lime-ink)}
+        /* traço da aba ativa (como o traço azul sobre "Conta" na foto de referência): marca qual seção está aberta */
+        .bottom-nav-btn.active::before{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:22px;height:4px;border-radius:999px;background:var(--lime)}
         .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0B0D10;display:flex;align-items:center;justify-content:center;justify-self:center;box-shadow:0 10px 22px -6px rgba(168,201,58,.6);transition:transform .15s;margin:0}
         .fab-add:hover{transform:scale(1.06)}
         .fab-add:active{transform:scale(.94)}
+        /* "+" da barra inferior no estilo da foto de referência: círculo GRANDE (64px) e ELEVADO, como o círculo do Pix. As margens -28px/+12px fazem a caixa de margem ter 48px (igual à linha), então a barra não cresce: só o círculo sobe ~20px acima dela. O anel de 4px na cor da barra separa o círculo do conteúdo que rola atrás. Só vale na barra inferior (escopo .glass-nav); o "+" da sidebar do PC continua 52px. */
+        .glass-nav .fab-add{width:64px;height:64px;margin:-28px 0 12px;box-shadow:0 0 0 4px var(--surface),0 14px 26px -6px rgba(168,201,58,.65)}
+        .glass-nav .fab-add .lucide{width:1.9rem;height:1.9rem}
         /* bottom sheet (Adicionar) */
         .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;opacity:0;pointer-events:none;transition:opacity .3s}
         .sheet-backdrop.open{opacity:1;pointer-events:auto}
