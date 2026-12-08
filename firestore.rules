@@ -61,17 +61,24 @@ service cloud.firestore {
       allow update, delete: if isOwner(resource.data.uid);
     }
 
-    // Perfil do usuário (plano): cada um lê qualquer perfil autenticado (para o convite),
-    // mas só escreve no próprio documento.
+    // Perfil do usuário (plano): cada um lê SÓ o próprio perfil.
+    // O app só lê o perfil do usuário logado (carregarPerfil(user.uid)),
+    // então nenhum outro perfil precisa ser legível.
+    // Escrita também só no próprio documento.
     match /users/{uid} {
-      allow read: if authed();
+      allow read: if isOwner(uid);
       allow write: if isOwner(uid);
     }
 
     // Compartilhamento: um documento por dono (id = uid do dono), com a lista `guests`.
-    // Só o dono cria/altera; qualquer usuário autenticado pode ler (para aceitar o convite).
+    // Só o dono cria/altera. Leitura: o dono e os convidados listados em `guests`
+    // (o app busca os convites com where('guests', 'array-contains', meu e-mail),
+    // por isso a regra usa resource.data.guests — funciona também para a consulta).
+    // Qualquer outro usuário autenticado NÃO consegue mais ler convites alheios.
     match /shares/{ownerUid} {
-      allow read: if authed();
+      allow read: if isOwner(ownerUid)
+        || (authed() && request.auth.token.email != null
+            && request.auth.token.email in resource.data.get('guests', []));
       allow write: if isOwner(ownerUid);
     }
   }

@@ -468,7 +468,7 @@ function popularSelectCartoes(cards) {
     const defaultOption = '<option value="wallet">Carteira / Conta Corrente</option>';
     let options = defaultOption;
     cards.forEach(card => {
-        options += `<option value="${card.id}">Cartão ${card.name} (Final ${card.last4})</option>`;
+        options += `<option value="${card.id}">Cartão ${esc(card.name)} (Final ${card.last4})</option>`;
     });
     sourceSelect.innerHTML = options;
 }
@@ -487,7 +487,7 @@ function renderCards(cards) {
             <div class="min-w-[280px] min-h-44 ${style.bg} rounded-2xl p-5 text-white shadow-lg flex flex-col justify-between relative overflow-hidden group hover:scale-105 transition duration-300">
                 <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white opacity-10"></div>
                 <div class="flex justify-between items-start z-10">
-                    <span class="font-bold tracking-wider">${card.name}</span>
+                    <span class="font-bold tracking-wider">${esc(card.name)}</span>
                     <div class="flex gap-2">
                         <button onclick="prepararEdicaoCartao('${card.id}')" aria-label="Editar" class="icon-btn icon-btn-oncard"><i data-lucide="pencil" class="w-4 h-4 text-white"></i></button>
                         <i data-lucide="nfc" class="w-6 h-6 opacity-70"></i>
@@ -922,7 +922,7 @@ function renderRecorrentes() {
         const label = categoryConfig[r.category]?.label || r.category;
         const signed = (r.type === 'expense' ? -1 : 1) * Math.abs(Number(r.amount) || 0);
         return `<div class="flex justify-between items-center py-2 border-b border-gray-100 dark:border-gray-700 text-sm">
-            <div><p class="font-medium dark:text-gray-200">${r.desc}</p><p class="text-xs text-gray-400">Dia ${r.day} · ${label}</p></div>
+            <div><p class="font-medium dark:text-gray-200">${esc(r.desc)}</p><p class="text-xs text-gray-400">Dia ${r.day} · ${label}</p></div>
             <div class="flex items-center gap-2">
                 <span class="font-bold ${signed < 0 ? 'text-red-500' : 'text-green-500'}">${formatBRL(Math.abs(signed))}</span>
                 ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="mini-btn">Gerar no mês</button>
@@ -963,9 +963,9 @@ function renderLembretes() {
         const d = daysUntil(due, now);
         const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
         if (r.lastGenerated === month) continue;
-        if (d < 0) items.push(`<p class="text-sm text-red-500 font-medium">Vencida há ${Math.abs(d)} dia(s): ${r.desc} — ${formatBRL(r.amount)}</p>`);
-        else if (d === 0) items.push(`<p class="text-sm text-amber-500 font-medium">Vence hoje: ${r.desc} — ${formatBRL(r.amount)}</p>`);
-        else if (d <= 3) items.push(`<p class="text-sm text-amber-500">Vence em ${d} dia(s): ${r.desc} — ${formatBRL(r.amount)}</p>`);
+        if (d < 0) items.push(`<p class="text-sm text-red-500 font-medium">Vencida há ${Math.abs(d)} dia(s): ${esc(r.desc)} — ${formatBRL(r.amount)}</p>`);
+        else if (d === 0) items.push(`<p class="text-sm text-amber-500 font-medium">Vence hoje: ${esc(r.desc)} — ${formatBRL(r.amount)}</p>`);
+        else if (d <= 3) items.push(`<p class="text-sm text-amber-500">Vence em ${d} dia(s): ${esc(r.desc)} — ${formatBRL(r.amount)}</p>`);
     }
     box.innerHTML = items.length ? items.join('') : '<p class="text-sm text-gray-400">Nada vencendo nos próximos 3 dias.</p>';
 }
@@ -1070,12 +1070,12 @@ function carregarCompartilhamentos(user) {
 function renderSharedLists() {
     const mine = document.getElementById('my-shares-list');
     if (mine) mine.innerHTML = myShares?.guests?.length
-        ? myShares.guests.map(g => `<p class="text-sm dark:text-gray-200">Compartilhado com ${g}</p>`).join('')
+        ? myShares.guests.map(g => `<p class="text-sm dark:text-gray-200">Compartilhado com ${esc(g)}</p>`).join('')
         : '<p class="text-sm text-gray-400">Você ainda não compartilhou sua carteira.</p>';
     const theirs = document.getElementById('shared-list');
     if (theirs) {
         theirs.innerHTML = sharedWithMe.length
-            ? sharedWithMe.map(s => `<button onclick="trocarCarteira('${s.ownerUid}', '${(s.ownerEmail || '').replace(/'/g, '')}', true)" class="w-full text-left text-sm py-2.5 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-gray-200 flex items-center justify-between gap-2" style="background:var(--surface2);border:1px solid var(--line)"><span>Carteira de ${s.ownerEmail || s.ownerUid}</span><span class="row-chev" aria-hidden="true">›</span></button>`).join('')
+            ? sharedWithMe.map(s => `<button onclick="trocarCarteira('${s.ownerUid}', '${(s.ownerEmail || '').replace(/['\\]/g, '')}', true)" class="w-full text-left text-sm py-2.5 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-gray-200 flex items-center justify-between gap-2" style="background:var(--surface2);border:1px solid var(--line)"><span>Carteira de ${esc(s.ownerEmail || s.ownerUid)}</span><span class="row-chev" aria-hidden="true">›</span></button>`).join('')
             : '<p class="text-sm text-gray-400">Ninguém compartilhou uma carteira com você.</p>';
     }
 }
@@ -1184,7 +1184,9 @@ function showToast(msg) {
     const c = document.getElementById('toast-container');
     const t = document.createElement('div');
     t.className = "bg-[#A8C93A] text-[#0B0D10] font-semibold px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
-    t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${msg}`;
+    // O texto da mensagem é escapado aqui: showToast recebe nomes de
+    // cartão/meta e e-mails digitados pelo usuário, e usa innerHTML.
+    t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${esc(msg)}`;
     c.appendChild(t); setTimeout(() => t.remove(), 3000);
 }
 
