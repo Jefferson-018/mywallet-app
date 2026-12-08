@@ -358,6 +358,17 @@ export function budgetProgress(budget, spentByCategory) {
   return { total: Number(budget.total) || 0, spent: totalSpent, remaining: (Number(budget.total) || 0) - totalSpent, perCat };
 }
 
+// Projeção de fim de mês pelo ritmo dos dias já passados (ideia do medidor
+// de uso do Lucian UX/UI, 299-usage-meter): gasto até hoje ÷ dia atual ×
+// dias no mês. No dia 1 ainda não há ritmo — devolve o gasto atual.
+export function projectMonthEnd(spent, dayOfMonth, daysInMonth) {
+  const s = Math.max(0, Number(spent) || 0);
+  const n = Math.max(1, Number(daysInMonth) || 1);
+  const d = Math.max(1, Math.min(Number(dayOfMonth) || 1, n));
+  if (d <= 1) return s;
+  return Math.round(((s / d) * n) * 100) / 100;
+}
+
 const QA_SYNONYMS = [
   ['delivery', 'food'], ['ifood', 'food'], ['mercado', 'food'], ['aluguel', 'home'],
   ['uber', 'transport'], ['combustivel', 'transport'], ['gasolina', 'transport'],

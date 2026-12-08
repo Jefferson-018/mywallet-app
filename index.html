@@ -59,6 +59,11 @@
         .btn-action-pill:hover{filter:brightness(1.05);transform:translateY(-1px)}
         .btn-action-pill:active{transform:scale(.95);box-shadow:0 2px 8px -4px rgba(168,201,58,.6)}
         .btn-action-pill svg{flex:none}
+        /* onda de tinta no toque (ideia do botão ripple do Lucian UX/UI, 006): círculo escuro nasce no ponto do toque e se expande pelo botão */
+        .btn-brand,.btn-action-pill,.fab-add{position:relative;overflow:hidden}
+        .btn-brand>*,.btn-action-pill>*,.fab-add>*{position:relative;z-index:1}
+        .ink-ripple{position:absolute;border-radius:50%;background:rgba(11,13,16,.16);pointer-events:none;transform:scale(0);animation:ink-ripple .65s ease-out forwards;z-index:0}
+        @keyframes ink-ripple{to{transform:scale(1);opacity:0}}
         /* ações pequenas em linhas (metas, contas fixas, sonhos, investimentos, cartões, transações): todo item clicável tem cara de botão — nada de texto puro */
         .mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:.72rem;font-weight:700;line-height:1;padding:.45rem .65rem;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--lime-ink);cursor:pointer;white-space:nowrap;transition:transform .15s,filter .15s;min-height:28px}
         .mini-btn:hover{filter:brightness(1.12)}
@@ -123,6 +128,23 @@
         /* progresso / comparativo / histórico */
         .bar-track{height:8px;background:var(--surface2);border-radius:999px;overflow:hidden}
         .bar-fill{height:100%;background:var(--lime);border-radius:999px;transition:width .8s cubic-bezier(.32,.72,.24,1)}
+        /* dígitos que rolam (ideia do KPI count-up do Lucian UX/UI, 098): cada dígito é uma coluna 0–9 e só os dígitos que mudam giram */
+        #sim-sobra{display:flex;height:1.2em;overflow:hidden;line-height:1.2}
+        .odo-col{flex:none;display:inline-flex;flex-direction:column;transform:translateY(calc(var(--d,0) * -1.2em));transition:transform .5s cubic-bezier(.3,1.25,.5,1);transition-delay:calc(var(--i,0) * 25ms)}
+        .odo-col span{display:block;height:1.2em;line-height:1.2em}
+        .odo-sym{flex:none;display:inline-block}
+        /* anel de progresso da meta de sonho (ideia do progresso circular do Lucian UX/UI, 082 — sem gradiente, só o anel verde-limão) */
+        .dream-ring{position:relative;width:54px;height:54px;flex:none}
+        .dream-ring svg{transform:rotate(-90deg);display:block}
+        .dream-ring circle{fill:none;stroke-width:5}
+        .dream-ring .ring-track{stroke:var(--line)}
+        .dream-ring .ring-fg{stroke:#A8C93A;stroke-linecap:round;stroke-dasharray:144.51;stroke-dashoffset:144.51}
+        .dream-ring .ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+        /* medidor de orçamento (ideia do medidor de uso do Lucian UX/UI, 299): barra anima, muda de cor perto do limite e mostra a previsão tracejada */
+        .budget-fill{transition:width .7s cubic-bezier(.3,1,.4,1)}
+        .budget-forecast{position:absolute;top:-2px;bottom:-2px;border:2px dashed rgba(168,201,58,.7);border-radius:999px;pointer-events:none}
+        .budget-warn{margin-bottom:.75rem;padding:.6rem .8rem;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#92400E;font-size:.8rem;font-weight:700}
+        html.dark .budget-warn{color:#FCD34D}
         .cmp-row{padding:.55rem 0;border-bottom:1px solid var(--line)}
         .cmp-row:last-child{border-bottom:0;padding-bottom:0}
         .cmp-label{font-size:.8rem;font-weight:700;color:var(--muted)}

@@ -5,7 +5,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
-  planDream, simulateBudget, parseValorDigitado,
+  planDream, simulateBudget, parseValorDigitado, projectMonthEnd,
 } from './finance.js';
 
 let pass = 0;
@@ -288,6 +288,16 @@ ok('simulateBudget: sem renda a % guardada é zero e a sobra fica negativa', () 
   assert.equal(s.leftover, -100);
   assert.equal(s.leftoverPct, 0);
   assert.equal(s.yearly, -1200);
+});
+
+ok('projectMonthEnd: projeta o fim do mês pelo ritmo dos dias passados', () => {
+  assert.equal(projectMonthEnd(1000, 10, 30), 3000);
+  assert.equal(projectMonthEnd(450, 15, 30), 900);
+});
+
+ok('projectMonthEnd: no dia 1 não há ritmo — devolve o gasto atual', () => {
+  assert.equal(projectMonthEnd(200, 1, 31), 200);
+  assert.equal(projectMonthEnd(0, 10, 30), 0);
 });
 
 console.log(`\n${pass} passaram, ${fail} falharam (total, incluindo os testes novos).`);

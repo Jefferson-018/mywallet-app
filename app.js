@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado, projectMonthEnd } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -663,7 +663,7 @@ function renderChartsInner(transactions) {
         ctxDonut.style.display = 'block';
         donutChartInstance = new Chart(ctxDonut, {
             type: 'doughnut',
-            data: { labels: byCat.map(c => categoryConfig[c.category]?.label || c.category), datasets: [{ data: byCat.map(c => c.amount), backgroundColor: byCat.map((_, i) => CATEGORY_COLORS[i % CATEGORY_COLORS.length]), borderWidth: 0, hoverOffset: 4 }] },
+            data: { labels: byCat.map(c => categoryConfig[c.category]?.label || c.category), datasets: [{ data: byCat.map(c => c.amount), backgroundColor: byCat.map((_, i) => CATEGORY_COLORS[i % CATEGORY_COLORS.length]), borderWidth: 0, hoverOffset: 16, hoverBorderWidth: 2, hoverBorderColor: isDark ? '#14171C' : '#F6F4EF' }] },
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -671,6 +671,20 @@ function renderChartsInner(transactions) {
                 onClick: (_evt, elements) => {
                     const det = document.getElementById('donut-detail');
                     if (!det || !elements.length) return;
+                    const i = elements[0].index;
+                    const c = byCat[i];
+                    if (!c) return;
+                    const total = byCat.reduce((a, x) => a + x.amount, 0);
+                    const pct = total > 0 ? Math.round(c.amount / total * 100) : 0;
+                    det.innerHTML = `<b style="color:var(--text)">${categoryConfig[c.category]?.label || c.category}: ${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
+                },
+                // Fatia que expande ao passar o dedo/cursor (ideia do donut
+                // hover-expand do Lucian UX/UI, 097): a fatia salta para
+                // fora e engrossa, e o detalhe mostra a categoria na hora.
+                onHover: (_evt, elements) => {
+                    const det = document.getElementById('donut-detail');
+                    if (!det) return;
+                    if (!elements.length) { det.textContent = 'Toque numa fatia para ver o total da categoria.'; return; }
                     const i = elements[0].index;
                     const c = byCat[i];
                     if (!c) return;
@@ -1272,14 +1286,38 @@ function renderBudget() {
     for (const t of filteredTransactions.filter(x => Number(x.amount) < 0)) spentByCat[t.category] = (spentByCat[t.category] || 0) + Math.abs(Number(t.amount) || 0);
     const p = budgetProgress(b, spentByCat);
     const cats = Object.entries(p.perCat).filter(([, v]) => v.planned > 0);
+    // Medidor de uso (ideia do medidor do Lucian UX/UI, 299): a barra
+    // anima de 0 até o valor, fica âmbar a partir de 80% e vermelha ao
+    // estourar; a faixa tracejada mostra a projeção de fim de mês pelo
+    // ritmo dos dias já passados (só no mês atual).
+    const hoje = new Date();
+    const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+    const ehMesAtual = month === mesAtual;
+    const diasNoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
+    const corBarra = (pct) => pct >= 100 ? '#EF4444' : pct >= 80 ? '#F59E0B' : '#A8C93A';
+    const totalPct = p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0;
+    const perto = cats.filter(([, v]) => v.planned > 0 && (v.spent / v.planned) >= 0.8);
     box.innerHTML = `
+        ${perto.length ? `<div class="budget-warn" role="status">Perto do limite em ${perto.map(([c, v]) => `${categoryConfig[c]?.label || c} (${Math.round(v.spent / v.planned * 100)}%)`).join(', ')} — no ritmo atual o orçamento pode estourar.</div>` : ''}
         <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado: <b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento: ' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta: ' + formatBRL(p.remaining)}</span></div>
-        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-[#A8C93A]'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
-        ${cats.length ? cats.map(([cat, v]) => `
+        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3 relative"><div class="h-2 rounded-full budget-fill" data-w="${totalPct}" style="width:0%;background:${corBarra(totalPct)}"></div></div>
+        ${cats.length ? cats.map(([cat, v]) => {
+            const pct = v.planned > 0 ? Math.min(100, Math.round(v.spent / v.planned * 100)) : 0;
+            const proj = ehMesAtual ? projectMonthEnd(v.spent, hoje.getDate(), diasNoMes) : null;
+            const projPct = proj != null && v.planned > 0 ? Math.min(100, Math.round(proj / v.planned * 100)) : 0;
+            const faixa = projPct > pct ? `<span class="budget-forecast" style="left:${pct}%;width:${projPct - pct}%;border-color:${proj > v.planned ? 'rgba(239,68,68,.6)' : 'rgba(168,201,58,.7)'}"></span>` : '';
+            return `
             <div class="mb-2">
                 <div class="flex justify-between text-xs"><span class="dark:text-gray-200">${categoryConfig[cat]?.label || cat}</span><span class="text-gray-500">${formatBRL(v.spent)} de ${formatBRL(v.planned)}</span></div>
-                <div class="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full mt-0.5"><div class="h-1.5 rounded-full ${v.over ? 'bg-red-500' : 'bg-emerald-500'}" style="width:${v.planned > 0 ? Math.min(100, Math.round(v.spent / v.planned * 100)) : 0}%"></div></div>
-            </div>`).join('') : '<p class="text-xs text-gray-400">Sem limites por categoria — só o total do mês.</p>'}`;
+                <div class="h-1.5 bg-gray-200 dark:bg-gray-700 rounded-full mt-0.5 relative"><div class="h-1.5 rounded-full budget-fill" data-w="${pct}" style="width:0%;background:${corBarra(pct)}"></div>${faixa}</div>
+                ${proj != null && proj > v.planned ? `<p class="text-[11px] mt-1 font-bold" style="color:#EF4444">No ritmo atual, passa do limite em ${formatBRL(proj - v.planned)} até o fim do mês.</p>` : ''}
+            </div>`;
+        }).join('') : '<p class="text-xs text-gray-400">Sem limites por categoria — só o total do mês.</p>'}`;
+    // As barras nascem em 0 e animam até o valor — sem animação quando o
+    // usuário prefere movimento reduzido (a transição já é zerada no CSS).
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        box.querySelectorAll('.budget-fill').forEach(el => { el.style.width = el.dataset.w + '%'; });
+    }));
 }
 
 window.abrirModalOrcamento = () => {
@@ -1343,8 +1381,13 @@ function renderDreams() {
         const saved = Number(d.saved) || 0;
         const pct = target > 0 ? Math.min(100, Math.round(saved / target * 100)) : 0;
         return `<div class="mb-4">
-            <div class="flex justify-between text-sm"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
-            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#A8C93A]" style="width:${pct}%"></div></div>
+            <div class="flex justify-between items-start gap-3">
+                <div class="flex-1 min-w-0">
+                    <div class="flex justify-between flex-wrap text-sm gap-2"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500 whitespace-nowrap">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
+                    <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#A8C93A]" style="width:${pct}%"></div></div>
+                </div>
+                <div class="dream-ring" data-pct="${pct}" role="img" aria-label="${pct}% da meta ${esc(d.name)}"><svg viewBox="0 0 54 54" width="54" height="54" aria-hidden="true"><circle class="ring-track" cx="27" cy="27" r="23"/><circle class="ring-fg" cx="27" cy="27" r="23"/></svg><b class="ring-pct">0%</b></div>
+            </div>
             <div class="flex justify-between items-center text-xs mt-1">
                 <span class="text-gray-400">${pct}% — faltam ${formatBRL(Math.max(0, target - saved))}</span>
                 ${activeWalletReadOnly ? '' : `<span class="flex gap-2">
@@ -1354,6 +1397,24 @@ function renderDreams() {
             </div>
         </div>`;
     }).join('');
+    // Anel de progresso com contagem animada (ideia do progresso circular
+    // do Lucian UX/UI, 082): o anel se desenha e o % conta de 0 até o valor.
+    box.querySelectorAll('.dream-ring').forEach(ring => {
+        const pct = Number(ring.dataset.pct) || 0;
+        const fg = ring.querySelector('.ring-fg');
+        const txt = ring.querySelector('.ring-pct');
+        const C = 2 * Math.PI * 23;
+        if (REDUCED_MOTION) { fg.style.strokeDashoffset = C * (1 - pct / 100); txt.textContent = pct + '%'; return; }
+        const t0 = performance.now();
+        const passo = (t) => {
+            const k = Math.min(1, (t - t0) / 700);
+            const e = 1 - Math.pow(1 - k, 3);
+            fg.style.strokeDashoffset = C * (1 - (pct / 100) * e);
+            txt.textContent = Math.round(pct * e) + '%';
+            if (k < 1) requestAnimationFrame(passo);
+        };
+        requestAnimationFrame(passo);
+    });
     allDreams.forEach(d => {
         const target = Number(d.target) || 0, saved = Number(d.saved) || 0;
         if (target > 0 && saved >= target && !sessionStorage.getItem('confete-' + d.id)) {
@@ -1436,6 +1497,31 @@ function lerSimulador() {
     const v = (id) => Number(document.getElementById(id)?.value || 0);
     return { renda: v('sim-renda'), gastos: { food: v('sim-food'), transport: v('sim-transport'), home: v('sim-home'), leisure: v('sim-leisure'), other: v('sim-other') } };
 }
+// Dígitos que rolam (ideia do KPI count-up do Lucian UX/UI, 098): cada
+// dígito é uma coluna 0–9 e só os dígitos que mudam giram para o novo
+// valor; símbolos (R$, pontos, vírgula, sinal) ficam parados.
+function atualizarOdometro(el, texto) {
+    if (!el) return;
+    if (REDUCED_MOTION) { el.textContent = texto; return; }
+    const padrao = texto.replace(/\d/g, '0');
+    let cols = el.querySelectorAll('.odo-col');
+    if (el.dataset.padrao !== padrao) {
+        el.innerHTML = '';
+        texto.split('').forEach((ch, i) => {
+            const s = document.createElement('span');
+            if (/\d/.test(ch)) {
+                s.className = 'odo-col'; s.style.setProperty('--i', i);
+                s.innerHTML = '<span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>';
+            } else { s.className = 'odo-sym'; s.textContent = ch; }
+            el.appendChild(s);
+        });
+        el.dataset.padrao = padrao;
+        cols = el.querySelectorAll('.odo-col');
+    }
+    let j = 0;
+    texto.split('').forEach(ch => { if (/\d/.test(ch)) cols[j++].style.setProperty('--d', ch); });
+    el.setAttribute('aria-label', texto);
+}
 function atualizarSimulador() {
     const { renda, gastos } = lerSimulador();
     const r = simulateBudget(renda, gastos);
@@ -1443,7 +1529,7 @@ function atualizarSimulador() {
     set('sim-renda-val', formatBRL(r.income));
     for (const c of SIM_CATS) set(`sim-${c}-val`, formatBRL(r.expenses[c]));
     set('sim-gastos', formatBRL(r.totalExpenses));
-    set('sim-sobra', formatBRL(r.leftover));
+    atualizarOdometro(document.getElementById('sim-sobra'), formatBRL(r.leftover));
     set('sim-pct', r.income > 0 ? `${r.leftoverPct}% da renda guardada` : 'defina uma renda para ver a % guardada');
     set('sim-12m', formatBRL(r.yearly));
     const barra = document.getElementById('sim-barra');
@@ -1710,6 +1796,24 @@ window.mostrarAba = (id) => {
 
 // ==================== MyWallet 4.0 — interações nativas ====================
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Onda de tinta no toque (ideia do botão ripple do Lucian UX/UI, 006): um
+// círculo escuro nasce no ponto exato do toque e se expande pelo botão.
+if (!REDUCED_MOTION) {
+    document.addEventListener('pointerdown', (e) => {
+        const b = e.target.closest('.btn-brand, .btn-action-pill, .fab-add');
+        if (!b) return;
+        const r = b.getBoundingClientRect();
+        const x = e.clientX - r.left, y = e.clientY - r.top;
+        const far = Math.hypot(Math.max(x, r.width - x), Math.max(y, r.height - y));
+        const ink = document.createElement('span');
+        ink.className = 'ink-ripple';
+        ink.style.width = ink.style.height = (far * 2) + 'px';
+        ink.style.left = (x - far) + 'px';
+        ink.style.top = (y - far) + 'px';
+        b.appendChild(ink);
+        setTimeout(() => ink.remove(), 700);
+    });
+}
 function animarNumero(el, valorFinal, format) {
     if (!el) return;
     if (REDUCED_MOTION) { el.textContent = format(valorFinal); return; }
