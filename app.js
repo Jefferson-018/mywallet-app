@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -137,6 +137,18 @@ window.formatarMoedaInput = (input) => {
     value = (Number(value) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     input.value = value;
 }
+
+// Mostra ao vivo o valor que a máscara entendeu, logo abaixo do campo:
+// a máscara lê os dígitos como centavos ("50" vira R$ 0,50) e isso
+// confundia quem digitava o valor em reais. A máscara em si não mudou —
+// só ficou óbvio na hora o que vai ser lançado.
+function atualizarHintValor(input, hintId) {
+    const hint = document.getElementById(hintId);
+    if (!hint || !input) return;
+    hint.textContent = `Valor lançado: ${formatBRL(parseValorDigitado(input.value))} · digite em centavos: 5000 = R$ 50,00`;
+}
+document.getElementById('amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'amount-hint'));
+document.getElementById('edit-amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'edit-amount-hint'));
 
 function limparValorMoeda(valorString) {
     if (!valorString) return 0;
@@ -460,8 +472,11 @@ function renderCards(cards) {
         // Lógica da Bandeira: Se não tiver (cartão antigo), usa Visa como padrão
         const flagUrl = flagLogos[card.flag] || flagLogos['visa']; 
         
+        // Altura mínima (não fixa): com fatura + limite + botão "Marcar como
+        // paga" o conteúdo passava de 176px e a linha "**** 0909" e os
+        // ícones ficavam cortados pela borda inferior.
         const cardHtml = `
-            <div class="min-w-[280px] h-44 ${style.bg} rounded-2xl p-5 text-white shadow-lg flex flex-col justify-between relative overflow-hidden group hover:scale-105 transition duration-300">
+            <div class="min-w-[280px] min-h-44 ${style.bg} rounded-2xl p-5 text-white shadow-lg flex flex-col justify-between relative overflow-hidden group hover:scale-105 transition duration-300">
                 <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white opacity-10"></div>
                 <div class="flex justify-between items-start z-10">
                     <span class="font-bold tracking-wider">${card.name}</span>
@@ -476,9 +491,9 @@ function renderCards(cards) {
                     ${card.limit ? `<p class="text-xs text-white/80 mt-1">Limite ${card.limit.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})} · disponível ${(Math.max(0, card.limit - (card.bill || 0))).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>` : ''}
                     ${!activeWalletReadOnly && (card.bill || 0) > 0 ? `<button onclick="pagarFatura('${card.id}')" class="mt-2 text-xs font-bold bg-white/20 hover:bg-white/30 rounded-lg px-2 py-1">Marcar fatura como paga</button>` : ''}
                 </div>
-                <div class="flex justify-between items-end z-10">
-                    <p class="text-sm tracking-widest">**** ${card.last4}</p>
-                    <div class="flex items-center gap-2">
+                <div class="flex justify-between items-end z-10 shrink-0">
+                    <p class="text-sm tracking-widest shrink-0">**** ${card.last4}</p>
+                    <div class="flex items-center gap-2 shrink-0">
                         <button onclick="deletarCartao('${card.id}')" aria-label="Excluir" class="opacity-50 hover:opacity-100 transition cursor-pointer"><i data-lucide="trash" class="w-4 h-4 text-white"></i></button>
                         <img src="${flagUrl}" class="h-8 bg-white/20 rounded px-1" alt="Bandeira Cartão">
                     </div>
@@ -498,7 +513,36 @@ function renderCards(cards) {
     if(window.lucide) lucide.createIcons();
 }
 
-window.deletarItem = async (id) => { if (bloquearEmDemo()) return; if(confirm("Apagar?")) await deleteDoc(doc(db, "transactions", id)); }
+// Confirmação dentro do app (modal próprio) em vez do `confirm()` nativo:
+// o diálogo nativo não aparece em navegador in-app nem em automação, e o
+// toque na lixeira parecia não fazer nada. Retorna true só se tocar em Sim.
+let confirmarResolver = null;
+window.confirmarAcao = (texto, titulo = 'Confirmar') => {
+    return new Promise((resolve) => {
+        confirmarResolver = resolve;
+        const modal = document.getElementById('confirm-modal');
+        if (!modal) { resolve(window.confirm(texto)); return; }
+        document.getElementById('confirm-title').textContent = titulo;
+        document.getElementById('confirm-text').textContent = texto;
+        modal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+    });
+};
+window.responderConfirmacao = (sim) => {
+    document.getElementById('confirm-modal')?.classList.add('hidden');
+    if (confirmarResolver) { confirmarResolver(sim); confirmarResolver = null; }
+};
+
+window.deletarItem = async (id) => {
+    if (bloquearEmDemo()) return;
+    const t = allTransactions.find(x => x.id === id);
+    const ok = await confirmarAcao(
+        t ? `Apagar "${t.desc}" (${formatBRL(Math.abs(t.amount))})?` : 'Apagar esta transação?',
+        'Apagar transação');
+    if (!ok) return;
+    try { await deleteDoc(doc(db, "transactions", id)); showToast('Transação apagada.'); }
+    catch (e) { alert('Erro ao apagar a transação'); }
+}
 window.pagarFatura = async (id) => {
     if (bloquearEmDemo()) return;
     const card = allCards.find(c => c.id === id);
@@ -664,15 +708,24 @@ function renderChartsInner(transactions) {
         type: 'line',
         data: {
             labels: Object.keys(expensesByDay),
-            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#C6F432', backgroundColor: 'rgba(198, 244, 50, 0.12)', tension: 0.4, fill: true, pointRadius: 2 }]
+            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#C6F432', backgroundColor: 'rgba(198, 244, 50, 0.12)', tension: 0.4, fill: true, pointRadius: 2, pointHoverRadius: 6, pointHitRadius: 14 }]
         },
-        options: { 
-            responsive: true, 
+        options: {
+            responsive: true,
             maintainAspectRatio: false,
-            // Toque num ponto mostra o gasto daquele dia na hora.
-            onClick: (_evt, elements) => {
+            // Toque num ponto mostra o gasto daquele dia na hora. Antes o
+            // clique só contava se acertasse o pontinho (raio 2) em cheio —
+            // no celular o toque nunca registrava. Com modo `index` sem
+            // exigir interseção e raio de toque 14, tocar perto do ponto
+            // já mostra o detalhe daquele dia.
+            interaction: { mode: 'index', intersect: false },
+            onClick: (evt, elements) => {
                 const det = document.getElementById('line-detail');
-                if (!det || !elements.length) return;
+                if (!det) return;
+                if (!elements.length && lineChartInstance) {
+                    elements = lineChartInstance.getElementsAtEventForMode(evt, 'index', { intersect: false }, false);
+                }
+                if (!elements.length) return;
                 const i = elements[0].index;
                 const dia = Number(Object.keys(expensesByDay)[i] || 0);
                 const valor = expensesByDay[dia] || 0;
@@ -1385,9 +1438,12 @@ document.getElementById('sim-renda')?.addEventListener('input', atualizarSimulad
 atualizarSimulador();
 
 // Configurador de metas de sonho: o plano aparece ao vivo, antes de salvar.
+// Lê os campos com parseValorDigitado (dígitos = centavos): o evento `input`
+// dispara antes da máscara do `keyup`, e limparValorMoeda lia o valor
+// transitório 10x menor ("R$ 100,000" -> 100 em vez de 1000).
 function atualizarConfigurador() {
-    const alvo = limparValorMoeda(document.getElementById('cfg-alvo')?.value || '');
-    const guardado = limparValorMoeda(document.getElementById('cfg-guardado')?.value || '');
+    const alvo = parseValorDigitado(document.getElementById('cfg-alvo')?.value || '');
+    const guardado = parseValorDigitado(document.getElementById('cfg-guardado')?.value || '');
     const prazo = Number(document.getElementById('cfg-prazo')?.value || 12);
     const p = planDream(alvo, guardado, prazo);
     const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
@@ -1406,7 +1462,7 @@ window.criarSonhoDoConfigurador = () => {
     const alvo = document.getElementById('cfg-alvo')?.value || '';
     const guardado = document.getElementById('cfg-guardado')?.value || '';
     if (!nome) return alert('Dê um nome para a sua meta de sonho');
-    if (limparValorMoeda(alvo) <= 0) return alert('Informe o valor alvo da meta');
+    if (parseValorDigitado(alvo) <= 0) return alert('Informe o valor alvo da meta');
     const n = document.getElementById('dream-name'); if (n) n.value = nome;
     const t = document.getElementById('dream-target'); if (t) t.value = alvo;
     const s = document.getElementById('dream-saved'); if (s) s.value = guardado;
@@ -1903,7 +1959,12 @@ function mostrarPassoTour() {
     document.getElementById('tour-text').textContent = step.text;
     document.getElementById('tour-prev').style.visibility = passoTour === 0 ? 'hidden' : 'visible';
     document.getElementById('tour-next').textContent = passoTour === TOUR_STEPS.length - 1 ? 'Concluir' : 'Próximo';
-    setTimeout(posicionarTour, 160);
+    // Rola até o elemento antes de posicionar o anel: antes o anel era
+    // desenhado na posição do elemento fora da tela (passos 2, 3 e 5) e
+    // ficava invisível. Espera a rolagem suave terminar antes de medir.
+    const alvo = alvoVisivel(step.sel);
+    if (alvo) alvo.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+    setTimeout(posicionarTour, REDUCED_MOTION ? 80 : 550);
 }
 
 window.tourPasso = (dir) => {

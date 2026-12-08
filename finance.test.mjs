@@ -5,7 +5,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
-  planDream, simulateBudget,
+  planDream, simulateBudget, parseValorDigitado,
 } from './finance.js';
 
 let pass = 0;
@@ -251,6 +251,28 @@ ok('planDream: prazo zero não divide por zero', () => {
   assert.equal(p.remaining, 1000);
   assert.equal(p.monthly, 0);
   assert.equal(p.reached, false);
+});
+
+ok('planDream: caso do teste — alvo 12000, guardado 1000, 12 meses', () => {
+  const p = planDream(12000, 1000, 12);
+  assert.equal(p.remaining, 11000);
+  assert.equal(p.monthly, 916.67);
+});
+
+ok('parseValorDigitado: lê o valor formatado pela máscara', () => {
+  assert.equal(parseValorDigitado('R$ 1.000,00'), 1000);
+  assert.equal(parseValorDigitado('R$ 0,50'), 0.5);
+  assert.equal(parseValorDigitado('R$ 12.000,00'), 12000);
+});
+
+ok('parseValorDigitado: mesmo resultado antes da máscara formatar', () => {
+  // O evento `input` dispara antes do `keyup` da máscara: o campo ainda
+  // mostra o valor transitório ("R$ 100,000") e a prévia lia só 100.
+  assert.equal(parseValorDigitado('R$ 100,000'), 1000);
+  assert.equal(parseValorDigitado('R$ 10,000'), 100);
+  assert.equal(parseValorDigitado(''), 0);
+  assert.equal(parseValorDigitado(null), 0);
+  assert.equal(parseValorDigitado('50'), 0.5);
 });
 
 ok('simulateBudget: sobra, % guardada e projeção de 12 meses', () => {

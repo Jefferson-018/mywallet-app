@@ -148,6 +148,20 @@ export function simulateBudget(income, expenses = {}) {
   return { income: inc, expenses: cats, totalExpenses, leftover, leftoverPct, yearly: Math.round(leftover * 12 * 100) / 100 };
 }
 
+// Lê o valor de um campo com a máscara de moeda do app (dígitos = centavos).
+// A máscara formata no `keyup`, mas o evento `input` dispara antes dela —
+// por isso a prévia ao vivo lia o valor transitório e ficava 10x menor
+// (ex.: "R$ 100,000" lido como 100 em vez de 1000). Lendo só os dígitos e
+// dividindo por 100, o resultado é o mesmo antes e depois da máscara:
+// "R$ 1.000,00" -> 1000; "R$ 0,50" -> 0.5; "50" -> 0.5.
+export function parseValorDigitado(raw) {
+  if (raw == null) return 0;
+  if (typeof raw === 'number') return Math.max(0, raw);
+  const digits = String(raw).replace(/\D/g, '');
+  if (!digits) return 0;
+  return Math.round(Number(digits)) / 100;
+}
+
 // ================= Pacotes 1-3 + camada local =================
 // Tudo aqui é puro (sem DOM, sem Firebase) e testável. Nenhuma função aqui
 // conecta em banco, Open Finance ou API externa: só calcula sobre os dados

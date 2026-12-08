@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWallet 4.0</title>
+    <title>MyWallet 4.1</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -20,7 +20,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
 
     <style>
-        /* ============ MyWallet 4.0 — tokens (modo escuro primeiro) ============ */
+        /* ============ MyWallet 4.1 — tokens (modo escuro primeiro) ============ */
         :root{--bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EDEBE2;--line:rgba(11,13,16,.09);--text:#14161A;--muted:#5B6068;--lime:#C6F432;--lime-ink:#4D7C0F;--income:#0E9F6E;--expense:#E5484D;--radius:24px}
         html.dark{--bg:#0B0D10;--surface:#14171C;--surface2:#1B1F26;--line:rgba(255,255,255,.06);--text:#F4F5F7;--muted:#8A919C;--lime-ink:#C6F432;--income:#3DDC97;--expense:#FF5C5C}
         html{background:var(--bg);color-scheme:light}
@@ -215,6 +215,7 @@
                     <div>
                         <label for="edit-amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
                         <input type="text" id="edit-amount" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
+                        <p id="edit-amount-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em centavos: 5000 = R$ 50,00</p>
                     </div>
                     <div>
                         <label for="edit-date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
@@ -242,6 +243,17 @@
                     <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center backdrop-blur-sm" onclick="if(event.target===this)responderConfirmacao(false)">
+        <div class="mw-card p-6 w-full max-w-sm shadow-2xl m-4 fade-in" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+            <h3 id="confirm-title" class="text-lg font-bold mb-2" style="color:var(--text)">Confirmar</h3>
+            <p id="confirm-text" class="text-sm dark:text-gray-200"></p>
+            <div class="flex gap-2 mt-5">
+                <button type="button" onclick="responderConfirmacao(false)" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Cancelar</button>
+                <button type="button" onclick="responderConfirmacao(true)" class="flex-1 py-3 rounded-xl font-bold text-white" style="background:var(--expense)">Sim, apagar</button>
+            </div>
         </div>
     </div>
 
@@ -544,6 +556,7 @@
                             <div>
                                 <label for="amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
                                 <input type="text" id="amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
+                                <p id="amount-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em centavos: 5000 = R$ 50,00</p>
                             </div>
                             <div>
                                 <label for="date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
@@ -1028,7 +1041,7 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-24 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.0
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.1
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>
