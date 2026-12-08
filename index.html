@@ -54,6 +54,11 @@
         .btn-brand{background:var(--lime);color:#0B0D10;font-weight:700;border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s;box-shadow:0 8px 20px -8px rgba(168,201,58,.55)}
         .btn-brand:hover{filter:brightness(1.06);transform:translateY(-1px)}
         .btn-brand:active{transform:scale(.97)}
+        /* pílulas de ação (Nova meta, Nova conta, Novo investimento, Editar orçamento): botão verde grande e inconfundível — nada de etiqueta */
+        .btn-action-pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 18px;font-size:.9rem;font-weight:700;line-height:1.2;border:2px solid rgba(11,13,16,.32);border-radius:999px;box-shadow:0 8px 18px -6px rgba(168,201,58,.7),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap;cursor:pointer}
+        .btn-action-pill:hover{filter:brightness(1.05);transform:translateY(-1px)}
+        .btn-action-pill:active{transform:scale(.95);box-shadow:0 2px 8px -4px rgba(168,201,58,.6)}
+        .btn-action-pill svg{flex:none}
         /* ações pequenas em linhas (metas, contas fixas, sonhos, investimentos, cartões, transações): todo item clicável tem cara de botão — nada de texto puro */
         .mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:.72rem;font-weight:700;line-height:1;padding:.45rem .65rem;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--lime-ink);cursor:pointer;white-space:nowrap;transition:transform .15s,filter .15s;min-height:28px}
         .mini-btn:hover{filter:brightness(1.12)}
@@ -517,7 +522,7 @@
                         <div>
                             <div class="flex justify-between items-center mb-2">
                                 <p class="text-sm font-bold dark:text-gray-200">Investimentos: <span id="patrimony-investments">R$ 0,00</span></p>
-                                <button onclick="abrirModalInvestimento()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Novo investimento</button>
+                                <button onclick="abrirModalInvestimento()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo investimento</button>
                             </div>
                             <div id="investments-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                         </div>
@@ -682,7 +687,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Contas bancárias</h3>
-                        <button onclick="abrirModalConta()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova conta</button>
+                        <button onclick="abrirModalConta()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova conta</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
                     <div class="flex flex-wrap items-center gap-3 mb-3">
@@ -710,14 +715,14 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-bold text-[var(--text)]">Metas do mês</h3>
-                        <button onclick="abrirModalMeta()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova meta</button>
+                        <button onclick="abrirModalMeta()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova meta</button>
                     </div>
                     <div id="goals-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-bold text-[var(--text)]">Contas fixas</h3>
-                        <button onclick="abrirModalRecorrente()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova conta</button>
+                        <button onclick="abrirModalRecorrente()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova conta</button>
                     </div>
                     <div id="recurring-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
@@ -767,7 +772,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Orçamento do mês</h3>
-                        <button onclick="abrirModalOrcamento()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Editar orçamento</button>
+                        <button onclick="abrirModalOrcamento()" class="owner-only btn-brand btn-action-pill"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>Editar orçamento</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-3">Quanto você planeja gastar no mês e quanto ainda resta, no total e por categoria.</p>
                     <div id="budget-box"><p class="text-sm text-gray-400">Carregando...</p></div>
@@ -775,7 +780,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Metas de sonho</h3>
-                        <button onclick="abrirModalSonho()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova meta</button>
+                        <button onclick="abrirModalSonho()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova meta</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-3">Objetivos de longo prazo: viagem, reserva de emergência, carro. Guarde aos poucos e acompanhe o progresso em R$.</p>
                     <div id="dreams-container"><p class="text-sm text-gray-400">Carregando...</p></div>
