@@ -534,12 +534,17 @@ window.responderConfirmacao = (sim) => {
 };
 
 window.deletarItem = async (id) => {
-    if (bloquearEmDemo()) return;
+    // O modal de confirmação vem ANTES do bloqueio de demo: antes o bloqueio
+    // interceptava o toque e só mostrava um toast, então em demonstração
+    // parecia que o Excluir não fazia nada. Agora o modal sempre aparece;
+    // confirmar em demo só mostra o aviso e não apaga nada.
     const t = allTransactions.find(x => x.id === id);
     const ok = await confirmarAcao(
         t ? `Apagar "${t.desc}" (${formatBRL(Math.abs(t.amount))})?` : 'Apagar esta transação?',
         'Apagar transação');
+    document.querySelectorAll('.tx-row.swiped').forEach(o => { o.classList.remove('swiped'); const b = o.querySelector('.tx-body'); if (b) b.style.transform = ''; });
     if (!ok) return;
+    if (bloquearEmDemo()) return;
     try { await deleteDoc(doc(db, "transactions", id)); showToast('Transação apagada.'); }
     catch (e) { alert('Erro ao apagar a transação'); }
 }
@@ -1941,6 +1946,11 @@ function posicionarTour() {
     ring.style.top = Math.max(4, r.top - pad) + 'px';
     ring.style.width = Math.min(window.innerWidth - 8, r.width + pad * 2) + 'px';
     ring.style.height = Math.min(window.innerHeight - 8, r.height + pad * 2) + 'px';
+    // Se o alvo está na metade de baixo da tela (ex.: botão + da barra
+    // inferior, passo 4), o cartão do tour vai para o topo: antes ele ficava
+    // embaixo e cobria o próprio botão destacado, só aparecendo um arco verde.
+    const card = document.getElementById('tour-card');
+    if (card) card.classList.toggle('tour-card-top', r.top + r.height / 2 > window.innerHeight * 0.55);
 }
 
 function encerrarTour() {
