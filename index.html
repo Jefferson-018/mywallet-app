@@ -71,7 +71,7 @@
         .icon-btn-danger:hover{color:#F87171;border-color:rgba(248,113,113,.45)}
         .icon-btn-oncard{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff}
         .icon-btn-oncard:hover{background:rgba(255,255,255,.32);color:#fff}
-        .row-chev{color:var(--lime-ink);font-weight:800;flex-shrink:0}
+        .row-chev{color:var(--lime-ink);font-weight:800;flex-shrink:0;font-size:1.5rem;line-height:1}
         .mw-input{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:border-color .15s,box-shadow .15s}
         .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(168,201,58,.28)}
         .mw-nav{background:var(--surface);border-color:var(--line)}
@@ -130,9 +130,13 @@
         .cmp-vals .cmp-cur{font-weight:800}
         .cmp-delta{font-weight:800;margin-left:auto}
         .cmp-arrow{color:var(--muted)}
-        .hist-row{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .5rem;text-align:left}
-        .hist-row .hist-vals{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .5rem;margin-left:auto}
-        @media(max-width:480px){.hist-row{font-size:.8rem}.hist-row .hist-vals{margin-left:0;flex-basis:100%}}
+        /* histórico de meses: a seta fica fixa à direita, grande e centralizada
+           verticalmente — antes ela quebrava para baixo dos valores no celular
+           e aparecia no canto inferior esquerdo, onde ninguém procura */
+        .hist-row{display:flex;align-items:center;gap:.75rem;text-align:left}
+        .hist-row .hist-main{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .5rem}
+        .hist-row .hist-vals{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1rem .5rem}
+        @media(max-width:480px){.hist-row{font-size:.8rem}}
         @media(max-width:767px){.form-duo{grid-template-columns:1fr!important}input[type="date"]{min-width:0;width:100%;font-size:.9rem;padding-left:.75rem;padding-right:.5rem}.mw-input{min-width:0}}
         /* entrada em cascata + confete + estados vazios */
         .reveal{opacity:1;transform:none}
@@ -272,6 +276,22 @@
             <div class="flex gap-2 mt-5">
                 <button type="button" onclick="responderConfirmacao(false)" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Cancelar</button>
                 <button type="button" onclick="responderConfirmacao(true)" class="flex-1 py-3 rounded-xl font-bold text-white" style="background:var(--expense)">Sim, apagar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="guardar-modal" class="hidden fixed inset-0 z-[80] bg-black/50 flex items-center justify-center backdrop-blur-sm" onclick="if(event.target===this)fecharGuardar()">
+        <div class="mw-card p-6 w-full max-w-sm shadow-2xl m-4 fade-in" role="dialog" aria-modal="true" aria-labelledby="guardar-title">
+            <h3 id="guardar-title" class="text-lg font-bold mb-2" style="color:var(--text)">Guardar valor</h3>
+            <p id="guardar-text" class="text-sm dark:text-gray-200"></p>
+            <div class="mt-4">
+                <label for="guardar-valor" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Quanto guardar agora?</label>
+                <input type="text" id="guardar-valor" inputmode="numeric" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" autocomplete="off">
+                <p id="guardar-valor-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em centavos: 5000 = R$ 50,00</p>
+            </div>
+            <div class="flex gap-2 mt-5">
+                <button type="button" onclick="fecharGuardar()" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Cancelar</button>
+                <button type="button" onclick="confirmarGuardar()" class="flex-1 py-3 btn-brand rounded-xl font-bold">Guardar</button>
             </div>
         </div>
     </div>

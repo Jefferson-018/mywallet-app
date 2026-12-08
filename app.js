@@ -149,6 +149,7 @@ function atualizarHintValor(input, hintId) {
 }
 document.getElementById('amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'amount-hint'));
 document.getElementById('edit-amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'edit-amount-hint'));
+document.getElementById('guardar-valor')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'guardar-valor-hint'));
 
 function limparValorMoeda(valorString) {
     if (!valorString) return 0;
@@ -956,10 +957,10 @@ function renderMonthlySections() {
     if (hist) {
         hist.innerHTML = last6.length ? [...last6].reverse().map(g => `
             <button onclick="selecionarMes('${g.month}')" class="hist-row w-full py-2 border rounded-xl px-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-800" style="background:var(--surface2);border-color:var(--line)">
-                <span class="font-medium dark:text-gray-200 whitespace-nowrap">${formatMonthLabel(g.month)}</span>
+                <span class="hist-main"><span class="font-medium dark:text-gray-200 whitespace-nowrap">${formatMonthLabel(g.month)}</span>
                 <span class="hist-vals"><span class="text-green-500 whitespace-nowrap">+${formatBRL(g.income)}</span>
                 <span class="text-red-500 whitespace-nowrap">−${formatBRL(g.expense)}</span>
-                <span class="font-bold dark:text-gray-100 whitespace-nowrap">${formatBRL(g.balance)}</span></span>
+                <span class="font-bold dark:text-gray-100 whitespace-nowrap">${formatBRL(g.balance)}</span></span></span>
                 <span class="row-chev" aria-hidden="true">›</span>
             </button>`).join('') : '<p class="text-sm text-gray-400">Sem histórico ainda.</p>';
     }
@@ -1363,14 +1364,35 @@ function renderDreams() {
     });
 }
 
-window.guardarSonho = async (id) => {
-    if (bloquearEmDemo()) return;
+// Guardar valor numa meta de sonho: modal próprio dentro do app em vez do
+// `prompt()` nativo — o diálogo nativo não aparece em navegador in-app, e o
+// toque em "Guardar" parecia não fazer nada. O modal abre sempre (inclusive
+// na demonstração); confirmar em demo só mostra o aviso e não salva nada,
+// no mesmo padrão do Excluir com modal de confirmação.
+let guardarSonhoId = null;
+window.guardarSonho = (id) => {
     const d = allDreams.find(x => x.id === id);
     if (!d) return;
-    const raw = prompt(`Quanto você quer guardar em "${d.name}" agora? (ex.: 100)`);
-    if (raw === null) return;
-    const v = limparValorMoeda(raw);
-    if (!(v > 0)) return alert('Valor inválido');
+    guardarSonhoId = id;
+    document.getElementById('guardar-title').textContent = `Guardar em "${d.name}"`;
+    document.getElementById('guardar-text').textContent = `Você já guardou ${formatBRL(Number(d.saved) || 0)} de ${formatBRL(Number(d.target) || 0)}.`;
+    const input = document.getElementById('guardar-valor');
+    if (input) { input.value = ''; atualizarHintValor(input, 'guardar-valor-hint'); }
+    document.getElementById('guardar-modal')?.classList.remove('hidden');
+    setTimeout(() => input?.focus(), 50);
+};
+window.fecharGuardar = () => {
+    document.getElementById('guardar-modal')?.classList.add('hidden');
+    guardarSonhoId = null;
+};
+window.confirmarGuardar = async () => {
+    const id = guardarSonhoId;
+    const d = allDreams.find(x => x.id === id);
+    if (!d) { fecharGuardar(); return; }
+    const v = parseValorDigitado(document.getElementById('guardar-valor')?.value || '');
+    if (!(v > 0)) { showToast('Digite um valor maior que zero.'); return; }
+    fecharGuardar();
+    if (bloquearEmDemo()) return;
     try { await updateDoc(doc(db, 'dreams', id), { saved: (Number(d.saved) || 0) + v }); showToast('Valor guardado!'); }
     catch (e) { alert('Erro ao guardar'); }
 };
@@ -1854,6 +1876,14 @@ function gerarDadosDemo() {
         ],
         dreams: [{ id: 'demo-sonho-1', name: 'Viagem para a praia', target: 3000, saved: 1250 }],
         goals: [{ id: 'demo-meta-1', category: 'food', limit: 1000 }],
+        // Contas fixas na demonstração: antes a demo zerava as recorrentes,
+        // então a seção "Contas fixas" ficava vazia e o botão "Gerar no mês"
+        // nunca aparecia na tela — parecia não existir.
+        recurring: [
+            { id: 'demo-rec-1', desc: 'Aluguel', amount: 1200, day: 5, type: 'expense', category: 'home', active: true },
+            { id: 'demo-rec-2', desc: 'Internet', amount: 99, day: 10, type: 'expense', category: 'home', active: true },
+            { id: 'demo-rec-3', desc: 'Energia elétrica', amount: 160, day: 14, type: 'expense', category: 'home', active: true },
+        ],
     };
 }
 
@@ -1869,7 +1899,7 @@ function entrarDemo() {
     allTransactions = demo.tx;
     allDreams = demo.dreams;
     allGoals = demo.goals;
-    allRecurring = [];
+    allRecurring = demo.recurring;
     allAccounts = [];
     allInvestments = [];
     allBudgets = [];
@@ -1887,6 +1917,7 @@ function entrarDemo() {
     aplicarFiltro();
     renderDreams();
     renderRecorrentes();
+    renderLembretes();
     renderAccounts();
     const sharesMsg = '<p class="text-sm text-gray-400">Na demonstração o compartilhamento fica desligado. Entre com sua conta para compartilhar a carteira.</p>';
     const mineEl = document.getElementById('my-shares-list'); if (mineEl) mineEl.innerHTML = sharesMsg;
