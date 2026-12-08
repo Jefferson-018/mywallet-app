@@ -9,7 +9,7 @@
         tailwind.config = {
             darkMode: 'class',
             theme: { extend: {
-                colors: { ink: '#0B0D10', surface: '#14171C', surface2: '#1B1F26', lime: '#C6F432', income: '#3DDC97', expense: '#FF5C5C', paper: '#F6F4EF', muted: '#8A919C' },
+                colors: { ink: '#0B0D10', surface: '#14171C', surface2: '#1B1F26', lime: '#A8C93A', income: '#3DDC97', expense: '#FF5C5C', paper: '#F6F4EF', muted: '#8A919C' },
                 fontFamily: { display: ['Space Grotesk','Inter','sans-serif'], sans: ['Inter','sans-serif'] }
             } }
         }
@@ -21,8 +21,8 @@
 
     <style>
         /* ============ MyWallet 4.1 — tokens (modo escuro primeiro) ============ */
-        :root{--bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EDEBE2;--line:rgba(11,13,16,.09);--text:#14161A;--muted:#5B6068;--lime:#C6F432;--lime-ink:#4D7C0F;--income:#0E9F6E;--expense:#E5484D;--radius:24px}
-        html.dark{--bg:#0B0D10;--surface:#14171C;--surface2:#1B1F26;--line:rgba(255,255,255,.06);--text:#F4F5F7;--muted:#8A919C;--lime-ink:#C6F432;--income:#3DDC97;--expense:#FF5C5C}
+        :root{--bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EDEBE2;--line:rgba(11,13,16,.09);--text:#14161A;--muted:#5B6068;--lime:#A8C93A;--lime-ink:#4D7C0F;--income:#0E9F6E;--expense:#E5484D;--radius:24px}
+        html.dark{--bg:#0B0D10;--surface:#14171C;--surface2:#1B1F26;--line:rgba(255,255,255,.06);--text:#F4F5F7;--muted:#8A919C;--lime-ink:#A8C93A;--income:#3DDC97;--expense:#FF5C5C}
         html{background:var(--bg);color-scheme:light}
         html.dark{background:#0B0D10;color-scheme:dark}
         html,body{background:var(--bg)}
@@ -37,7 +37,7 @@
         .muted-text{color:var(--muted)}
         /* superfícies / bento */
         .mw-card,.surface{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
-        .mw-card:hover,.surface:hover{transform:translateY(-2px);border-color:rgba(198,244,50,.45);box-shadow:0 14px 32px -18px rgba(0,0,0,.5)}
+        .mw-card:hover,.surface:hover{transform:translateY(-2px);border-color:rgba(168,201,58,.45);box-shadow:0 14px 32px -18px rgba(0,0,0,.5)}
         .bento{display:grid;grid-template-columns:1fr;gap:14px}
         @media(min-width:768px){.bento{grid-template-columns:repeat(6,1fr)}.bento-hero{grid-column:span 4;grid-row:span 2}.bento-tile{grid-column:span 2}}
         .bento-hero{position:relative;overflow:hidden;padding:28px}
@@ -49,17 +49,17 @@
         @media(min-width:768px){body.scrolled #compact-hero{display:flex}}
         .tile-num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.6rem;line-height:1.1}
         /* marca / botões / inputs */
-        .brand-mark{background:var(--lime);color:#0B0D10;box-shadow:0 8px 20px rgba(198,244,50,.28)}
+        .brand-mark{background:var(--lime);color:#0B0D10;box-shadow:0 8px 20px rgba(168,201,58,.28)}
         .brand-pill{background:var(--lime);color:#0B0D10;font-size:.6rem;font-weight:800;letter-spacing:.08em;padding:.15rem .45rem;border-radius:9999px}
-        .btn-brand{background:var(--lime);color:#0B0D10;font-weight:700;border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s;box-shadow:0 8px 20px -8px rgba(198,244,50,.55)}
+        .btn-brand{background:var(--lime);color:#0B0D10;font-weight:700;border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s;box-shadow:0 8px 20px -8px rgba(168,201,58,.55)}
         .btn-brand:hover{filter:brightness(1.06);transform:translateY(-1px)}
         .btn-brand:active{transform:scale(.97)}
         .mw-input{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:border-color .15s,box-shadow .15s}
-        .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(198,244,50,.28)}
+        .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(168,201,58,.28)}
         .mw-nav{background:var(--surface);border-color:var(--line)}
         .tab-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1rem;border-radius:9999px;font-size:.875rem;font-weight:600;color:var(--muted);white-space:nowrap;transition:all .2s;min-height:44px}
         .tab-btn:hover{background:var(--surface2);color:var(--text)}
-        .tab-btn.active{background:var(--lime);color:#0B0D10;box-shadow:0 6px 16px -4px rgba(198,244,50,.5)}
+        .tab-btn.active{background:var(--lime);color:#0B0D10;box-shadow:0 6px 16px -4px rgba(168,201,58,.5)}
         .tab-btn .lucide{width:1.1rem;height:1.1rem}
                 .tab-panel[hidden]{display:none}
         .section-head{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:1.25rem}
@@ -71,7 +71,7 @@
         @media(min-width:768px){#side-rail{display:flex}}
         .rail-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .2s}
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
-        .rail-btn.active{background:rgba(198,244,50,.16);color:var(--lime-ink)}
+        .rail-btn.active{background:rgba(168,201,58,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
         /* bottom nav ancorada na borda inferior (celular) — fundo sólido e sem faixa livre embaixo: a barra flutuante a 16px deixava o conteúdo rolar e aparecer cortado na faixa abaixo dela */
         .glass-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;width:100%;max-width:480px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-bottom:0;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
@@ -83,7 +83,7 @@
         html{scroll-padding-bottom:120px}
         .bottom-nav-btn .lucide{width:1.3rem;height:1.3rem}
         .bottom-nav-btn.active{color:var(--lime-ink)}
-        .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0B0D10;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px -6px rgba(198,244,50,.6);transition:transform .15s;margin:0 2px}
+        .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0B0D10;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px -6px rgba(168,201,58,.6);transition:transform .15s;margin:0 2px}
         .fab-add:hover{transform:scale(1.06)}
         .fab-add:active{transform:scale(.94)}
         /* bottom sheet (Adicionar) */
@@ -173,7 +173,7 @@
     <div id="login-screen" class="fixed inset-0 z-[60] app-bg flex items-center justify-center hidden">
         <div class="max-w-md w-full p-8 text-center fade-in">
             <div class="brand-mark w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                <i data-lucide="wallet" class="text-white w-8 h-8"></i>
+                <i data-lucide="wallet" class="w-8 h-8"></i>
             </div>
             <h1 class="text-3xl font-bold text-[var(--text)] mb-2">MyWallet</h1>
             <p class="text-gray-500 dark:text-gray-400 mb-8">Gerencie suas finanças com inteligência.</p>
@@ -195,7 +195,7 @@
                     <li>Toque em <b>“Abrir no Safari”</b> (ou “Abrir no navegador”).</li>
                     <li>Faça o login com o Google no Safari ou no Chrome.</li>
                 </ol>
-                <a id="open-external-btn" href="https://mywallet-app-chi.vercel.app/" target="_blank" rel="noopener" class="block text-center w-full py-2.5 btn-brand text-white font-semibold rounded-xl transition mb-2">Abrir no Safari / Chrome</a>
+                <a id="open-external-btn" href="https://mywallet-app-chi.vercel.app/" target="_blank" rel="noopener" class="block text-center w-full py-2.5 btn-brand font-semibold rounded-xl transition mb-2">Abrir no Safari / Chrome</a>
                 <button id="copy-link-btn" type="button" class="block w-full py-2.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 font-semibold rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition">Copiar endereço</button>
                 <p class="mt-2 text-center break-all">mywallet-app-chi.vercel.app</p>
                 <p id="copy-feedback" class="hidden mt-1 text-center font-semibold text-emerald-600 dark:text-emerald-400">Endereço copiado! Cole no Safari ou no Chrome.</p>
@@ -241,7 +241,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" id="edit-cancel-btn" onclick="fecharModal(event)" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Salvar</button>
                 </div>
             </form>
         </div>
@@ -283,7 +283,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalEdicaoCartao()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar Alterações</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Salvar Alterações</button>
                 </div>
             </form>
         </div>
@@ -349,7 +349,7 @@
 
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalCartao()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Criar Cartão</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Criar Cartão</button>
                 </div>
             </form>
         </div>
@@ -359,7 +359,7 @@
         <nav class="mw-nav border-b border-gray-200/70 dark:border-gray-700/60 sticky top-0 z-50">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex justify-between items-center">
                 <div class="flex items-center gap-2">
-                    <div class="brand-mark p-2 rounded-xl text-white"><i data-lucide="pie-chart" class="w-5 h-5"></i></div>
+                    <div class="brand-mark p-2 rounded-xl"><i data-lucide="pie-chart" class="w-5 h-5"></i></div>
                     <span class="font-display text-xl font-extrabold tracking-tight dark:text-white">My<span class="accent-text">Wallet</span></span><span class="brand-pill">PRO</span>
                 </div>
                 <div id="compact-hero" class="hidden md:flex items-baseline gap-2"><span class="text-xs font-bold uppercase tracking-widest muted-text">Saldo</span><span id="compact-saldo" class="num font-display font-bold text-lg" style="color:var(--lime-ink)">R$ 0,00</span></div>
@@ -384,7 +384,7 @@
         </aside>
 
         <div id="shared-banner" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-            <div class="bg-[rgba(198,244,50,.08)] border border-[rgba(198,244,50,.35)] rounded-xl p-3 flex justify-between items-center gap-3">
+            <div class="bg-[rgba(168,201,58,.08)] border border-[rgba(168,201,58,.35)] rounded-xl p-3 flex justify-between items-center gap-3">
                 <p class="text-sm dark:text-gray-200">Visualizando a carteira compartilhada de <b id="shared-banner-name"></b> (somente leitura).</p>
                 <button onclick="voltarMinhaCarteira()" class="text-sm font-bold accent-text shrink-0">Voltar para minha carteira</button>
             </div>
@@ -443,7 +443,7 @@
                         <p class="text-xs text-gray-400 mb-3">Pergunte em linguagem natural. A resposta é calculada só com os seus lançamentos deste mês — sem internet, sem IA externa.</p>
                         <form id="ask-form" class="flex gap-2">
                             <input id="ask-input" type="text" placeholder="Ex: quanto gastei com mercado?" class="flex-1 p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white text-sm" autocomplete="off">
-                            <button type="submit" class="px-4 py-2 btn-brand text-white text-sm font-bold rounded-xl">Perguntar</button>
+                            <button type="submit" class="px-4 py-2 btn-brand text-sm font-bold rounded-xl">Perguntar</button>
                         </form>
                         <div class="flex flex-wrap gap-2 mt-3">
                             <button type="button" onclick="perguntarPronto('qual é meu saldo?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Qual é meu saldo?</button>
@@ -504,7 +504,7 @@
                         <div>
                             <div class="flex justify-between items-center mb-2">
                                 <p class="text-sm font-bold dark:text-gray-200">Investimentos: <span id="patrimony-investments">R$ 0,00</span></p>
-                                <button onclick="abrirModalInvestimento()" class="owner-only text-xs px-3 py-1 btn-brand text-white rounded-lg">Novo investimento</button>
+                                <button onclick="abrirModalInvestimento()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Novo investimento</button>
                             </div>
                             <div id="investments-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                         </div>
@@ -588,7 +588,7 @@
                         </div>
                         <div class="bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4">
                             <label class="flex items-center gap-2 text-sm font-bold dark:text-gray-200">
-                                <input type="checkbox" id="installment-check" class="w-5 h-5 accent-[#C6F432]"> Parcelar no cartão
+                                <input type="checkbox" id="installment-check" class="w-5 h-5 accent-[#A8C93A]"> Parcelar no cartão
                             </label>
                             <p class="text-xs text-gray-400 mt-1">Só funciona quando a forma de pagamento é um cartão. As parcelas são lançadas nos meses certos, uma por mês.</p>
                             <div id="installment-fields" class="hidden mt-3">
@@ -596,7 +596,7 @@
                                 <input type="number" id="installment-count" min="2" max="24" value="3" class="w-full p-3 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
                             </div>
                         </div>
-                        <button type="submit" class="w-full py-3 btn-brand text-white font-bold rounded-xl transition cursor-pointer">Adicionar</button>
+                        <button type="submit" class="w-full py-3 btn-brand font-bold rounded-xl transition cursor-pointer">Adicionar</button>
                     </form>
                     </div>
                 </div>
@@ -618,7 +618,7 @@
                         <input id="csv-file" type="file" accept=".csv,text/csv" class="hidden">
                     </div>
                     <div id="csv-preview" class="mt-3"></div>
-                    <button id="csv-confirm-btn" type="button" onclick="confirmarImportacaoCSV()" class="hidden mt-3 px-4 py-2 btn-brand text-white text-sm font-bold rounded-xl">Importar lançamentos</button>
+                    <button id="csv-confirm-btn" type="button" onclick="confirmarImportacaoCSV()" class="hidden mt-3 px-4 py-2 btn-brand text-sm font-bold rounded-xl">Importar lançamentos</button>
                     <p class="text-xs text-gray-400 mt-2">Exemplo de arquivo: <span class="font-mono">extrato-exemplo.csv</span> — baixe no botão abaixo para testar.</p>
                     <button type="button" onclick="baixarCSVExemplo()" class="mt-1 text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg dark:text-gray-200">Baixar CSV de exemplo</button>
                 </div>
@@ -669,7 +669,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Contas bancárias</h3>
-                        <button onclick="abrirModalConta()" class="owner-only text-xs px-3 py-1 btn-brand text-white rounded-lg">Nova conta</button>
+                        <button onclick="abrirModalConta()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova conta</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
                     <div class="flex flex-wrap items-center gap-3 mb-3">
@@ -697,14 +697,14 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-bold text-[var(--text)]">Metas do mês</h3>
-                        <button onclick="abrirModalMeta()" class="owner-only text-xs px-3 py-1 btn-brand text-white rounded-lg">Nova meta</button>
+                        <button onclick="abrirModalMeta()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova meta</button>
                     </div>
                     <div id="goals-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-bold text-[var(--text)]">Contas fixas</h3>
-                        <button onclick="abrirModalRecorrente()" class="owner-only text-xs px-3 py-1 btn-brand text-white rounded-lg">Nova conta</button>
+                        <button onclick="abrirModalRecorrente()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova conta</button>
                     </div>
                     <div id="recurring-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
@@ -746,7 +746,7 @@
                         <p class="mt-1"><span class="text-sm dark:text-gray-200">Guardar por mês: </span><b id="cfg-mes" class="num font-display text-2xl" style="color:var(--lime-ink)">R$ 0,00</b></p>
                         <p class="text-sm dark:text-gray-200">Por semana: <b id="cfg-semana" class="num">R$ 0,00</b></p>
                         <p class="text-sm mt-1 dark:text-gray-200">Você chega lá em <b id="cfg-data">—</b></p>
-                        <button type="button" onclick="criarSonhoDoConfigurador()" class="mt-4 w-full py-3 btn-brand text-white font-bold rounded-xl">Criar esta meta</button>
+                        <button type="button" onclick="criarSonhoDoConfigurador()" class="mt-4 w-full py-3 btn-brand font-bold rounded-xl">Criar esta meta</button>
                     </div>
                 </div>
             </div>
@@ -754,7 +754,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Orçamento do mês</h3>
-                        <button onclick="abrirModalOrcamento()" class="owner-only text-xs px-3 py-1 btn-brand text-white rounded-lg">Editar orçamento</button>
+                        <button onclick="abrirModalOrcamento()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Editar orçamento</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-3">Quanto você planeja gastar no mês e quanto ainda resta, no total e por categoria.</p>
                     <div id="budget-box"><p class="text-sm text-gray-400">Carregando...</p></div>
@@ -762,7 +762,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Metas de sonho</h3>
-                        <button onclick="abrirModalSonho()" class="owner-only text-xs px-3 py-1 btn-brand text-white rounded-lg">Nova meta</button>
+                        <button onclick="abrirModalSonho()" class="owner-only text-xs px-3 py-1 btn-brand rounded-lg">Nova meta</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-3">Objetivos de longo prazo: viagem, reserva de emergência, carro. Guarde aos poucos e acompanhe o progresso em R$.</p>
                     <div id="dreams-container"><p class="text-sm text-gray-400">Carregando...</p></div>
@@ -787,10 +787,10 @@
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-2 mw-card p-6 rounded-[20px]">
                     <p id="plan-info" class="text-sm text-gray-500 dark:text-gray-400 mb-3">Plano Gratuito.</p>
-                    <button id="pro-btn" onclick="ativarProDemo()" class="owner-only mb-4 px-4 py-2 btn-brand text-white text-sm font-bold rounded-xl">Ativar Pro (demonstração — nada é cobrado)</button>
+                    <button id="pro-btn" onclick="ativarProDemo()" class="owner-only mb-4 px-4 py-2 btn-brand text-sm font-bold rounded-xl">Ativar Pro (demonstração — nada é cobrado)</button>
                     <form id="share-form" class="owner-only flex gap-2 mb-4">
                         <input type="email" id="share-email" placeholder="E-mail para compartilhar" class="flex-1 p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white text-sm" required>
-                        <button type="submit" class="px-4 py-2 btn-brand text-white text-sm font-bold rounded-xl">Compartilhar</button>
+                        <button type="submit" class="px-4 py-2 btn-brand text-sm font-bold rounded-xl">Compartilhar</button>
                     </form>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div><h4 class="text-sm font-bold dark:text-gray-200 mb-2">Compartilhei com</h4><div id="my-shares-list"><p class="text-sm text-gray-400">Carregando...</p></div></div>
@@ -834,7 +834,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalMeta()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Criar meta</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Criar meta</button>
                 </div>
             </form>
         </div>
@@ -885,7 +885,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalRecorrente()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Criar conta fixa</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Criar conta fixa</button>
                 </div>
             </form>
         </div>
@@ -916,7 +916,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalConta()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Criar conta</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Criar conta</button>
                 </div>
             </form>
         </div>
@@ -948,7 +948,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalTransferencia()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Transferir</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Transferir</button>
                 </div>
             </form>
         </div>
@@ -974,7 +974,7 @@
                 </div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalSonho()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Criar meta</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Criar meta</button>
                 </div>
             </form>
         </div>
@@ -992,7 +992,7 @@
                 <div id="budget-cats" class="grid grid-cols-2 gap-3"></div>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalOrcamento()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar orçamento</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Salvar orçamento</button>
                 </div>
             </form>
         </div>
@@ -1019,7 +1019,7 @@
                 <p class="text-xs text-gray-400">O valor é registrado manualmente por você. O app não busca rendimento em corretora nem em banco.</p>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalInvestimento()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar investimento</button>
+                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Salvar investimento</button>
                 </div>
             </form>
         </div>
@@ -1035,7 +1035,7 @@
             <p id="tour-text" class="text-sm mt-1 dark:text-gray-200"></p>
             <div class="flex gap-2 mt-4">
                 <button type="button" id="tour-prev" onclick="tourPasso(-1)" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Voltar</button>
-                <button type="button" id="tour-next" onclick="tourPasso(1)" class="flex-1 py-3 btn-brand text-white font-bold rounded-xl">Próximo</button>
+                <button type="button" id="tour-next" onclick="tourPasso(1)" class="flex-1 py-3 btn-brand font-bold rounded-xl">Próximo</button>
                 <button type="button" onclick="sairDemo()" class="py-3 px-4 rounded-xl font-bold text-sm" style="background:var(--surface2);color:var(--text)">Sair</button>
             </div>
         </div>

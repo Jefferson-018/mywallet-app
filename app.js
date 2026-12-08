@@ -9,7 +9,7 @@ const categoryConfig = {
     freelance: { label: 'Freelance', icon: 'laptop', color: 'text-emerald-600', bg: 'bg-emerald-100', type: 'income' },
     food: { label: 'Alimentação', icon: 'utensils', color: 'text-orange-600', bg: 'bg-orange-100', type: 'expense' },
     transport: { label: 'Transporte', icon: 'car', color: 'text-blue-600', bg: 'bg-blue-100', type: 'expense' },
-    home: { label: 'Casa', icon: 'home', color: 'text-[#65a30d]', bg: 'bg-[#C6F432]/20', type: 'expense' },
+    home: { label: 'Casa', icon: 'home', color: 'text-[#65a30d]', bg: 'bg-[#A8C93A]/20', type: 'expense' },
     education: { label: 'Educação', icon: 'graduation-cap', color: 'text-cyan-600', bg: 'bg-cyan-100', type: 'expense' },
     leisure: { label: 'Lazer', icon: 'gamepad-2', color: 'text-rose-600', bg: 'bg-rose-100', type: 'expense' },
     health: { label: 'Saúde', icon: 'heart', color: 'text-red-600', bg: 'bg-red-100', type: 'expense' },
@@ -713,7 +713,7 @@ function renderChartsInner(transactions) {
         type: 'line',
         data: {
             labels: Object.keys(expensesByDay),
-            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#C6F432', backgroundColor: 'rgba(198, 244, 50, 0.12)', tension: 0.4, fill: true, pointRadius: 2, pointHoverRadius: 6, pointHitRadius: 14 }]
+            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#A8C93A', backgroundColor: 'rgba(168, 201, 58, 0.12)', tension: 0.4, fill: true, pointRadius: 2, pointHoverRadius: 6, pointHitRadius: 14 }]
         },
         options: {
             responsive: true,
@@ -776,7 +776,7 @@ function renderList(transactions) {
                 </div>
                 <p class="text-sm font-bold num whitespace-nowrap" style="color:${isExpense ? 'var(--expense)' : 'var(--income)'}">${isExpense ? '−' : '+'}${Math.abs(t.amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                 <div class="flex gap-2 shrink-0">
-                    <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="text-gray-400 hover:text-[#65a30d] dark:hover:text-[#C6F432] transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="text-gray-400 hover:text-[#65a30d] dark:hover:text-[#A8C93A] transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
                     <button onclick="deletarItem('${t.id}')" aria-label="Excluir" class="text-gray-400 hover:text-red-500 transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                 </div>
             </div>`;
@@ -892,7 +892,7 @@ function renderRecorrentes() {
             <div><p class="font-medium dark:text-gray-200">${r.desc}</p><p class="text-xs text-gray-400">Dia ${r.day} · ${label}</p></div>
             <div class="flex items-center gap-2">
                 <span class="font-bold ${signed < 0 ? 'text-red-500' : 'text-green-500'}">${formatBRL(Math.abs(signed))}</span>
-                ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="text-xs px-2 py-1 bg-[#C6F432]/20 text-[#4D7C0F] dark:text-[#C6F432] rounded-lg">Gerar no mês</button>
+                ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="text-xs px-2 py-1 bg-[#A8C93A]/20 text-[#4D7C0F] dark:text-[#A8C93A] rounded-lg">Gerar no mês</button>
                 <button onclick="deletarRecorrente('${r.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}
             </div>
         </div>`;
@@ -1149,7 +1149,7 @@ function formatarData(d) { try { const p = d.split('-'); return `${p[2]}/${p[1]}
 function showToast(msg) { 
     const c = document.getElementById('toast-container');
     const t = document.createElement('div');
-    t.className = "bg-emerald-500 text-white px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
+    t.className = "bg-[#A8C93A] text-[#0B0D10] font-semibold px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
     t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${msg}`;
     c.appendChild(t); setTimeout(() => t.remove(), 3000);
 }
@@ -1272,7 +1272,7 @@ function renderBudget() {
     const cats = Object.entries(p.perCat).filter(([, v]) => v.planned > 0);
     box.innerHTML = `
         <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado: <b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento: ' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta: ' + formatBRL(p.remaining)}</span></div>
-        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-[#C6F432]'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
+        <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3"><div class="h-2 rounded-full ${p.remaining < 0 ? 'bg-red-500' : 'bg-[#A8C93A]'}" style="width:${p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0}%"></div></div>
         ${cats.length ? cats.map(([cat, v]) => `
             <div class="mb-2">
                 <div class="flex justify-between text-xs"><span class="dark:text-gray-200">${categoryConfig[cat]?.label || cat}</span><span class="text-gray-500">${formatBRL(v.spent)} de ${formatBRL(v.planned)}</span></div>
@@ -1342,7 +1342,7 @@ function renderDreams() {
         const pct = target > 0 ? Math.min(100, Math.round(saved / target * 100)) : 0;
         return `<div class="mb-4">
             <div class="flex justify-between text-sm"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
-            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#C6F432]" style="width:${pct}%"></div></div>
+            <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#A8C93A]" style="width:${pct}%"></div></div>
             <div class="flex justify-between items-center text-xs mt-1">
                 <span class="text-gray-400">${pct}% — faltam ${formatBRL(Math.max(0, target - saved))}</span>
                 ${activeWalletReadOnly ? '' : `<span class="flex gap-2">
@@ -1803,7 +1803,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
 // Confete discreto ao bater uma meta
 window.lancarConfete = () => {
     if (REDUCED_MOTION) return;
-    const cores = ['#C6F432', '#3DDC97', '#FF5C5C', '#F5B544', '#F4F5F7'];
+    const cores = ['#A8C93A', '#3DDC97', '#FF5C5C', '#F5B544', '#F4F5F7'];
     for (let i = 0; i < 28; i++) {
         const p = document.createElement('div');
         p.className = 'confetti-piece';
