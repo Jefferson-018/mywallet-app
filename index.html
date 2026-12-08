@@ -145,6 +145,19 @@
         .mw-card p{overflow-wrap:break-word}
         @media(max-width:480px){#share-form{flex-direction:column}#share-form button{width:100%}}
         @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+        /* ============ Pacote interativo 4.1 — simulador, configurador e tour ============ */
+        input[type="range"].mw-range{-webkit-appearance:none;appearance:none;width:100%;min-height:44px;background:transparent;cursor:pointer}
+        input[type="range"].mw-range::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:var(--surface2);border:1px solid var(--line)}
+        input[type="range"].mw-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:var(--lime);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35);margin-top:-10px}
+        input[type="range"].mw-range::-moz-range-track{height:8px;border-radius:999px;background:var(--surface2);border:1px solid var(--line)}
+        input[type="range"].mw-range::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--lime);border:3px solid var(--surface);box-shadow:0 2px 8px rgba(0,0,0,.35)}
+        .sim-row{display:grid;grid-template-columns:1fr auto;gap:.25rem .75rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--line)}
+        .sim-row:last-of-type{border-bottom:0}
+        .tour-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:120}
+        .tour-ring{position:fixed;z-index:125;border:3px solid var(--lime);border-radius:20px;box-shadow:0 0 0 4000px rgba(0,0,0,.62);pointer-events:none;transition:all .3s ease}
+        .tour-card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(480px,calc(100vw - 24px));z-index:130;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 20px 50px -12px rgba(0,0,0,.55)}
+        @media(min-width:768px){.tour-card{bottom:24px}}
+        .demo-banner{position:sticky;top:65px;z-index:55;background:var(--lime);color:#0B0D10}
     
     </style>
 </head>
@@ -167,6 +180,8 @@
                 <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Logo Google" class="w-5 h-5 group-hover:scale-110 transition">
                 Entrar com Google
             </button>
+            <button id="tour-btn-login" type="button" onclick="iniciarTour()" class="w-full mt-3 py-3.5 font-bold rounded-xl transition cursor-pointer" style="background:var(--surface2);color:var(--text);border:1px solid var(--line)">Ver como funciona — demonstração</button>
+            <p class="text-xs text-gray-400 mt-2">Veja o app funcionando com dados de exemplo, sem criar conta e sem tocar nos seus dados.</p>
             <div id="login-error" class="hidden mt-4 text-left bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-200 text-sm rounded-xl p-4">
                 <p class="font-bold mb-1">Não foi possível entrar com o Google</p>
                 <p id="login-error-text"></p>
@@ -362,6 +377,13 @@
             </div>
         </div>
 
+        <div id="demo-banner" class="demo-banner hidden">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center gap-2 justify-between">
+                <p class="text-sm font-bold">Demonstração com dados de exemplo — nada aqui é salvo nem mexe nos seus dados.</p>
+                <button type="button" onclick="sairDemo()" class="text-sm font-bold underline shrink-0">Sair da demonstração</button>
+            </div>
+        </div>
+
         <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-40 md:pb-12 md:pl-24 space-y-8">
             <div class="mw-card flex flex-wrap items-center gap-3 px-4 py-3">
                 <label for="month-filter" class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4"></i> Mês</label>
@@ -376,6 +398,7 @@
                         <h2 class="text-xl font-bold text-[var(--text)]">Visão geral</h2>
                         <p class="text-sm text-gray-500 dark:text-gray-400">Seu dinheiro em um só lugar — entradas, saídas, gráficos e evolução do mês selecionado.</p>
                     </div>
+                    <button type="button" onclick="iniciarTour()" class="ml-auto shrink-0 text-xs px-3 py-2 rounded-full font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line);min-height:44px">Ver como funciona</button>
                 </div>
             <div class="bento">
                 <div class="bento-hero surface" id="hero-saldo">
@@ -424,6 +447,39 @@
                     </div>
                 </div>
 
+                <div class="mw-card p-6 rounded-[20px]" id="simulador-card">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
+                        <h3 class="text-lg font-bold text-[var(--text)]">Simulador de gastos</h3>
+                        <button type="button" onclick="preencherSimuladorComMesAtual()" class="text-xs px-3 py-2 rounded-lg font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line);min-height:44px">Preencher com meu mês atual</button>
+                    </div>
+                    <p class="text-xs text-gray-400 mb-4">Arraste os controles e veja a sobra mudar na hora. Nada aqui é salvo — é só uma simulação com os seus números.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+                        <div>
+                            <div class="sim-row"><label for="sim-renda" class="text-sm font-bold dark:text-gray-200">Renda do mês</label><b id="sim-renda-val" class="text-sm num" style="color:var(--lime-ink)">R$ 5.000,00</b></div>
+                            <input id="sim-renda" type="range" min="0" max="20000" step="50" value="5000" class="mw-range" aria-label="Renda do mês">
+                            <div class="sim-row"><label for="sim-food" class="text-sm font-bold dark:text-gray-200">Alimentação</label><b id="sim-food-val" class="text-sm num">R$ 800,00</b></div>
+                            <input id="sim-food" type="range" min="0" max="5000" step="10" value="800" class="mw-range" aria-label="Gasto com alimentação">
+                            <div class="sim-row"><label for="sim-transport" class="text-sm font-bold dark:text-gray-200">Transporte</label><b id="sim-transport-val" class="text-sm num">R$ 300,00</b></div>
+                            <input id="sim-transport" type="range" min="0" max="5000" step="10" value="300" class="mw-range" aria-label="Gasto com transporte">
+                            <div class="sim-row"><label for="sim-home" class="text-sm font-bold dark:text-gray-200">Casa</label><b id="sim-home-val" class="text-sm num">R$ 1.200,00</b></div>
+                            <input id="sim-home" type="range" min="0" max="5000" step="10" value="1200" class="mw-range" aria-label="Gasto com casa">
+                        </div>
+                        <div>
+                            <div class="sim-row"><label for="sim-leisure" class="text-sm font-bold dark:text-gray-200">Lazer</label><b id="sim-leisure-val" class="text-sm num">R$ 200,00</b></div>
+                            <input id="sim-leisure" type="range" min="0" max="5000" step="10" value="200" class="mw-range" aria-label="Gasto com lazer">
+                            <div class="sim-row"><label for="sim-other" class="text-sm font-bold dark:text-gray-200">Outros</label><b id="sim-other-val" class="text-sm num">R$ 100,00</b></div>
+                            <input id="sim-other" type="range" min="0" max="5000" step="10" value="100" class="mw-range" aria-label="Outros gastos">
+                            <div class="mt-4 p-4 rounded-2xl" style="background:var(--surface2)">
+                                <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--muted)">Sobra no mês</p>
+                                <p id="sim-sobra" class="num font-display font-bold text-3xl" style="color:var(--lime-ink)">R$ 2.400,00</p>
+                                <p class="text-sm mt-1 dark:text-gray-200">Gastos: <b id="sim-gastos" class="num">R$ 2.600,00</b> · <span id="sim-pct">48% da renda guardada</span></p>
+                                <div class="bar-track mt-3"><div id="sim-barra" class="bar-fill" style="width:48%"></div></div>
+                                <p class="text-sm mt-3 dark:text-gray-200">Em 12 meses, guardando essa sobra: <b id="sim-12m" class="num" style="color:var(--lime-ink)">R$ 28.800,00</b></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="mw-card p-6 rounded-[20px]">
                     <div class="flex justify-between items-center mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Patrimônio</h3>
@@ -446,6 +502,7 @@
                 <div class="lg:col-span-2 mw-card p-6 rounded-[20px]">
                     <h3 class="text-lg font-bold text-[var(--text)] mb-4">Gastos Diários</h3>
                     <div class="h-64"><canvas id="lineChart"></canvas></div>
+                    <p id="line-detail" class="text-sm mt-3" style="color:var(--muted)">Toque num ponto do gráfico para ver o gasto daquele dia.</p>
                 </div>
                 <div class="lg:col-span-1 mw-card p-6 rounded-[20px] flex flex-col">
                     <h3 class="text-lg font-bold text-[var(--text)] mb-4">Por Categoria</h3>
@@ -453,6 +510,7 @@
                         <canvas id="expenseChart"></canvas>
                         <div id="no-data-msg" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden"><span class="text-sm">Sem dados</span></div>
                     </div>
+                    <p id="donut-detail" class="text-sm mt-3 text-center" style="color:var(--muted)">Toque numa fatia para ver o total da categoria.</p>
                 </div>
                 </div>
 
@@ -639,6 +697,43 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <h3 class="text-lg font-bold text-[var(--text)] mb-4">Lembretes de vencimento</h3>
                     <div id="reminders-container"><p class="text-sm text-gray-400">Carregando...</p></div>
+                </div>
+            </div>
+            <div class="mw-card p-6 rounded-[20px]" id="configurador-sonho">
+                <h3 class="text-lg font-bold text-[var(--text)] mb-1">Monte o plano da sua meta de sonho</h3>
+                <p class="text-xs text-gray-400 mb-4">Escolha o sonho, o valor e o prazo — o plano aparece na hora, antes de salvar. Igual montar um carro no configurador: você mexe e vê o resultado ao vivo.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="cfg-nome" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">O que você quer conquistar?</label>
+                            <input type="text" id="cfg-nome" placeholder="Ex: Viagem, reserva de emergência" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white">
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="cfg-alvo" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor alvo</label>
+                                <input type="text" id="cfg-alvo" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white">
+                            </div>
+                            <div>
+                                <label for="cfg-guardado" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Já guardado</label>
+                                <input type="text" id="cfg-guardado" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white">
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between items-baseline">
+                                <label for="cfg-prazo" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Prazo</label>
+                                <b id="cfg-prazo-label" class="text-sm num" style="color:var(--lime-ink)">12 meses</b>
+                            </div>
+                            <input id="cfg-prazo" type="range" min="1" max="60" step="1" value="12" class="mw-range" aria-label="Prazo em meses">
+                        </div>
+                    </div>
+                    <div class="p-4 rounded-2xl self-start" style="background:var(--surface2)">
+                        <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--muted)">Seu plano</p>
+                        <p class="text-sm mt-2 dark:text-gray-200">Faltam <b id="cfg-falta" class="num">R$ 0,00</b></p>
+                        <p class="mt-1"><span class="text-sm dark:text-gray-200">Guardar por mês: </span><b id="cfg-mes" class="num font-display text-2xl" style="color:var(--lime-ink)">R$ 0,00</b></p>
+                        <p class="text-sm dark:text-gray-200">Por semana: <b id="cfg-semana" class="num">R$ 0,00</b></p>
+                        <p class="text-sm mt-1 dark:text-gray-200">Você chega lá em <b id="cfg-data">—</b></p>
+                        <button type="button" onclick="criarSonhoDoConfigurador()" class="mt-4 w-full py-3 btn-brand text-white font-bold rounded-xl">Criar esta meta</button>
+                    </div>
                 </div>
             </div>
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -913,6 +1008,22 @@
                     <button type="submit" class="flex-1 py-3 btn-brand text-white rounded-xl transition">Salvar investimento</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+
+    <div id="tour-overlay" class="hidden">
+        <div class="tour-backdrop" aria-hidden="true"></div>
+        <div id="tour-ring" class="tour-ring" aria-hidden="true"></div>
+        <div id="tour-card" class="tour-card" role="dialog" aria-label="Demonstração guiada">
+            <p id="tour-step-label" class="text-xs font-bold uppercase tracking-widest" style="color:var(--muted)">Passo 1 de 6</p>
+            <h3 id="tour-title" class="text-lg font-bold mt-1" style="color:var(--text)">Bem-vindo ao MyWallet</h3>
+            <p id="tour-text" class="text-sm mt-1 dark:text-gray-200"></p>
+            <div class="flex gap-2 mt-4">
+                <button type="button" id="tour-prev" onclick="tourPasso(-1)" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Voltar</button>
+                <button type="button" id="tour-next" onclick="tourPasso(1)" class="flex-1 py-3 btn-brand text-white font-bold rounded-xl">Próximo</button>
+                <button type="button" onclick="sairDemo()" class="py-3 px-4 rounded-xl font-bold text-sm" style="background:var(--surface2);color:var(--text)">Sair</button>
+            </div>
         </div>
     </div>
 
