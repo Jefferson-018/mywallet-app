@@ -54,6 +54,19 @@
         .btn-brand{background:var(--lime);color:#0B0D10;font-weight:700;border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s;box-shadow:0 8px 20px -8px rgba(168,201,58,.55)}
         .btn-brand:hover{filter:brightness(1.06);transform:translateY(-1px)}
         .btn-brand:active{transform:scale(.97)}
+        /* ações pequenas em linhas (metas, contas fixas, sonhos, investimentos, cartões, transações): todo item clicável tem cara de botão — nada de texto puro */
+        .mini-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;font-size:.72rem;font-weight:700;line-height:1;padding:.45rem .65rem;border-radius:999px;border:1px solid var(--line);background:var(--surface2);color:var(--lime-ink);cursor:pointer;white-space:nowrap;transition:transform .15s,filter .15s;min-height:28px}
+        .mini-btn:hover{filter:brightness(1.12)}
+        .mini-btn:active{transform:scale(.95)}
+        .mini-btn-danger{color:#DC2626;border-color:rgba(220,38,38,.4);background:rgba(220,38,38,.08)}
+        html.dark .mini-btn-danger{color:#FCA5A5;border-color:rgba(252,165,165,.4);background:rgba(252,165,165,.08)}
+        .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;min-width:32px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--muted);cursor:pointer;transition:transform .15s,background .15s,color .15s;flex-shrink:0}
+        .icon-btn:hover{color:var(--text)}
+        .icon-btn:active{transform:scale(.92)}
+        .icon-btn-danger:hover{color:#F87171;border-color:rgba(248,113,113,.45)}
+        .icon-btn-oncard{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:#fff}
+        .icon-btn-oncard:hover{background:rgba(255,255,255,.32);color:#fff}
+        .row-chev{color:var(--lime-ink);font-weight:800;flex-shrink:0}
         .mw-input{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:border-color .15s,box-shadow .15s}
         .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(168,201,58,.28)}
         .mw-nav{background:var(--surface);border-color:var(--line)}
@@ -674,7 +687,7 @@
                     <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
                     <div class="flex flex-wrap items-center gap-3 mb-3">
                         <p class="text-sm dark:text-gray-200">Saldo total em contas: <b id="accounts-total">R$ 0,00</b></p>
-                        <button onclick="abrirModalTransferencia()" class="owner-only text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg dark:text-gray-200 hover:bg-gray-200">Transferir entre contas</button>
+                        <button onclick="abrirModalTransferencia()" class="owner-only text-xs px-3 py-1 rounded-lg font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line)">Transferir entre contas</button>
                     </div>
                     <div id="accounts-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>

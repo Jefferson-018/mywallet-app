@@ -481,7 +481,7 @@ function renderCards(cards) {
                 <div class="flex justify-between items-start z-10">
                     <span class="font-bold tracking-wider">${card.name}</span>
                     <div class="flex gap-2">
-                        <button onclick="prepararEdicaoCartao('${card.id}')" aria-label="Editar" class="opacity-50 hover:opacity-100 transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4 text-white"></i></button>
+                        <button onclick="prepararEdicaoCartao('${card.id}')" aria-label="Editar" class="icon-btn icon-btn-oncard"><i data-lucide="pencil" class="w-4 h-4 text-white"></i></button>
                         <i data-lucide="nfc" class="w-6 h-6 opacity-70"></i>
                     </div>
                 </div>
@@ -494,7 +494,7 @@ function renderCards(cards) {
                 <div class="flex justify-between items-end z-10 shrink-0">
                     <p class="text-sm tracking-widest shrink-0">**** ${card.last4}</p>
                     <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="deletarCartao('${card.id}')" aria-label="Excluir" class="opacity-50 hover:opacity-100 transition cursor-pointer"><i data-lucide="trash" class="w-4 h-4 text-white"></i></button>
+                        <button onclick="deletarCartao('${card.id}')" aria-label="Excluir" class="icon-btn icon-btn-oncard"><i data-lucide="trash" class="w-4 h-4 text-white"></i></button>
                         <img src="${flagUrl}" class="h-8 bg-white/20 rounded px-1" alt="Bandeira Cartão">
                     </div>
                 </div>
@@ -776,8 +776,8 @@ function renderList(transactions) {
                 </div>
                 <p class="text-sm font-bold num whitespace-nowrap" style="color:${isExpense ? 'var(--expense)' : 'var(--income)'}">${isExpense ? '−' : '+'}${Math.abs(t.amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
                 <div class="flex gap-2 shrink-0">
-                    <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="text-gray-400 hover:text-[#65a30d] dark:hover:text-[#A8C93A] transition cursor-pointer"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                    <button onclick="deletarItem('${t.id}')" aria-label="Excluir" class="text-gray-400 hover:text-red-500 transition cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    <button onclick="prepararEdicao('${t.id}')" aria-label="Editar" class="icon-btn"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                    <button onclick="deletarItem('${t.id}')" aria-label="Excluir" class="icon-btn icon-btn-danger"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                 </div>
             </div>`;
         listElement.appendChild(row);
@@ -861,7 +861,7 @@ function renderMetas() {
         return `<div class="mb-3">
             <div class="flex justify-between text-sm"><span class="font-medium dark:text-gray-200">${label}</span><span class="text-gray-500">${formatBRL(spent)} de ${formatBRL(g.limit)}</span></div>
             <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full ${p.over ? 'bg-red-500' : 'bg-emerald-500'}" style="width:${p.pct}%"></div></div>
-            <div class="flex justify-between text-xs mt-1"><span class="text-gray-400">${p.pct}% usado${p.over ? ' — acima da meta!' : ''}</span>${activeWalletReadOnly ? '' : `<button onclick="deletarMeta('${g.id}')" class="text-gray-400 hover:text-red-500">Excluir</button>`}</div>
+            <div class="flex justify-between text-xs mt-1"><span class="text-gray-400">${p.pct}% usado${p.over ? ' — acima da meta!' : ''}</span>${activeWalletReadOnly ? '' : `<button onclick="deletarMeta('${g.id}')" class="mini-btn mini-btn-danger">Excluir</button>`}</div>
         </div>`;
     }).join('');
 }
@@ -892,8 +892,8 @@ function renderRecorrentes() {
             <div><p class="font-medium dark:text-gray-200">${r.desc}</p><p class="text-xs text-gray-400">Dia ${r.day} · ${label}</p></div>
             <div class="flex items-center gap-2">
                 <span class="font-bold ${signed < 0 ? 'text-red-500' : 'text-green-500'}">${formatBRL(Math.abs(signed))}</span>
-                ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="text-xs px-2 py-1 bg-[#A8C93A]/20 text-[#4D7C0F] dark:text-[#A8C93A] rounded-lg">Gerar no mês</button>
-                <button onclick="deletarRecorrente('${r.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}
+                ${activeWalletReadOnly ? '' : `<button onclick="gerarRecorrente('${r.id}')" class="mini-btn">Gerar no mês</button>
+                <button onclick="deletarRecorrente('${r.id}')" class="mini-btn mini-btn-danger">Excluir</button>`}
             </div>
         </div>`;
     }).join('');
@@ -955,11 +955,12 @@ function renderMonthlySections() {
     const hist = document.getElementById('monthly-history');
     if (hist) {
         hist.innerHTML = last6.length ? [...last6].reverse().map(g => `
-            <button onclick="selecionarMes('${g.month}')" class="hist-row w-full py-2 border-b border-gray-100 dark:border-gray-700 text-sm hover:bg-gray-50 dark:hover:bg-gray-800 rounded px-1">
+            <button onclick="selecionarMes('${g.month}')" class="hist-row w-full py-2 border rounded-xl px-3 text-sm hover:bg-gray-50 dark:hover:bg-gray-800" style="background:var(--surface2);border-color:var(--line)">
                 <span class="font-medium dark:text-gray-200 whitespace-nowrap">${formatMonthLabel(g.month)}</span>
                 <span class="hist-vals"><span class="text-green-500 whitespace-nowrap">+${formatBRL(g.income)}</span>
                 <span class="text-red-500 whitespace-nowrap">−${formatBRL(g.expense)}</span>
                 <span class="font-bold dark:text-gray-100 whitespace-nowrap">${formatBRL(g.balance)}</span></span>
+                <span class="row-chev" aria-hidden="true">›</span>
             </button>`).join('') : '<p class="text-sm text-gray-400">Sem histórico ainda.</p>';
     }
     const cmp = compareForMonth(groups, selectedMonth || (groups.length ? groups[groups.length - 1].month : ''));
@@ -1041,7 +1042,7 @@ function renderSharedLists() {
     const theirs = document.getElementById('shared-list');
     if (theirs) {
         theirs.innerHTML = sharedWithMe.length
-            ? sharedWithMe.map(s => `<button onclick="trocarCarteira('${s.ownerUid}', '${(s.ownerEmail || '').replace(/'/g, '')}', true)" class="w-full text-left text-sm py-2 px-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-gray-200">Carteira de ${s.ownerEmail || s.ownerUid}</button>`).join('')
+            ? sharedWithMe.map(s => `<button onclick="trocarCarteira('${s.ownerUid}', '${(s.ownerEmail || '').replace(/'/g, '')}', true)" class="w-full text-left text-sm py-2.5 px-3 rounded-xl hover:bg-gray-100 dark:hover:bg-gray-800 dark:text-gray-200 flex items-center justify-between gap-2" style="background:var(--surface2);border:1px solid var(--line)"><span>Carteira de ${s.ownerEmail || s.ownerUid}</span><span class="row-chev" aria-hidden="true">›</span></button>`).join('')
             : '<p class="text-sm text-gray-400">Ninguém compartilhou uma carteira com você.</p>';
     }
 }
@@ -1190,7 +1191,7 @@ function renderAccounts() {
             <div><p class="font-medium dark:text-gray-200">${esc(c.name)}</p><p class="text-xs text-gray-400">${typeLabel[c.type] || c.type || ''}</p></div>
             <div class="flex items-center gap-2">
                 <span class="font-bold dark:text-gray-100">${formatBRL(c.balance || 0)}</span>
-                ${activeWalletReadOnly ? '' : `<button onclick="deletarConta('${c.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}
+                ${activeWalletReadOnly ? '' : `<button onclick="deletarConta('${c.id}')" class="mini-btn mini-btn-danger">Excluir</button>`}
             </div>
         </div>`).join('');
 }
@@ -1346,8 +1347,8 @@ function renderDreams() {
             <div class="flex justify-between items-center text-xs mt-1">
                 <span class="text-gray-400">${pct}% — faltam ${formatBRL(Math.max(0, target - saved))}</span>
                 ${activeWalletReadOnly ? '' : `<span class="flex gap-2">
-                    <button onclick="guardarSonho('${d.id}')" class="font-bold" style="color:var(--lime-ink)">Guardar</button>
-                    <button onclick="deletarSonho('${d.id}')" class="text-gray-400 hover:text-red-500">Excluir</button>
+                    <button onclick="guardarSonho('${d.id}')" class="mini-btn">Guardar</button>
+                    <button onclick="deletarSonho('${d.id}')" class="mini-btn mini-btn-danger">Excluir</button>
                 </span>`}
             </div>
         </div>`;
@@ -1603,7 +1604,7 @@ function renderPatrimony() {
             <div class="flex justify-between items-center py-1 border-b border-gray-100 dark:border-gray-700 text-sm">
                 <div><p class="font-medium dark:text-gray-200">${esc(inv.name)}</p><p class="text-xs text-gray-400">${inv.yieldPct ? `Rendimento informado: ${inv.yieldPct}% ao ano` : 'Sem rendimento informado'}</p></div>
                 <div class="flex items-center gap-2"><span class="font-bold dark:text-gray-100">${formatBRL(inv.amount)}</span>
-                ${activeWalletReadOnly ? '' : `<button onclick="deletarInvestimento('${inv.id}')" class="text-xs text-gray-400 hover:text-red-500">Excluir</button>`}</div>
+                ${activeWalletReadOnly ? '' : `<button onclick="deletarInvestimento('${inv.id}')" class="mini-btn mini-btn-danger">Excluir</button>`}</div>
             </div>`).join('')
         : '<p class="text-sm text-gray-400">Nenhum investimento registrado.</p>';
 }
