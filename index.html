@@ -98,11 +98,16 @@
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
         /* bottom nav ancorada na borda inferior (celular) — fundo sólido e sem faixa livre embaixo: a barra flutuante a 16px deixava o conteúdo rolar e aparecer cortado na faixa abaixo dela */
         .glass-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:50;padding:8px 6px calc(10px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-bottom:0;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
-        /* grade interna da barra: 6 células de largura fixa (--nav-cell). O "+" é o 3º item, e 6 colunas iguais o colocariam em 41,7% da barra (nunca no meio) — foi o erro das duas tentativas anteriores. Por isso a grade é deslocada para a direita em meia célula (margin-left = 50% - 2,5 células): o centro do "+" cai exatamente no meio da barra e os centros dos 6 itens ficam à mesma distância uns dos outros em qualquer largura. A largura da célula (14,2vw) foi escolhida para a grade caber na barra sem cortar nenhum rótulo. */
-        .nav-grid{--nav-cell:min(66px,14.2vw);display:grid;grid-template-columns:repeat(6,var(--nav-cell));width:calc(6*var(--nav-cell));margin-left:calc(50% - 2.5*var(--nav-cell));align-items:center}
+        /* barra inferior: flex com gaps IGUAIS (space-evenly), itens com largura pelo conteúdo e "+" fixo de 64px.
+           Por que não grade de 6 colunas iguais: o "+" é o 3º item e cairia em 41,7% da barra, nunca no meio (erro das primeiras tentativas).
+           Por que não grade deslocada (commit de38166c): o deslocamento de meia célula empurrava tudo para a direita e a margem direita ficava quase zerada (~1px em 375px) — foi o que o usuário viu na foto.
+           Por que space-evenly puro não basta: os rótulos da esquerda ("Visão geral" ~44px + "Transações" ~46px) são mais largos que os da direita ("Cartões" ~31px + "Metas" ~24px + "Plano" ~23px); com gaps iguais o "+" ficaria 2 a 7px à ESQUERDA do meio (simulado em 360/375/390/414px). A compensação é a classe .nav-wide abaixo: +2px de padding lateral em cada botão da esquerda (+8px no lado esquerdo) equilibra a assimetria e deixa o centro do "+" a no máximo ~3px do meio, com gaps e margens exatamente iguais. */
+        .nav-grid{display:flex;justify-content:space-evenly;align-items:center;width:100%}
         html.dark .glass-nav{background:var(--surface);box-shadow:0 -8px 30px -12px rgba(0,0,0,.8)}
         @media(min-width:768px){.glass-nav{display:none}}
-        .bottom-nav-btn{position:relative;flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 1px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
+        .bottom-nav-btn{position:relative;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 1px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
+        /* compensação de largura (ver comentário da .nav-grid): os 2 botões da esquerda têm +2px de padding lateral cada (3px em vez de 1px). Os botões não têm fundo visível, então nada muda no visual — só a caixa fica 4px mais larga e o "+" fica centrado com gaps iguais. */
+        .bottom-nav-btn.nav-wide{padding-left:3px;padding-right:3px}
         .bottom-nav-btn .nav-label{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
         #plan-badge{white-space:nowrap}
         html{scroll-padding-bottom:120px}
@@ -887,8 +892,8 @@
         </main>
     <nav class="glass-nav" role="tablist" aria-label="Seções do MyWallet">
         <div class="nav-grid">
-            <button type="button" class="bottom-nav-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i><span class="nav-label">Visão geral</span></button>
-            <button type="button" class="bottom-nav-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i><span class="nav-label">Transações</span></button>
+            <button type="button" class="bottom-nav-btn nav-wide active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i><span class="nav-label">Visão geral</span></button>
+            <button type="button" class="bottom-nav-btn nav-wide" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i><span class="nav-label">Transações</span></button>
             <button type="button" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação"><i data-lucide="plus"></i></button>
             <button type="button" class="bottom-nav-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i><span class="nav-label">Cartões</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i><span class="nav-label">Metas</span></button>
