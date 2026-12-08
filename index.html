@@ -97,9 +97,8 @@
         .rail-btn.active{background:rgba(168,201,58,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
         /* bottom nav ancorada na borda inferior (celular) — fundo sólido e sem faixa livre embaixo: a barra flutuante a 16px deixava o conteúdo rolar e aparecer cortado na faixa abaixo dela */
-        .glass-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:2px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;width:100%;max-width:480px;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-bottom:0;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
-        /* lados da barra com largura igual: o "+" fica exatamente no centro (antes, 2 botões à esquerda e 3 à direita empurravam o "+" para a esquerda) */
-        .nav-side{flex:1 1 0;display:flex;min-width:0}
+        .glass-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:50;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;padding:8px 6px calc(10px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-bottom:0;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
+        /* grade de 6 colunas iguais: cada item (5 abas + "+") ocupa uma célula do mesmo tamanho, então o espaçamento entre eles é igual em qualquer largura — antes, os lados tinham largura igual mas 2 botões de um lado e 3 do outro, e as células ficavam desiguais */
         html.dark .glass-nav{background:var(--surface);box-shadow:0 -8px 30px -12px rgba(0,0,0,.8)}
         @media(min-width:768px){.glass-nav{display:none}}
         .bottom-nav-btn{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.4rem 2px .3rem;font-size:.52rem;font-weight:600;color:var(--muted);min-height:48px;min-width:0;white-space:nowrap;justify-content:center;border-radius:999px;overflow:hidden}
@@ -108,7 +107,7 @@
         html{scroll-padding-bottom:120px}
         .bottom-nav-btn .lucide{width:1.3rem;height:1.3rem}
         .bottom-nav-btn.active{color:var(--lime-ink)}
-        .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0B0D10;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 22px -6px rgba(168,201,58,.6);transition:transform .15s;margin:0 2px}
+        .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0B0D10;display:flex;align-items:center;justify-content:center;justify-self:center;box-shadow:0 10px 22px -6px rgba(168,201,58,.6);transition:transform .15s;margin:0}
         .fab-add:hover{transform:scale(1.06)}
         .fab-add:active{transform:scale(.94)}
         /* bottom sheet (Adicionar) */
@@ -881,16 +880,12 @@
             </section>
         </main>
     <nav class="glass-nav" role="tablist" aria-label="Seções do MyWallet">
-            <div class="nav-side">
             <button type="button" class="bottom-nav-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i><span class="nav-label">Visão geral</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i><span class="nav-label">Transações</span></button>
-            </div>
             <button type="button" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação"><i data-lucide="plus"></i></button>
-            <div class="nav-side">
             <button type="button" class="bottom-nav-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i><span class="nav-label">Cartões</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i><span class="nav-label">Metas</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i><span class="nav-label">Plano</span></button>
-            </div>
     </nav>
     </div>
 
