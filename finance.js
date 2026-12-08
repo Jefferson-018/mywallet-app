@@ -369,6 +369,15 @@ export function projectMonthEnd(spent, dayOfMonth, daysInMonth) {
   return Math.round(((s / d) * n) * 100) / 100;
 }
 
+// Rótulo do selo de plano: o "(demo)" só aparece no modo demonstração.
+// Uma conta real com plano Pro mostra só "Pro": antes, qualquer conta Pro
+// mostrava "Pro (demo)" e parecia que o app estava na demo — uma conta
+// real logada (com dados próprios) foi confundida com a demonstração.
+export function rotuloPlano(plano, emDemo) {
+  if (emDemo) return 'Pro (demo)';
+  return plano === 'pro' ? 'Pro' : 'Gratuito';
+}
+
 const QA_SYNONYMS = [
   ['delivery', 'food'], ['ifood', 'food'], ['mercado', 'food'], ['aluguel', 'home'],
   ['uber', 'transport'], ['combustivel', 'transport'], ['gasolina', 'transport'],

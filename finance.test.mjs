@@ -5,7 +5,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
-  planDream, simulateBudget, parseValorDigitado, projectMonthEnd,
+  planDream, simulateBudget, parseValorDigitado, projectMonthEnd, rotuloPlano,
 } from './finance.js';
 
 let pass = 0;
@@ -298,6 +298,16 @@ ok('projectMonthEnd: projeta o fim do mês pelo ritmo dos dias passados', () => 
 ok('projectMonthEnd: no dia 1 não há ritmo — devolve o gasto atual', () => {
   assert.equal(projectMonthEnd(200, 1, 31), 200);
   assert.equal(projectMonthEnd(0, 10, 30), 0);
+});
+
+ok('rotuloPlano: "(demo)" só aparece no modo demonstração', () => {
+  assert.equal(rotuloPlano('free', true), 'Pro (demo)');
+  assert.equal(rotuloPlano('pro', true), 'Pro (demo)');
+});
+
+ok('rotuloPlano: conta real com Pro mostra só "Pro", sem "(demo)"', () => {
+  assert.equal(rotuloPlano('pro', false), 'Pro');
+  assert.equal(rotuloPlano('free', false), 'Gratuito');
 });
 
 console.log(`\n${pass} passaram, ${fail} falharam (total, incluindo os testes novos).`);

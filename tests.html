@@ -18,7 +18,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
-  planDream, simulateBudget, parseValorDigitado, projectMonthEnd,
+  planDream, simulateBudget, parseValorDigitado, projectMonthEnd, rotuloPlano,
 } from './finance.js';
 const results = [];
 function ok(name, fn) {
@@ -308,6 +308,16 @@ ok('projectMonthEnd: projeta o fim do mês pelo ritmo dos dias passados', () => 
 ok('projectMonthEnd: no dia 1 não há ritmo — devolve o gasto atual', () => {
   eq(projectMonthEnd(200, 1, 31), 200);
   eq(projectMonthEnd(0, 10, 30), 0);
+});
+
+ok('rotuloPlano: "(demo)" só aparece no modo demonstração', () => {
+  eq(rotuloPlano('free', true), 'Pro (demo)');
+  eq(rotuloPlano('pro', true), 'Pro (demo)');
+});
+
+ok('rotuloPlano: conta real com Pro mostra só "Pro", sem "(demo)"', () => {
+  eq(rotuloPlano('pro', false), 'Pro');
+  eq(rotuloPlano('free', false), 'Gratuito');
 });
 const ul = document.getElementById('results');
 ul.innerHTML = results.map(([s,n]) => `<li class="${s}">${s === 'pass' ? 'PASS' : 'FAIL'} — ${n}</li>`).join('');

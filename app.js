@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado, projectMonthEnd } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado, projectMonthEnd, rotuloPlano } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -838,7 +838,10 @@ function renderValues(transactions) {
 
 function atualizarPlanoUI() {
     const badge = document.getElementById('plan-badge');
-    if (badge) badge.textContent = userProfile.plan === 'pro' ? 'Pro (demo)' : 'Gratuito';
+    // O selo "(demo)" só aparece no modo demonstração: antes, qualquer
+    // conta real com plano Pro também mostrava "Pro (demo)" — e uma conta
+    // real logada foi confundida com a demo na verificação.
+    if (badge) badge.textContent = rotuloPlano(userProfile.plan, typeof modoDemo !== 'undefined' && modoDemo);
     const info = document.getElementById('plan-info');
     if (info) info.textContent = userProfile.plan === 'pro'
         ? 'Plano Pro (demonstração): compartilhamento de carteira liberado. Nada é cobrado.'
@@ -1976,6 +1979,11 @@ window.lancarConfete = () => {
 // tocar nos dados reais do usuário. Nada aqui escreve no Firebase: as
 // funções que salvam/excluem são bloqueadas enquanto o modo demo está ativo,
 // e ao sair os dados reais voltam exatamente como estavam.
+// FONTE ÚNICA DOS DADOS DE EXEMPLO: gerarDadosDemo() é o único lugar que
+// cria dados de demo, e entrarDemo() é a única entrada no modo demo
+// (chamada só por iniciarTour). Não existe abertura automática da demo na
+// carga da página: se o app abre direto no conteúdo sem login, é a sessão
+// real logada (Firebase Auth persistido) — não é demonstração.
 let modoDemo = false;
 let tourAtivo = false;
 let passoTour = 0;
@@ -2022,6 +2030,7 @@ function gerarDadosDemo() {
 function entrarDemo() {
     if (modoDemo) return;
     modoDemo = true;
+    atualizarPlanoUI(); // selo vira "Pro (demo)" enquanto durar a demo
     dadosReaisBackup = {
         tx: allTransactions.slice(), dreams: allDreams.slice(), goals: allGoals.slice(),
         recurring: allRecurring.slice(), accounts: allAccounts.slice(), investments: allInvestments.slice(),
@@ -2061,6 +2070,7 @@ window.sairDemo = () => {
     if (!modoDemo && !tourAtivo) return;
     tourAtivo = false;
     modoDemo = false;
+    atualizarPlanoUI(); // selo volta ao plano real da conta ("Pro" ou "Gratuito")
     document.getElementById('tour-overlay')?.classList.add('hidden');
     document.getElementById('demo-banner')?.classList.add('hidden');
     if (dadosReaisBackup) {
