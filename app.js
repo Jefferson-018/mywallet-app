@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -278,8 +278,19 @@ onAuthStateChanged(auth, (user) => {
 document.getElementById('installment-check')?.addEventListener('change', (e) => {
     document.getElementById('installment-fields')?.classList.toggle('hidden', !e.target.checked);
 });
+// Pacote interativo 4.1: na demonstração nada pode escrever no Firebase.
+// Retorna true (e avisa) quando a ação deve ser bloqueada no modo demo.
+function bloquearEmDemo() {
+    if (typeof modoDemo !== 'undefined' && modoDemo) {
+        showToast('Na demonstração nada é salvo. Saia dela para mexer nos seus dados.');
+        return true;
+    }
+    return false;
+}
+
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (bloquearEmDemo()) return;
     if (!currentUser) return;
     const desc = document.getElementById('desc').value;
     const amountVal = limparValorMoeda(document.getElementById('amount').value);
@@ -356,6 +367,7 @@ window.abrirModalCartao = () => document.getElementById('card-modal').classList.
 window.fecharModalCartao = () => document.getElementById('card-modal').classList.add('hidden');
 
 window.prepararEdicaoCartao = (id) => {
+    if (bloquearEmDemo()) return;
     const card = allCards.find(c => c.id === id);
     if (!card) return;
     document.getElementById('edit-card-modal').classList.remove('hidden');
@@ -372,6 +384,7 @@ window.fecharModalEdicaoCartao = () => document.getElementById('edit-card-modal'
 // Salvar NOVO cartão
 cardForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (bloquearEmDemo()) return;
     if(!currentUser) return;
     const bank = document.getElementById('card-bank').value;
     const flag = document.getElementById('card-flag').value; // NOVA CAPTURA
@@ -390,6 +403,7 @@ cardForm.addEventListener('submit', async (e) => {
 
 editCardForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (bloquearEmDemo()) return;
     const id = document.getElementById('edit-card-id').value;
     const name = document.getElementById('edit-card-name').value;
     const bill = limparValorMoeda(document.getElementById('edit-card-bill').value);
@@ -484,18 +498,20 @@ function renderCards(cards) {
     if(window.lucide) lucide.createIcons();
 }
 
-window.deletarItem = async (id) => { if(confirm("Apagar?")) await deleteDoc(doc(db, "transactions", id)); }
+window.deletarItem = async (id) => { if (bloquearEmDemo()) return; if(confirm("Apagar?")) await deleteDoc(doc(db, "transactions", id)); }
 window.pagarFatura = async (id) => {
+    if (bloquearEmDemo()) return;
     const card = allCards.find(c => c.id === id);
     if (!card) return;
     if (!confirm(`Marcar a fatura de ${card.name} (${formatBRL(card.bill || 0)}) como paga? Isso zera a fatura. Não lança despesa nova — a despesa já foi contada quando você comprou.`)) return;
     try { await updateDoc(doc(db, "cards", id), { bill: 0 }); showToast('Fatura paga!'); }
     catch (e) { alert('Erro ao pagar fatura'); }
 };
-window.deletarCartao = async (id) => { if(confirm("Remover este cartão?")) await deleteDoc(doc(db, "cards", id)); }
+window.deletarCartao = async (id) => { if (bloquearEmDemo()) return; if(confirm("Remover este cartão?")) await deleteDoc(doc(db, "cards", id)); }
 
 let editModalOpenedAt = 0;
 window.prepararEdicao = (id) => { 
+    if (bloquearEmDemo()) return;
     const t = allTransactions.find(item => item.id === id);
     if (!t) return;
     document.getElementById('edit-modal').classList.remove('hidden');
@@ -516,6 +532,7 @@ document.getElementById('edit-cancel-btn')?.addEventListener('pointerup', (e) =>
 
 document.getElementById('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (bloquearEmDemo()) return;
     const id = document.getElementById('edit-id').value;
     const desc = document.getElementById('edit-desc').value;
     const amountVal = limparValorMoeda(document.getElementById('edit-amount').value);
@@ -597,9 +614,20 @@ function renderChartsInner(transactions) {
         donutChartInstance = new Chart(ctxDonut, {
             type: 'doughnut',
             data: { labels: byCat.map(c => categoryConfig[c.category]?.label || c.category), datasets: [{ data: byCat.map(c => c.amount), backgroundColor: byCat.map((_, i) => CATEGORY_COLORS[i % CATEGORY_COLORS.length]), borderWidth: 0, hoverOffset: 4 }] },
-            options: { 
-                responsive: true, 
-                maintainAspectRatio: false, 
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                // Toque na fatia mostra o total da categoria na hora.
+                onClick: (_evt, elements) => {
+                    const det = document.getElementById('donut-detail');
+                    if (!det || !elements.length) return;
+                    const i = elements[0].index;
+                    const c = byCat[i];
+                    if (!c) return;
+                    const total = byCat.reduce((a, x) => a + x.amount, 0);
+                    const pct = total > 0 ? Math.round(c.amount / total * 100) : 0;
+                    det.innerHTML = `<b style="color:var(--text)">${categoryConfig[c.category]?.label || c.category}: ${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
+                },
                 plugins: { 
                     legend: { position: 'bottom', labels: { color: textColor } },
                     // NOVA CONFIGURAÇÃO DO PLUGIN DE DATALABELS
@@ -640,7 +668,19 @@ function renderChartsInner(transactions) {
         },
         options: { 
             responsive: true, 
-            maintainAspectRatio: false, 
+            maintainAspectRatio: false,
+            // Toque num ponto mostra o gasto daquele dia na hora.
+            onClick: (_evt, elements) => {
+                const det = document.getElementById('line-detail');
+                if (!det || !elements.length) return;
+                const i = elements[0].index;
+                const dia = Number(Object.keys(expensesByDay)[i] || 0);
+                const valor = expensesByDay[dia] || 0;
+                const mes = formatMonthLabel(monthFilter.value);
+                det.innerHTML = dia > 0
+                    ? `<b style="color:var(--text)">Dia ${dia} de ${mes}: ${formatBRL(valor)} em gastos.</b>`
+                    : 'Toque num ponto do gráfico para ver o gasto daquele dia.';
+            },
             scales: { y: { grid: { color: gridColor }, ticks: { color: textColor, callback: (v) => 'R$' + v } }, x: { grid: { display: false }, ticks: { color: textColor } } }, 
             plugins: { 
                 legend: { display: false },
@@ -734,6 +774,7 @@ function carregarPerfil(uid) {
 }
 
 window.ativarProDemo = async () => {
+    if (bloquearEmDemo()) return;
     if (!currentUser) return;
     try { await setDoc(doc(db, 'users', currentUser.uid), { plan: 'pro', updatedAt: serverTimestamp() }, { merge: true }); showToast('Plano Pro ativado (demonstração)!'); }
     catch (e) { alert('Erro ao ativar Pro'); }
@@ -767,7 +808,7 @@ function renderMetas() {
     }).join('');
 }
 
-window.deletarMeta = async (id) => { if (confirm('Excluir esta meta?')) await deleteDoc(doc(db, 'goals', id)); };
+window.deletarMeta = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta meta?')) await deleteDoc(doc(db, 'goals', id)); };
 window.abrirModalMeta = () => document.getElementById('goal-modal')?.classList.remove('hidden');
 window.fecharModalMeta = () => document.getElementById('goal-modal')?.classList.add('hidden');
 
@@ -800,11 +841,12 @@ function renderRecorrentes() {
     }).join('');
 }
 
-window.deletarRecorrente = async (id) => { if (confirm('Excluir esta conta fixa?')) await deleteDoc(doc(db, 'recurring', id)); };
+window.deletarRecorrente = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta conta fixa?')) await deleteDoc(doc(db, 'recurring', id)); };
 window.abrirModalRecorrente = () => document.getElementById('recurring-modal')?.classList.remove('hidden');
 window.fecharModalRecorrente = () => document.getElementById('recurring-modal')?.classList.add('hidden');
 
 window.gerarRecorrente = async (id) => {
+    if (bloquearEmDemo()) return;
     const r = allRecurring.find(x => x.id === id);
     if (!r || !activeWalletUid) return;
     const now = new Date();
@@ -998,7 +1040,7 @@ window.voltarMinhaCarteira = () => {
 
 document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const category = document.getElementById('goal-category').value;
     const limit = limparValorMoeda(document.getElementById('goal-limit').value);
     if (limit <= 0) return alert('Valor inválido');
@@ -1012,7 +1054,7 @@ document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
 
 document.getElementById('recurring-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const desc = document.getElementById('rec-desc').value;
     const amount = limparValorMoeda(document.getElementById('rec-amount').value);
     const category = document.getElementById('rec-category').value;
@@ -1029,6 +1071,7 @@ document.getElementById('recurring-form')?.addEventListener('submit', async (e) 
 
 document.getElementById('share-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (bloquearEmDemo()) return;
     if (!currentUser) return;
     if (userProfile.plan !== 'pro') return showToast('Compartilhar é um recurso do plano Pro (demonstração). Ative o Pro acima.');
     const email = document.getElementById('share-email').value.trim().toLowerCase();
@@ -1094,7 +1137,7 @@ function renderAccounts() {
         </div>`).join('');
 }
 
-window.deletarConta = async (id) => { if (confirm('Excluir esta conta? As transferências dela continuam no histórico.')) await deleteDoc(doc(db, 'accounts', id)); };
+window.deletarConta = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta conta? As transferências dela continuam no histórico.')) await deleteDoc(doc(db, 'accounts', id)); };
 window.abrirModalConta = () => document.getElementById('account-modal')?.classList.remove('hidden');
 window.fecharModalConta = () => document.getElementById('account-modal')?.classList.add('hidden');
 window.abrirModalTransferencia = () => {
@@ -1112,7 +1155,7 @@ window.fecharModalTransferencia = () => document.getElementById('transfer-modal'
 
 document.getElementById('account-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const name = document.getElementById('account-name').value.trim();
     const type = document.getElementById('account-type').value;
     const balance = limparValorMoeda(document.getElementById('account-balance').value);
@@ -1127,7 +1170,7 @@ document.getElementById('account-form')?.addEventListener('submit', async (e) =>
 
 document.getElementById('transfer-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const fromId = document.getElementById('transfer-from').value;
     const toId = document.getElementById('transfer-to').value;
     const amount = limparValorMoeda(document.getElementById('transfer-amount').value);
@@ -1204,7 +1247,7 @@ window.fecharModalOrcamento = () => document.getElementById('budget-modal')?.cla
 
 document.getElementById('budget-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const month = monthFilter?.value || '';
     const total = limparValorMoeda(document.getElementById('budget-total').value);
     if (total <= 0) return alert('Informe o total planejado');
@@ -1262,6 +1305,7 @@ function renderDreams() {
 }
 
 window.guardarSonho = async (id) => {
+    if (bloquearEmDemo()) return;
     const d = allDreams.find(x => x.id === id);
     if (!d) return;
     const raw = prompt(`Quanto você quer guardar em "${d.name}" agora? (ex.: 100)`);
@@ -1271,13 +1315,13 @@ window.guardarSonho = async (id) => {
     try { await updateDoc(doc(db, 'dreams', id), { saved: (Number(d.saved) || 0) + v }); showToast('Valor guardado!'); }
     catch (e) { alert('Erro ao guardar'); }
 };
-window.deletarSonho = async (id) => { if (confirm('Excluir esta meta de sonho?')) await deleteDoc(doc(db, 'dreams', id)); };
+window.deletarSonho = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta meta de sonho?')) await deleteDoc(doc(db, 'dreams', id)); };
 window.abrirModalSonho = () => document.getElementById('dream-modal')?.classList.remove('hidden');
 window.fecharModalSonho = () => document.getElementById('dream-modal')?.classList.add('hidden');
 
 document.getElementById('dream-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const name = document.getElementById('dream-name').value.trim();
     const target = limparValorMoeda(document.getElementById('dream-target').value);
     const saved = limparValorMoeda(document.getElementById('dream-saved')?.value || '');
@@ -1302,6 +1346,72 @@ function renderSubscriptions() {
         ? subs.map(r => `<p class="text-sm dark:text-gray-200 flex justify-between py-1 border-b border-gray-100 dark:border-gray-700"><span>${esc(r.desc)} · dia ${r.day}</span><b>${formatBRL(r.amount)}</b></p>`).join('')
         : '<p class="text-sm text-gray-400">Nenhuma assinatura ou conta fixa de saída. Crie uma conta fixa na aba Metas e contas.</p>';
 }
+
+// ==================== Pacote interativo 4.1 ====================
+// Simulador de gastos: controles deslizantes com resultado ao vivo.
+// Tudo local: nada é salvo, nada vai para o Firebase.
+const SIM_CATS = ['food', 'transport', 'home', 'leisure', 'other'];
+function lerSimulador() {
+    const v = (id) => Number(document.getElementById(id)?.value || 0);
+    return { renda: v('sim-renda'), gastos: { food: v('sim-food'), transport: v('sim-transport'), home: v('sim-home'), leisure: v('sim-leisure'), other: v('sim-other') } };
+}
+function atualizarSimulador() {
+    const { renda, gastos } = lerSimulador();
+    const r = simulateBudget(renda, gastos);
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('sim-renda-val', formatBRL(r.income));
+    for (const c of SIM_CATS) set(`sim-${c}-val`, formatBRL(r.expenses[c]));
+    set('sim-gastos', formatBRL(r.totalExpenses));
+    set('sim-sobra', formatBRL(r.leftover));
+    set('sim-pct', r.income > 0 ? `${r.leftoverPct}% da renda guardada` : 'defina uma renda para ver a % guardada');
+    set('sim-12m', formatBRL(r.yearly));
+    const barra = document.getElementById('sim-barra');
+    if (barra) barra.style.width = Math.max(0, Math.min(100, r.leftoverPct)) + '%';
+    const sobraEl = document.getElementById('sim-sobra');
+    if (sobraEl) sobraEl.style.color = r.leftover < 0 ? 'var(--expense)' : 'var(--lime-ink)';
+}
+window.preencherSimuladorComMesAtual = () => {
+    const totals = calcTotals(filteredTransactions);
+    const byCat = {};
+    expenseByCategory(filteredTransactions).forEach(c => { byCat[c.category] = c.amount; });
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(Math.round(Math.max(0, Math.min(Number(el.max || 20000), v || 0)))); };
+    setVal('sim-renda', totals.income);
+    for (const c of SIM_CATS) setVal('sim-' + c, byCat[c] || 0);
+    atualizarSimulador();
+    showToast('Simulador preenchido com os valores do mês selecionado.');
+};
+SIM_CATS.forEach(c => document.getElementById('sim-' + c)?.addEventListener('input', atualizarSimulador));
+document.getElementById('sim-renda')?.addEventListener('input', atualizarSimulador);
+atualizarSimulador();
+
+// Configurador de metas de sonho: o plano aparece ao vivo, antes de salvar.
+function atualizarConfigurador() {
+    const alvo = limparValorMoeda(document.getElementById('cfg-alvo')?.value || '');
+    const guardado = limparValorMoeda(document.getElementById('cfg-guardado')?.value || '');
+    const prazo = Number(document.getElementById('cfg-prazo')?.value || 12);
+    const p = planDream(alvo, guardado, prazo);
+    const set = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('cfg-prazo-label', `${p.months} ${p.months === 1 ? 'mês' : 'meses'}`);
+    set('cfg-falta', formatBRL(p.remaining));
+    set('cfg-mes', formatBRL(p.monthly));
+    set('cfg-semana', formatBRL(p.weekly));
+    set('cfg-data', p.finishLabel || '—');
+}
+['cfg-alvo', 'cfg-guardado'].forEach(id => document.getElementById(id)?.addEventListener('input', atualizarConfigurador));
+document.getElementById('cfg-prazo')?.addEventListener('input', atualizarConfigurador);
+atualizarConfigurador();
+window.criarSonhoDoConfigurador = () => {
+    if (modoDemo) return showToast('Na demonstração nada é salvo. Saia dela para criar a meta de verdade.');
+    const nome = document.getElementById('cfg-nome')?.value.trim() || '';
+    const alvo = document.getElementById('cfg-alvo')?.value || '';
+    const guardado = document.getElementById('cfg-guardado')?.value || '';
+    if (!nome) return alert('Dê um nome para a sua meta de sonho');
+    if (limparValorMoeda(alvo) <= 0) return alert('Informe o valor alvo da meta');
+    const n = document.getElementById('dream-name'); if (n) n.value = nome;
+    const t = document.getElementById('dream-target'); if (t) t.value = alvo;
+    const s = document.getElementById('dream-saved'); if (s) s.value = guardado;
+    abrirModalSonho();
+};
 
 // --- Pacote 3: importar extrato CSV (manual, sem conexão com banco) ---
 function mostrarPreviewCSV(rows, duplicates, errors) {
@@ -1437,13 +1547,13 @@ function renderPatrimony() {
         : '<p class="text-sm text-gray-400">Nenhum investimento registrado.</p>';
 }
 
-window.deletarInvestimento = async (id) => { if (confirm('Excluir este investimento?')) await deleteDoc(doc(db, 'investments', id)); };
+window.deletarInvestimento = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir este investimento?')) await deleteDoc(doc(db, 'investments', id)); };
 window.abrirModalInvestimento = () => document.getElementById('investment-modal')?.classList.remove('hidden');
 window.fecharModalInvestimento = () => document.getElementById('investment-modal')?.classList.add('hidden');
 
 document.getElementById('investment-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
     const name = document.getElementById('investment-name').value.trim();
     const amount = limparValorMoeda(document.getElementById('investment-amount').value);
     const yieldPct = parseFloat(document.getElementById('investment-yield')?.value || '') || null;
@@ -1644,3 +1754,175 @@ window.lancarConfete = () => {
         setTimeout(() => p.remove(), 3600);
     }
 };
+
+// ==================== Pacote interativo 4.1 — tour guiado / demonstração ====================
+// "Ver como funciona": mostra o app com dados de exemplo, sem login e sem
+// tocar nos dados reais do usuário. Nada aqui escreve no Firebase: as
+// funções que salvam/excluem são bloqueadas enquanto o modo demo está ativo,
+// e ao sair os dados reais voltam exatamente como estavam.
+let modoDemo = false;
+let tourAtivo = false;
+let passoTour = 0;
+let dadosReaisBackup = null;
+
+const TOUR_STEPS = [
+    { tab: 'overview', sel: '#hero-saldo', title: 'Seu saldo, ao vivo', text: 'Este é o saldo do mês selecionado. Troque o mês no seletor acima e veja o valor contar até o novo total — tudo anima na hora.' },
+    { tab: 'overview', sel: '#simulador-card', title: 'Simulador de gastos', text: 'Arraste os controles e veja a sobra do mês mudar na hora. Dá para preencher com os valores do seu mês atual.' },
+    { tab: 'overview', sel: '#lineChart', title: 'Gráficos que respondem ao toque', text: 'Toque num ponto do gráfico para ver o gasto daquele dia. Na rosca ao lado, toque numa fatia para ver o total da categoria.' },
+    { tab: 'overview', sel: '.fab-add', title: 'Adicionar movimentação', text: 'O botão + abre a ficha para adicionar uma entrada ou saída em 3 passos, com parcelamento no cartão quando for o caso.' },
+    { tab: 'goals', sel: '#configurador-sonho', title: 'Monte o plano da sua meta', text: 'Escolha o sonho, o valor e o prazo — o app mostra quanto guardar por mês e por semana, antes de salvar.' },
+    { tab: 'plan', sel: '#pro-btn', title: 'Plano e compartilhamento', text: 'Aqui fica o plano e com quem você compartilha a carteira. O Pro é só demonstração, nada é cobrado. Fim do tour — toque em Sair quando quiser.' },
+];
+
+function gerarDadosDemo() {
+    const mes = monthFilter?.value || (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`; })();
+    const mk = (id, desc, amount, dia, category) => ({ id, desc, amount, date: `${mes}-${String(dia).padStart(2, '0')}`, category, source: 'wallet' });
+    return {
+        tx: [
+            mk('demo-t1', 'Salário', 5200, 1, 'salary'),
+            mk('demo-t2', 'Freelance', 800, 2, 'freelance'),
+            mk('demo-t3', 'Mercado Assaí', -620, 3, 'food'),
+            mk('demo-t4', 'Aluguel', -1200, 5, 'home'),
+            mk('demo-t5', 'Uber', -180, 6, 'transport'),
+            mk('demo-t6', 'Netflix', -55, 8, 'leisure'),
+            mk('demo-t7', 'Farmácia', -120, 10, 'health'),
+            mk('demo-t8', 'Restaurante', -240, 12, 'food'),
+            mk('demo-t9', 'Energia elétrica', -160, 14, 'home'),
+            mk('demo-t10', 'Academia', -99, 15, 'health'),
+        ],
+        dreams: [{ id: 'demo-sonho-1', name: 'Viagem para a praia', target: 3000, saved: 1250 }],
+        goals: [{ id: 'demo-meta-1', category: 'food', limit: 1000 }],
+    };
+}
+
+function entrarDemo() {
+    if (modoDemo) return;
+    modoDemo = true;
+    dadosReaisBackup = {
+        tx: allTransactions.slice(), dreams: allDreams.slice(), goals: allGoals.slice(),
+        recurring: allRecurring.slice(), accounts: allAccounts.slice(), investments: allInvestments.slice(),
+        budgets: allBudgets.slice(), cards: allCards.slice(),
+    };
+    const demo = gerarDadosDemo();
+    allTransactions = demo.tx;
+    allDreams = demo.dreams;
+    allGoals = demo.goals;
+    allRecurring = [];
+    allAccounts = [];
+    allInvestments = [];
+    allBudgets = [];
+    allCards = [];
+    fecharSheetAdicionar(true);
+    toggleLoading(false);
+    if (loadingScreen) loadingScreen.style.display = 'none';
+    loginScreen.classList.add('hidden');
+    loginScreen.classList.remove('flex');
+    appScreen.classList.remove('hidden');
+    document.getElementById('demo-banner')?.classList.remove('hidden');
+    lastChartSig = '';
+    monthlySig = '';
+    mostrarAba('overview');
+    aplicarFiltro();
+    renderDreams();
+    renderRecorrentes();
+    renderAccounts();
+    const sharesMsg = '<p class="text-sm text-gray-400">Na demonstração o compartilhamento fica desligado. Entre com sua conta para compartilhar a carteira.</p>';
+    const mineEl = document.getElementById('my-shares-list'); if (mineEl) mineEl.innerHTML = sharesMsg;
+    const theirsEl = document.getElementById('shared-list'); if (theirsEl) theirsEl.innerHTML = sharesMsg;
+    renderCards([]);
+}
+
+window.sairDemo = () => {
+    if (!modoDemo && !tourAtivo) return;
+    tourAtivo = false;
+    modoDemo = false;
+    document.getElementById('tour-overlay')?.classList.add('hidden');
+    document.getElementById('demo-banner')?.classList.add('hidden');
+    if (dadosReaisBackup) {
+        allTransactions = dadosReaisBackup.tx;
+        allDreams = dadosReaisBackup.dreams;
+        allGoals = dadosReaisBackup.goals;
+        allRecurring = dadosReaisBackup.recurring;
+        allAccounts = dadosReaisBackup.accounts;
+        allInvestments = dadosReaisBackup.investments;
+        allBudgets = dadosReaisBackup.budgets;
+        allCards = dadosReaisBackup.cards;
+        dadosReaisBackup = null;
+    }
+    if (!currentUser) {
+        appScreen.classList.add('hidden');
+        loginScreen.classList.remove('hidden');
+        loginScreen.classList.add('flex');
+        listElement.innerHTML = '';
+        cardsContainer.innerHTML = '';
+        renderValues([]);
+    } else {
+        lastChartSig = '';
+        monthlySig = '';
+        mostrarAba('overview');
+        aplicarFiltro();
+        renderDreams();
+        renderCards(allCards);
+        carregarCompartilhamentos(currentUser);
+    }
+};
+
+function alvoVisivel(seletor) {
+    const els = [...document.querySelectorAll(seletor)];
+    return els.find(el => el.offsetParent !== null && el.getBoundingClientRect().width > 0) || null;
+}
+
+function posicionarTour() {
+    if (!tourAtivo) return;
+    const step = TOUR_STEPS[passoTour];
+    if (!step) return;
+    const alvo = alvoVisivel(step.sel) || document.getElementById('tab-' + step.tab);
+    const ring = document.getElementById('tour-ring');
+    if (!alvo || !ring) return;
+    const r = alvo.getBoundingClientRect();
+    const pad = 8;
+    ring.style.left = Math.max(4, r.left - pad) + 'px';
+    ring.style.top = Math.max(4, r.top - pad) + 'px';
+    ring.style.width = Math.min(window.innerWidth - 8, r.width + pad * 2) + 'px';
+    ring.style.height = Math.min(window.innerHeight - 8, r.height + pad * 2) + 'px';
+}
+
+function encerrarTour() {
+    // Fim do tour: esconde o guia, mas a demonstração continua ativa para
+    // o usuário explorar os dados de exemplo. Só "Sair" fecha a demo.
+    tourAtivo = false;
+    document.getElementById('tour-overlay')?.classList.add('hidden');
+}
+
+function mostrarPassoTour() {
+    const step = TOUR_STEPS[passoTour];
+    if (!step) return encerrarTour();
+    if (abaAtual !== step.tab) mostrarAba(step.tab);
+    document.getElementById('tour-step-label').textContent = `Passo ${passoTour + 1} de ${TOUR_STEPS.length}`;
+    document.getElementById('tour-title').textContent = step.title;
+    document.getElementById('tour-text').textContent = step.text;
+    document.getElementById('tour-prev').style.visibility = passoTour === 0 ? 'hidden' : 'visible';
+    document.getElementById('tour-next').textContent = passoTour === TOUR_STEPS.length - 1 ? 'Concluir' : 'Próximo';
+    setTimeout(posicionarTour, 160);
+}
+
+window.tourPasso = (dir) => {
+    if (!tourAtivo) return;
+    passoTour += dir;
+    if (passoTour < 0) passoTour = 0;
+    if (passoTour >= TOUR_STEPS.length) return encerrarTour();
+    mostrarPassoTour();
+};
+
+window.iniciarTour = () => {
+    if (tourAtivo) return;
+    entrarDemo();
+    tourAtivo = true;
+    passoTour = 0;
+    document.getElementById('tour-overlay')?.classList.remove('hidden');
+    mostrarPassoTour();
+};
+
+window.addEventListener('resize', () => { if (tourAtivo) posicionarTour(); });
+window.addEventListener('scroll', () => { if (tourAtivo) posicionarTour(); }, { passive: true });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && tourAtivo) sairDemo(); });
