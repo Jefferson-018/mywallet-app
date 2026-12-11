@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWallet 4.2</title>
+    <title>MyWallet 4.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -218,7 +218,6 @@
         .demo-banner{position:sticky;top:65px;z-index:55;background:var(--lime);color:#0B0D10}
         /* ============ MyWallet 4.2 — anel do herói, toggle da evolução, barra rápida ============ */
         .hero-rule{width:56px;height:4px;border-radius:999px;background:var(--lime);margin:0 0 10px}
-        .hero-ring-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
         @media(max-width:480px){.hero-ring{width:64px;height:64px}.hero-ring svg{width:64px;height:64px}.hero-saldo{font-size:2.3rem}}
         .hero-ring{position:relative;width:84px;height:84px;flex:none}
         .hero-ring svg{transform:rotate(-90deg);display:block}
@@ -234,6 +233,37 @@
         #quickbar-saldo{font-size:1.05rem;font-weight:800;color:var(--lime-ink);font-variant-numeric:tabular-nums}
         .quickbar-btn{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:800}
         @media(min-width:768px){#quickbar{display:none!important}}
+        /* ============ MyWallet 4.3 — anel herói, rótulos, botões unificados ============ */
+        .hero-ring-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+        .hero-ring-hero .hero-rule{margin:0}
+        .hero-ring-big{position:relative;width:190px;height:190px;flex:none;cursor:pointer}
+        .hero-ring-big svg{transform:rotate(-90deg);display:block}
+        .hero-ring-big circle{fill:none;stroke-width:10}
+        .hero-ring-big .ring-track{stroke:var(--line)}
+        .hero-ring-big .ring-fg{stroke:#A8C93A;stroke-linecap:round;stroke-dasharray:527.79;stroke-dashoffset:527.79}
+        .hero-ring-value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:22px}
+        .hero-ring-value #display-total{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(1.2rem,5.5vw,1.6rem);line-height:1.05;letter-spacing:-.02em;color:var(--lime-ink);overflow-wrap:anywhere}
+        .hero-ring-value #hero-ring-pct{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.7rem;line-height:1.05;color:var(--text)}
+        .hero-ring-sub{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+        @media(max-width:480px){.hero-ring-big{width:168px;height:168px}.hero-ring-big svg{width:168px;height:168px}}
+        @media(max-width:480px){.hero-ring-value{padding:14px}.hero-ring-value #display-total{font-size:1.15rem}}
+        /* navegação com rótulos: a lateral do PC era só ícones */
+        .rail-btn{flex-direction:column;width:52px;height:52px;gap:2px}
+        .rail-label{font-size:.55rem;font-weight:600;line-height:1;color:var(--muted)}
+        .rail-btn.active .rail-label{color:var(--lime-ink)}
+        /* botões unificados: pílulas e ícones com cara de botão, 44px */
+        .mini-btn{min-height:44px;padding:.6rem .95rem;font-size:.8rem}
+        .icon-btn{width:44px;height:44px;min-width:44px}
+        /* barra rápida não encosta no "+" elevado: sobe de 86px para 118px */
+        #quickbar{bottom:118px}
+        /* rótulo do "+" na barra inferior */
+        .fab-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
+        .fab-label{font-size:.52rem;font-weight:600;color:var(--muted);line-height:1.2;white-space:nowrap}
+        #installment-check:disabled{opacity:.5;cursor:not-allowed}
+        /* linhas que quebravam e encostavam no valor/botão: podem quebrar em duas linhas */
+        #recurring-container>div{flex-wrap:wrap;gap:.25rem .75rem}
+        #tab-goals .mw-card .flex.justify-between{flex-wrap:wrap;gap:.5rem}
+        .mw-card .flex.justify-between{gap:.5rem}
     
     </style>
 </head>
@@ -309,7 +339,7 @@
                     <div>
                         <label for="edit-amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
                         <input type="text" id="edit-amount" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
-                        <p id="edit-amount-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em centavos: 5000 = R$ 50,00</p>
+                        <p id="edit-amount-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em reais: 50 = R$ 50,00</p>
                     </div>
                     <div>
                         <label for="edit-date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
@@ -358,7 +388,8 @@
             <div class="mt-4">
                 <label for="guardar-valor" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Quanto guardar agora?</label>
                 <input type="text" id="guardar-valor" inputmode="numeric" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" autocomplete="off">
-                <p id="guardar-valor-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em centavos: 5000 = R$ 50,00</p>
+                <p id="guardar-valor-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em reais: 50 = R$ 50,00</p>
+                <p id="guardar-confete-hint" class="text-sm font-bold mt-2" style="color:var(--lime-ink)" hidden>Guardando este valor você bate a meta — vai ter confete!</p>
             </div>
             <div class="flex gap-2 mt-5">
                 <button type="button" onclick="fecharGuardar()" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Cancelar</button>
@@ -484,11 +515,11 @@
         </nav>
 
         <aside id="side-rail" aria-label="Navegação principal">
-            <button type="button" class="rail-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-label="Visão geral" title="Visão geral"><i data-lucide="layout-dashboard"></i></button>
-            <button type="button" class="rail-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-label="Transações" title="Transações"><i data-lucide="list"></i></button>
-            <button type="button" class="rail-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-label="Cartões" title="Cartões"><i data-lucide="credit-card"></i></button>
-            <button type="button" class="rail-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-label="Metas e contas" title="Metas e contas"><i data-lucide="target"></i></button>
-            <button type="button" class="rail-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-label="Plano" title="Plano"><i data-lucide="crown"></i></button>
+            <button type="button" class="rail-btn active" data-tab="overview" onclick="mostrarAba('overview')" aria-label="Visão geral" title="Visão geral"><i data-lucide="layout-dashboard"></i><span class="rail-label">Visão geral</span></button>
+            <button type="button" class="rail-btn" data-tab="transactions" onclick="mostrarAba('transactions')" aria-label="Transações" title="Transações"><i data-lucide="list"></i><span class="rail-label">Transações</span></button>
+            <button type="button" class="rail-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-label="Cartões" title="Cartões"><i data-lucide="credit-card"></i><span class="rail-label">Cartões</span></button>
+            <button type="button" class="rail-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-label="Metas e contas" title="Metas e contas"><i data-lucide="target"></i><span class="rail-label">Metas</span></button>
+            <button type="button" class="rail-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-label="Plano" title="Plano"><i data-lucide="crown"></i><span class="rail-label">Plano</span></button>
             <button type="button" class="fab-add" style="margin-top:auto" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação" title="Adicionar"><i data-lucide="plus"></i></button>
         </aside>
 
@@ -523,17 +554,14 @@
                     <button type="button" onclick="iniciarTour()" class="ml-auto shrink-0 text-xs px-3 py-2 rounded-full font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line);min-height:44px">Ver como funciona</button>
                 </div>
             <div class="bento">
-                <div class="bento-hero surface" id="hero-saldo">
-                    <p class="hero-label mb-2">Saldo total · <span id="hero-month-label">este mês</span></p>
+                <div class="bento-hero surface hero-ring-hero" id="hero-saldo">
+                    <p class="hero-label">Saldo total · <span id="hero-month-label">este mês</span></p>
                     <div class="hero-rule" aria-hidden="true"></div>
-                    <div class="hero-ring-wrap">
-                        <div class="hero-ring" role="img" aria-label="Percentual da renda guardado no mês"><svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle class="ring-track" cx="42" cy="42" r="36"/><circle id="hero-ring-fg" class="ring-fg" cx="42" cy="42" r="36"/></svg><b id="hero-ring-pct" class="ring-pct">0%</b></div>
-                        <div class="min-w-0">
-                            <h3 class="hero-saldo num" id="display-total">R$ 0,00</h3>
-                            <p class="text-sm mt-1" style="color:var(--text)"><b id="hero-saved-val" class="num">R$ 0,00</b> guardados · <b id="hero-saved-pct">0%</b> da renda</p>
-                        </div>
+                    <div class="hero-ring-big" id="hero-ring-big" role="button" tabindex="0" aria-label="Saldo do mês. Toque para ver o percentual guardado." title="Toque para ver o percentual guardado">
+                        <svg viewBox="0 0 190 190" width="190" height="190" aria-hidden="true"><circle class="ring-track" cx="95" cy="95" r="84"/><circle id="hero-ring-fg" class="ring-fg" cx="95" cy="95" r="84"/></svg>
+                        <div class="hero-ring-value"><b id="display-total" class="num">R$ 0,00</b><b id="hero-ring-pct" hidden>0%</b><span class="hero-ring-sub">guardado neste mês</span></div>
                     </div>
-                    <p class="text-sm muted-text mt-3">Seu dinheiro em um só lugar — o valor conta até o total quando a tela abre.</p>
+                    <p class="text-sm" style="color:var(--text)"><b id="hero-saved-pct">0%</b> da renda guardada neste mês</p>
                 </div>
                 <div class="bento-tile surface p-5">
                     <p class="hero-label mb-1 flex items-center gap-1"><i data-lucide="arrow-up-right" class="w-4 h-4" style="color:var(--income)"></i> Entradas</p>
@@ -562,9 +590,9 @@
                             <button type="submit" class="px-4 py-2 btn-brand text-sm font-bold rounded-xl">Perguntar</button>
                         </form>
                         <div class="flex flex-wrap gap-2 mt-3">
-                            <button type="button" onclick="perguntarPronto('qual é meu saldo?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Qual é meu saldo?</button>
-                            <button type="button" onclick="perguntarPronto('qual foi meu maior gasto?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Qual foi meu maior gasto?</button>
-                            <button type="button" onclick="perguntarPronto('quanto gastei com mercado esse mês?')" class="text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-full dark:text-gray-200">Quanto gastei com mercado?</button>
+                            <button type="button" onclick="perguntarPronto('qual é meu saldo?')" class="mini-btn">Qual é meu saldo?</button>
+                            <button type="button" onclick="perguntarPronto('qual foi meu maior gasto?')" class="mini-btn">Qual foi meu maior gasto?</button>
+                            <button type="button" onclick="perguntarPronto('quanto gastei com mercado esse mês?')" class="mini-btn">Quanto gastei com mercado?</button>
                         </div>
                         <p id="ask-answer" class="text-sm dark:text-gray-200 mt-3 hidden"></p>
                     </div>
@@ -579,31 +607,31 @@
                 <div class="mw-card p-6 rounded-[20px]" id="simulador-card">
                     <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
                         <h3 class="text-lg font-bold text-[var(--text)]">Simulador de gastos</h3>
-                        <button type="button" onclick="preencherSimuladorComMesAtual()" class="text-xs px-3 py-2 rounded-lg font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line);min-height:44px">Preencher com meu mês atual</button>
+                        <button type="button" onclick="preencherSimuladorComMesAtual()" class="mini-btn">Preencher com meu mês atual</button>
                     </div>
                     <p class="text-xs text-gray-400 mb-4">Arraste os controles e veja a sobra mudar na hora. Nada aqui é salvo — é só uma simulação com os seus números.</p>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                         <div>
-                            <div class="sim-row"><label for="sim-renda" class="text-sm font-bold dark:text-gray-200">Renda do mês</label><b id="sim-renda-val" class="text-sm num" style="color:var(--lime-ink)">R$ 5.000,00</b></div>
-                            <input id="sim-renda" type="range" min="0" max="20000" step="50" value="5000" class="mw-range" aria-label="Renda do mês">
+                            <div class="sim-row"><label for="sim-renda" class="text-sm font-bold dark:text-gray-200">Renda do mês</label><b id="sim-renda-val" class="text-sm num" style="color:var(--lime-ink)">R$ 0,00</b></div>
+                            <input id="sim-renda" type="range" min="0" max="20000" step="50" value="0" class="mw-range" aria-label="Renda do mês">
                             <div class="sim-row"><label for="sim-food" class="text-sm font-bold dark:text-gray-200">Alimentação</label><b id="sim-food-val" class="text-sm num">R$ 800,00</b></div>
-                            <input id="sim-food" type="range" min="0" max="5000" step="10" value="800" class="mw-range" aria-label="Gasto com alimentação">
+                            <input id="sim-food" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com alimentação">
                             <div class="sim-row"><label for="sim-transport" class="text-sm font-bold dark:text-gray-200">Transporte</label><b id="sim-transport-val" class="text-sm num">R$ 300,00</b></div>
-                            <input id="sim-transport" type="range" min="0" max="5000" step="10" value="300" class="mw-range" aria-label="Gasto com transporte">
+                            <input id="sim-transport" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com transporte">
                             <div class="sim-row"><label for="sim-home" class="text-sm font-bold dark:text-gray-200">Casa</label><b id="sim-home-val" class="text-sm num">R$ 1.200,00</b></div>
-                            <input id="sim-home" type="range" min="0" max="5000" step="10" value="1200" class="mw-range" aria-label="Gasto com casa">
+                            <input id="sim-home" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com casa">
                         </div>
                         <div>
                             <div class="sim-row"><label for="sim-leisure" class="text-sm font-bold dark:text-gray-200">Lazer</label><b id="sim-leisure-val" class="text-sm num">R$ 200,00</b></div>
-                            <input id="sim-leisure" type="range" min="0" max="5000" step="10" value="200" class="mw-range" aria-label="Gasto com lazer">
+                            <input id="sim-leisure" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com lazer">
                             <div class="sim-row"><label for="sim-other" class="text-sm font-bold dark:text-gray-200">Outros</label><b id="sim-other-val" class="text-sm num">R$ 100,00</b></div>
-                            <input id="sim-other" type="range" min="0" max="5000" step="10" value="100" class="mw-range" aria-label="Outros gastos">
+                            <input id="sim-other" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Outros gastos">
                             <div class="mt-4 p-4 rounded-2xl" style="background:var(--surface2)">
                                 <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--muted)">Sobra no mês</p>
-                                <p id="sim-sobra" class="num font-display font-bold text-3xl" style="color:var(--lime-ink)">R$ 2.400,00</p>
-                                <p class="text-sm mt-1 dark:text-gray-200">Gastos: <b id="sim-gastos" class="num">R$ 2.600,00</b> · <span id="sim-pct">48% da renda guardada</span></p>
-                                <div class="bar-track mt-3"><div id="sim-barra" class="bar-fill" style="width:48%"></div></div>
-                                <p class="text-sm mt-3 dark:text-gray-200">Em 12 meses, guardando essa sobra: <b id="sim-12m" class="num" style="color:var(--lime-ink)">R$ 28.800,00</b></p>
+                                <p id="sim-sobra" class="num font-display font-bold text-3xl" style="color:var(--lime-ink)">R$ 0,00</p>
+                                <p class="text-sm mt-1 dark:text-gray-200">Gastos: <b id="sim-gastos" class="num">R$ 0,00</b> · <span id="sim-pct">defina uma renda para ver a % guardada</span></p>
+                                <div class="bar-track mt-3"><div id="sim-barra" class="bar-fill" style="width:0%"></div></div>
+                                <p class="text-sm mt-3 dark:text-gray-200">Em 12 meses, guardando essa sobra: <b id="sim-12m" class="num" style="color:var(--lime-ink)">R$ 0,00</b></p>
                             </div>
                         </div>
                     </div>
@@ -637,6 +665,7 @@
                     <h3 class="text-lg font-bold text-[var(--text)] mb-4">Por Categoria</h3>
                     <div class="flex-1 relative flex items-center justify-center min-h-[200px]">
                         <canvas id="expenseChart"></canvas>
+                        <div id="donut-center" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center"><b id="donut-total" class="num text-lg" style="color:var(--text)">R$ 0,00</b><span class="text-xs" style="color:var(--muted)">em saídas no mês</span></div>
                         <div id="no-data-msg" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden"><span class="text-sm">Sem dados</span></div>
                     </div>
                     <p id="donut-detail" class="text-sm mt-3 text-center" style="color:var(--muted)">Toque numa fatia para ver o total da categoria.</p>
@@ -651,7 +680,8 @@
                         <button type="button" class="evo-toggle-btn" data-evo="income" onclick="setEvoMode('income')">Só receitas</button>
                         <button type="button" class="evo-toggle-btn" data-evo="expense" onclick="setEvoMode('expense')">Só despesas</button>
                     </div>
-                    <div class="h-64"><canvas id="evolutionChart"></canvas></div>
+                    <div class="h-64" id="evolution-wrap"><canvas id="evolutionChart"></canvas></div>
+                    <div id="evolution-empty" class="empty-state" hidden><i data-lucide="trending-up"></i><p class="font-bold" style="color:var(--text)">Só há dados de um mês por enquanto</p><p class="text-sm">A evolução aparece quando houver lançamentos em mais meses.</p><p id="evolution-empty-vals" class="text-sm mt-2" style="color:var(--text)"></p></div>
                 </div>
                 <div class="mw-card p-6 rounded-[20px]">
                     <h3 class="text-lg font-bold text-[var(--text)] mb-4">Mês atual x anterior</h3>
@@ -678,7 +708,7 @@
                             <div>
                                 <label for="amount" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor</label>
                                 <input type="text" id="amount" placeholder="R$ 0,00" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
-                                <p id="amount-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em centavos: 5000 = R$ 50,00</p>
+                                <p id="amount-hint" class="text-xs mt-1" style="color:var(--muted)">Valor lançado: R$ 0,00 · digite em reais: 50 = R$ 50,00</p>
                             </div>
                             <div>
                                 <label for="date" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Data</label>
@@ -711,7 +741,7 @@
                             <label class="flex items-center gap-2 text-sm font-bold dark:text-gray-200">
                                 <input type="checkbox" id="installment-check" class="w-5 h-5 accent-[#A8C93A]"> Parcelar no cartão
                             </label>
-                            <p class="text-xs text-gray-400 mt-1">Só funciona quando a forma de pagamento é um cartão. As parcelas são lançadas nos meses certos, uma por mês.</p>
+                            <p id="installment-note" class="text-xs text-gray-400 mt-1">Só funciona quando a forma de pagamento é um cartão. As parcelas são lançadas nos meses certos, uma por mês.</p>
                             <div id="installment-fields" class="hidden mt-3">
                                 <label for="installment-count" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Em quantas vezes?</label>
                                 <input type="number" id="installment-count" min="2" max="24" value="3" class="w-full p-3 bg-white dark:bg-gray-700 border dark:border-gray-600 rounded-xl dark:text-white">
@@ -727,7 +757,7 @@
                     <div class="icon-box"><i data-lucide="list"></i></div>
                     <div>
                         <h2 class="text-xl font-bold text-[var(--text)]">Transações</h2>
-                        <p class="text-sm text-gray-500 dark:text-gray-400">Busque, filtre e revise todos os seus lançamentos. Toque num mês do histórico para ver os lançamentos dele.</p>
+                        <p class="text-sm text-gray-500 dark:text-gray-400">Busque, filtre e revise todos os seus lançamentos.</p>
                     </div>
                 </div>
                 <div class="mw-card p-6 rounded-[20px]">
@@ -741,7 +771,7 @@
                     <div id="csv-preview" class="mt-3"></div>
                     <button id="csv-confirm-btn" type="button" onclick="confirmarImportacaoCSV()" class="hidden mt-3 px-4 py-2 btn-brand text-sm font-bold rounded-xl">Importar lançamentos</button>
                     <p class="text-xs text-gray-400 mt-2">Exemplo de arquivo: <span class="font-mono">extrato-exemplo.csv</span> — baixe no botão abaixo para testar.</p>
-                    <button type="button" onclick="baixarCSVExemplo()" class="mt-1 text-xs px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg dark:text-gray-200">Baixar CSV de exemplo</button>
+                    <button type="button" onclick="baixarCSVExemplo()" class="mt-1 mini-btn">Baixar CSV de exemplo</button>
                 </div>
                 <div class="lg:col-span-2 mw-card rounded-[20px] overflow-hidden">
                     <div class="p-6 border-b border-gray-100 dark:border-gray-700 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:items-center">
@@ -763,8 +793,8 @@
 <option value="other">Outros</option>
                             </select>
                             
-                            <button onclick="exportarCSV()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer flex items-center gap-1" aria-label="Exportar CSV"><i data-lucide="download" class="w-4 h-4"></i>CSV</button>
-                            <button onclick="exportarPDF()" class="px-3 py-1 bg-gray-100 dark:bg-gray-700 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Exportar PDF">PDF</button>
+                            <button onclick="exportarCSV()" class="mini-btn" aria-label="Exportar CSV"><i data-lucide="download" class="w-4 h-4"></i>CSV</button>
+                            <button onclick="exportarPDF()" class="mini-btn" aria-label="Exportar PDF">PDF</button>
                         </div>
                     </div>
                     <div id="transaction-list"></div>
@@ -795,10 +825,11 @@
                     <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
                     <div class="flex flex-wrap items-center gap-3 mb-3">
                         <p class="text-sm dark:text-gray-200">Saldo total em contas: <b id="accounts-total">R$ 0,00</b></p>
-                        <button onclick="abrirModalTransferencia()" class="owner-only text-xs px-3 py-1 rounded-lg font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line)">Transferir entre contas</button>
+                        <button onclick="abrirModalTransferencia()" class="owner-only mini-btn">Transferir entre contas</button>
                     </div>
                     <div id="accounts-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
+                <div id="cards-empty" class="empty-state mw-card" hidden><i data-lucide="credit-card"></i><p class="font-bold" style="color:var(--text)">Nenhum cartão ainda</p><p class="text-sm">Adicione seu primeiro cartão para acompanhar a fatura dele aqui.</p><p class="text-sm mt-2">O saldo total vem dos seus lançamentos. Para ver o saldo de cada conta, registre suas contas com o botão "Nova conta" acima.</p><button type="button" onclick="abrirModalCartao()" class="mt-3 px-4 py-2 btn-brand text-sm font-bold rounded-xl">Adicionar cartão</button></div>
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div class="lg:col-span-3">
                     <div id="cards-container" class="flex overflow-x-auto gap-4 pb-4 hide-scroll card-container-padding"></div>
@@ -822,7 +853,7 @@
                     </div>
                     <div id="goals-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
-                <div class="mw-card p-6 rounded-[20px]">
+                <div class="mw-card p-6 rounded-[20px]" id="recurring-card">
                     <div class="flex justify-between items-center mb-4">
                         <h3 class="text-lg font-bold text-[var(--text)]">Contas fixas</h3>
                         <button onclick="abrirModalRecorrente()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nova conta</button>
@@ -866,7 +897,9 @@
                         <p class="text-sm mt-2 dark:text-gray-200">Faltam <b id="cfg-falta" class="num">R$ 0,00</b></p>
                         <p class="mt-1"><span class="text-sm dark:text-gray-200">Guardar por mês: </span><b id="cfg-mes" class="num font-display text-2xl" style="color:var(--lime-ink)">R$ 0,00</b></p>
                         <p class="text-sm dark:text-gray-200">Por semana: <b id="cfg-semana" class="num">R$ 0,00</b></p>
-                        <p class="text-sm mt-1 dark:text-gray-200">Você chega lá em <b id="cfg-data">—</b></p>
+                        <p class="text-sm mt-1 dark:text-gray-200" id="cfg-data-line">Você chega lá em <b id="cfg-data">—</b></p>
+                        <p id="cfg-alcancada" class="text-sm font-bold mt-2" style="color:var(--lime-ink)" hidden>Meta já alcançada — você já guardou o valor todo.</p>
+                        <p id="cfg-sem-alvo" class="text-sm mt-2" style="color:var(--muted)" hidden>Informe o valor alvo para ver o plano.</p>
                         <button type="button" onclick="criarSonhoDoConfigurador()" class="mt-4 w-full py-3 btn-brand font-bold rounded-xl">Criar esta meta</button>
                     </div>
                 </div>
@@ -890,7 +923,7 @@
                 </div>
                 <div class="mw-card p-6 rounded-[20px]">
                     <h3 class="text-lg font-bold text-[var(--text)] mb-1">Assinaturas</h3>
-                    <p class="text-xs text-gray-400 mb-3">Suas contas fixas de saída, somadas: quanto as assinaturas custam por mês.</p>
+                    <p class="text-xs text-gray-400 mb-3">Resumo das suas contas fixas de saída. Os detalhes ficam no cartão Contas fixas, na mesma aba.</p>
                     <p class="text-sm dark:text-gray-200">Custo total no mês: <b id="subscriptions-total">R$ 0,00</b></p>
                     <div id="subscriptions-box" class="mt-2"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
@@ -919,13 +952,21 @@
                     </div>
                 </div>
                 </div>
+                <div class="mw-card p-6 rounded-[20px]">
+                    <h3 class="text-lg font-bold text-[var(--text)] mb-3">Como funciona o compartilhamento</h3>
+                    <div class="space-y-3">
+                        <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">1</span><span>Ative o Pro (demonstração — nada é cobrado) no botão acima.</span></p>
+                        <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">2</span><span>Digite o e-mail da pessoa com quem quer compartilhar e toque em Compartilhar.</span></p>
+                        <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">3</span><span>A pessoa vê a sua carteira só para leitura: ela não consegue criar, editar nem apagar nada.</span></p>
+                    </div>
+                </div>
             </section>
         </main>
     <nav class="glass-nav" role="tablist" aria-label="Seções do MyWallet">
         <div class="nav-grid">
             <button type="button" class="bottom-nav-btn nav-wide active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i><span class="nav-label">Visão geral</span></button>
             <button type="button" class="bottom-nav-btn nav-wide" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i><span class="nav-label">Transações</span></button>
-            <button type="button" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação"><i data-lucide="plus"></i></button>
+            <div class="fab-wrap"><button type="button" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação"><i data-lucide="plus"></i></button><span class="fab-label">Adicionar</span></div>
             <button type="button" class="bottom-nav-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i><span class="nav-label">Cartões</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i><span class="nav-label">Metas</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i><span class="nav-label">Plano</span></button>
@@ -1163,13 +1204,13 @@
             <div class="flex gap-2 mt-4">
                 <button type="button" id="tour-prev" onclick="tourPasso(-1)" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Voltar</button>
                 <button type="button" id="tour-next" onclick="tourPasso(1)" class="flex-1 py-3 btn-brand font-bold rounded-xl">Próximo</button>
-                <button type="button" onclick="sairDemo()" class="py-3 px-4 rounded-xl font-bold text-sm" style="background:var(--surface2);color:var(--text)">Sair</button>
+                <button type="button" onclick="pularTour()" class="py-3 px-4 rounded-xl font-bold text-sm" style="background:var(--surface2);color:var(--text)">Pular tour</button>
             </div>
         </div>
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-24 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.2
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.3
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>
