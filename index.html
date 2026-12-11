@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWallet 4.1</title>
+    <title>MyWallet 4.2</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -18,6 +18,7 @@
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 
     <style>
         /* ============ MyWallet 4.1 — tokens (modo escuro primeiro) ============ */
@@ -215,6 +216,24 @@
         @media(min-width:768px){.tour-card{bottom:24px}}
         .tour-card.tour-card-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
         .demo-banner{position:sticky;top:65px;z-index:55;background:var(--lime);color:#0B0D10}
+        /* ============ MyWallet 4.2 — anel do herói, toggle da evolução, barra rápida ============ */
+        .hero-rule{width:56px;height:4px;border-radius:999px;background:var(--lime);margin:0 0 10px}
+        .hero-ring-wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+        @media(max-width:480px){.hero-ring{width:64px;height:64px}.hero-ring svg{width:64px;height:64px}.hero-saldo{font-size:2.3rem}}
+        .hero-ring{position:relative;width:84px;height:84px;flex:none}
+        .hero-ring svg{transform:rotate(-90deg);display:block}
+        .hero-ring circle{fill:none;stroke-width:6}
+        .hero-ring .ring-track{stroke:var(--line)}
+        .hero-ring .ring-fg{stroke:#A8C93A;stroke-linecap:round;stroke-dasharray:226.19;stroke-dashoffset:226.19}
+        .hero-ring .ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
+        .evo-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+        .evo-toggle-btn{min-height:44px;padding:10px 16px;border-radius:999px;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer}
+        .evo-toggle-btn.active{background:var(--lime);color:#0B0D10;border-color:var(--lime)}
+        #quickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:45;width:min(480px,calc(100vw - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px 12px 10px 16px;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
+        #quickbar .quickbar-label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+        #quickbar-saldo{font-size:1.05rem;font-weight:800;color:var(--lime-ink);font-variant-numeric:tabular-nums}
+        .quickbar-btn{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:800}
+        @media(min-width:768px){#quickbar{display:none!important}}
     
     </style>
 </head>
@@ -506,7 +525,14 @@
             <div class="bento">
                 <div class="bento-hero surface" id="hero-saldo">
                     <p class="hero-label mb-2">Saldo total · <span id="hero-month-label">este mês</span></p>
-                    <h3 class="hero-saldo num" id="display-total">R$ 0,00</h3>
+                    <div class="hero-rule" aria-hidden="true"></div>
+                    <div class="hero-ring-wrap">
+                        <div class="hero-ring" role="img" aria-label="Percentual da renda guardado no mês"><svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle class="ring-track" cx="42" cy="42" r="36"/><circle id="hero-ring-fg" class="ring-fg" cx="42" cy="42" r="36"/></svg><b id="hero-ring-pct" class="ring-pct">0%</b></div>
+                        <div class="min-w-0">
+                            <h3 class="hero-saldo num" id="display-total">R$ 0,00</h3>
+                            <p class="text-sm mt-1" style="color:var(--text)"><b id="hero-saved-val" class="num">R$ 0,00</b> guardados · <b id="hero-saved-pct">0%</b> da renda</p>
+                        </div>
+                    </div>
                     <p class="text-sm muted-text mt-3">Seu dinheiro em um só lugar — o valor conta até o total quando a tela abre.</p>
                 </div>
                 <div class="bento-tile surface p-5">
@@ -619,7 +645,12 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 <div class="lg:col-span-2 mw-card p-6 rounded-[20px]">
-                    <h3 class="text-lg font-bold text-[var(--text)] mb-4">Evolução — últimos 6 meses</h3>
+                    <h3 class="text-lg font-bold text-[var(--text)] mb-1">Evolução — últimos 6 meses</h3>
+                    <div class="evo-toggle" role="group" aria-label="Mostrar na evolução">
+                        <button type="button" class="evo-toggle-btn active" data-evo="both" onclick="setEvoMode('both')">Receitas e despesas</button>
+                        <button type="button" class="evo-toggle-btn" data-evo="income" onclick="setEvoMode('income')">Só receitas</button>
+                        <button type="button" class="evo-toggle-btn" data-evo="expense" onclick="setEvoMode('expense')">Só despesas</button>
+                    </div>
                     <div class="h-64"><canvas id="evolutionChart"></canvas></div>
                 </div>
                 <div class="mw-card p-6 rounded-[20px]">
@@ -900,6 +931,10 @@
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i><span class="nav-label">Plano</span></button>
         </div>
     </nav>
+    <div id="quickbar" hidden>
+        <div class="min-w-0"><span class="quickbar-label">Saldo</span><b id="quickbar-saldo" class="num">R$ 0,00</b></div>
+        <button type="button" onclick="abrirSheetAdicionar()" class="btn-brand quickbar-btn">+ Lançar</button>
+    </div>
     </div>
 
     <div id="goal-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
@@ -1134,7 +1169,7 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-24 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.1
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.2
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>

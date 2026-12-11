@@ -826,6 +826,23 @@ function renderValues(transactions) {
     animarNumero(document.getElementById('display-expense'), Math.abs(expense), format);
     const compacto = document.getElementById('compact-saldo');
     if (compacto) compacto.textContent = format(total);
+    // 4.2 — anel do herói: % da renda guardado no mês (nunca inventa valor,
+    // usa só entradas e saídas já calculadas aqui).
+    const guardado = income > 0 ? Math.max(0, Math.min(100, Math.round((income + expense) / income * 100))) : 0;
+    const ringFg = document.getElementById('hero-ring-fg');
+    const ringPct = document.getElementById('hero-ring-pct');
+    const savedVal = document.getElementById('hero-saved-val');
+    const savedPct = document.getElementById('hero-saved-pct');
+    const CIRC = 226.19;
+    if (ringFg) ringFg.style.strokeDashoffset = String(CIRC * (1 - guardado / 100));
+    if (ringPct) ringPct.textContent = guardado + '%';
+    if (savedVal) savedVal.textContent = format(Math.max(0, income + expense));
+    if (savedPct) savedPct.textContent = guardado + '%';
+    const qb = document.getElementById('quickbar-saldo');
+    if (qb) qb.textContent = format(total);
+    const quickbar = document.getElementById('quickbar');
+    if (quickbar && !appScreen.classList.contains('hidden')) quickbar.hidden = false;
+    iniciarEntradaGSAP();
     const rotuloMes = document.getElementById('hero-month-label');
     if (rotuloMes && monthFilter?.value) rotuloMes.textContent = formatMonthLabel(monthFilter.value);
 }
@@ -1015,19 +1032,54 @@ function renderMonthlySections() {
                 row('Saldo', cmp.prev.balance, cmp.cur.balance, formatBRL(cmp.balanceDelta));
         }
     }
+    evoLast6 = last6;
+    desenharEvolucao();
+}
+
+// ==================== MyWallet 4.2 — GSAP, anel, toggle da evolução ====================
+// Entrada orquestrada (GSAP + motion-design): UMA sequência curta na abertura,
+// só nos cartões visíveis da aba Visão geral, stagger de 0,06s, 0,35s, ease
+// power3.out. Nunca esconde nada com opacity:0 no CSS (o bug da 4.0 era esse:
+// cartões em abas ocultas ficavam invisíveis no celular). Sem GSAP, sem rede
+// ou com prefers-reduced-motion, a tela nasce normal e nada fica escondido.
+let evoMode = 'both';
+let evoLast6 = [];
+function desenharEvolucao() {
     const ctx = document.getElementById('evolutionChart');
-    if (ctx && window.Chart && ctx.offsetParent !== null) {
-        if (evolutionChartInstance) evolutionChartInstance.destroy();
-        const isDark = document.documentElement.classList.contains('dark');
-        try { evolutionChartInstance = new Chart(ctx, {
-            type: 'bar',
-            data: { labels: last6.map(g => formatMonthLabel(g.month)), datasets: [
-                { label: 'Entradas', data: last6.map(g => g.income), backgroundColor: '#3DDC97' },
-                { label: 'Saídas', data: last6.map(g => g.expense), backgroundColor: '#FF5C5C' },
-            ]},
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#F4F5F7' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } }, x: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } } } },
-        }); } catch (e) { console.error('evolutionChart', e); }
-    }
+    if (!ctx || !window.Chart || ctx.offsetParent === null) return;
+    if (evolutionChartInstance) evolutionChartInstance.destroy();
+    const isDark = document.documentElement.classList.contains('dark');
+    const sets = [];
+    if (evoMode !== 'expense') sets.push({ label: 'Entradas', data: evoLast6.map(g => g.income), backgroundColor: '#3DDC97' });
+    if (evoMode !== 'income') sets.push({ label: 'Saídas', data: evoLast6.map(g => g.expense), backgroundColor: '#FF5C5C' });
+    try { evolutionChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: { labels: evoLast6.map(g => formatMonthLabel(g.month)), datasets: sets },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#F4F5F7' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } }, x: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } } } },
+    }); } catch (e) { console.error('evolutionChart', e); }
+}
+window.setEvoMode = (mode) => {
+    evoMode = mode;
+    document.querySelectorAll('.evo-toggle-btn').forEach(b => b.classList.toggle('active', b.dataset.evo === mode));
+    desenharEvolucao();
+};
+function iniciarEntradaGSAP() {
+    if (window.__mwEntrada42 || REDUCED_MOTION || !window.gsap) return;
+    const painel = document.getElementById('tab-overview');
+    if (!painel || painel.hidden) return;
+    const alvos = [...painel.querySelectorAll('.bento-hero, .bento-tile, .mw-card')].filter(el => el.offsetParent !== null).slice(0, 8);
+    if (!alvos.length) return;
+    window.__mwEntrada42 = true;
+    const mm = window.gsap.matchMedia ? window.gsap.matchMedia() : null;
+    const rodar = () => {
+        window.gsap.fromTo(alvos, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: 'power3.out', stagger: 0.06, overwrite: 'auto', clearProps: 'transform,opacity' });
+        const fg = document.getElementById('hero-ring-fg');
+        if (fg) window.gsap.fromTo(fg, { strokeDashoffset: 226.19 }, { strokeDashoffset: Number(fg.style.strokeDashoffset) || 0, duration: 0.7, ease: 'power3.out' });
+    };
+    if (mm) mm.add('(min-width: 768px)', rodar, painel);
+    else rodar();
+    // Rede de segurança: se o GSAP travar no meio, nada fica invisível.
+    setTimeout(() => { alvos.forEach(el => { el.style.opacity = ''; el.style.transform = ''; }); }, 2000);
 }
 
 window.selecionarMes = (month) => {
@@ -1477,7 +1529,15 @@ window.confirmarGuardar = async () => {
     if (!(v > 0)) { showToast('Digite um valor maior que zero.'); return; }
     fecharGuardar();
     if (bloquearEmDemo()) return;
-    try { await updateDoc(doc(db, 'dreams', id), { saved: (Number(d.saved) || 0) + v }); showToast('Valor guardado!'); }
+    try {
+        const novo = (Number(d.saved) || 0) + v;
+        await updateDoc(doc(db, 'dreams', id), { saved: novo });
+        if (Number(d.target) > 0 && novo >= Number(d.target)) {
+            try { sessionStorage.setItem('confete-' + id, '1'); } catch (e) { /* sem armazenamento, ignora */ }
+            lancarConfete();
+            showToast('Meta batida: ' + d.name + '!');
+        } else showToast('Valor guardado!');
+    }
     catch (e) { alert('Erro ao guardar'); }
 };
 window.deletarSonho = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta meta de sonho?')) await deleteDoc(doc(db, 'dreams', id)); };
@@ -1871,6 +1931,10 @@ window.abrirSheetAdicionar = () => {
     if (!sheet) return;
     sheet.hidden = false;
     requestAnimationFrame(() => { sheet.classList.add('open'); back?.classList.add('open'); });
+    if (window.gsap && !REDUCED_MOTION) {
+        const panel = sheet.querySelector('.sheet-panel');
+        if (panel) window.gsap.fromTo(panel, { y: 48, opacity: 0.6 }, { y: 0, opacity: 1, duration: 0.38, ease: 'power3.out', clearProps: 'transform,opacity' });
+    }
     document.body.style.overflow = 'hidden';
     document.querySelectorAll('.bottom-nav-btn, .rail-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === 'add'));
     setTimeout(() => document.getElementById('desc')?.focus({ preventScroll: true }), 380);
