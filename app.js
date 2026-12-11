@@ -1,5 +1,5 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
-import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado, projectMonthEnd, rotuloPlano } from "./finance.js";
+import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado, mascararValorReais, projectMonthEnd, rotuloPlano } from "./finance.js";
 
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
@@ -92,7 +92,7 @@ let csvPendingRows = [];
 
 if(window.lucide) lucide.createIcons();
 const dateInput = document.getElementById('date');
-if(dateInput) dateInput.valueAsDate = new Date();
+if(dateInput) definirDataHoje(dateInput);
 
 function updateThemeIcon(isDark) {
     themeIcon.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
@@ -136,32 +136,26 @@ function toggleLoading(show) {
     else { loadingScreen.classList.add('opacity-0', 'pointer-events-none'); setTimeout(() => loadingScreen.style.display = 'none', 500); }
 }
 
+// Máscara em reais (4.4): o que você digita é o valor em reais — "50"
+// vira R$ 50,00. A máscara antiga reformatava o próprio "R$ 5,00" a cada
+// tecla e o dígito seguinte sumia ("50" virava R$ 5,00, "1000" virava
+// R$ 1,00). Agora, enquanto digita, não há ",00" grudado: "5" vira
+// "R$ 5" e "50" vira "R$ 50". Ao sair do campo, o valor é completado.
 window.formatarMoedaInput = (input) => {
-    // Mascara em reais (4.3): o que voce digita e o valor em reais -
-    // "50" vira R$ 50,00 e "50,90" vira R$ 50,90. Antes a mascara lia os
-    // digitos como centavos ("50" virava R$ 0,50) e confundia.
-    let raw = (input.value || '').replace(/[^\d.,]/g, '');
-    let inteiro = '', centavos = '';
-    if (raw.includes(',')) {
-        const partes = raw.split(',');
-        inteiro = partes[0].replace(/\./g, '');
-        centavos = (partes[1] || '').replace(/\D/g, '').slice(0, 2);
-    } else if (/\.\d{1,2}$/.test(raw)) {
-        const i = raw.lastIndexOf('.');
-        inteiro = raw.slice(0, i).replace(/\./g, '');
-        centavos = raw.slice(i + 1);
-    } else {
-        inteiro = raw.replace(/\./g, '');
-    }
-    inteiro = inteiro.replace(/^0+(?=\d)/, '') || '0';
-    const inteiroFmt = Number(inteiro).toLocaleString('pt-BR');
-    input.value = 'R$ ' + inteiroFmt + ',' + (centavos + '00').slice(0, 2);
+    input.value = mascararValorReais(input.value || '');
+};
+function formatarMoedaAoSair(input) {
+    const v = parseValorDigitado(input.value || '');
+    if (input.value && v > 0) input.value = formatBRL(v);
 }
+// Ao sair do campo o valor é completado com os centavos; vale para
+// todos os campos de dinheiro do app (o script roda no fim do body).
+document.querySelectorAll('input[onkeyup^="formatarMoedaInput"]').forEach((el) => {
+    el.addEventListener('blur', () => formatarMoedaAoSair(el));
+});
 
-// Mostra ao vivo o valor que a máscara entendeu, logo abaixo do campo:
-// a máscara lê os dígitos como centavos ("50" vira R$ 0,50) e isso
-// confundia quem digitava o valor em reais. A máscara em si não mudou —
-// só ficou óbvio na hora o que vai ser lançado.
+// Mostra ao vivo o valor que a máscara entendeu, logo abaixo do campo.
+// (4.4) A máscara agora lê em reais, então a prévia bate com o campo.
 function atualizarHintValor(input, hintId) {
     const hint = document.getElementById(hintId);
     if (!hint || !input) return;
@@ -171,6 +165,7 @@ document.getElementById('amount')?.addEventListener('input', (e) => atualizarHin
 document.getElementById('edit-amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'edit-amount-hint'));
 document.getElementById('guardar-valor')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'guardar-valor-hint'));
 document.getElementById('guardar-valor')?.addEventListener('input', () => atualizarHintConfete());
+document.getElementById('guardar-valor')?.addEventListener('keyup', () => atualizarHintConfete());
 
 function limparValorMoeda(valorString) {
     if (!valorString) return 0;
@@ -198,6 +193,15 @@ function popularSeletorMeses() {
     monthFilter.addEventListener('change', aplicarFiltro);
 }
 popularSeletorMeses();
+
+// Data local de hoje (AAAA-MM-DD) para os <input type="date">: o
+// `valueAsDate = new Date()` usa UTC, então depois das 21h em São Paulo
+// o formulário já abria com "amanhã" (11/12 em vez de 10/12).
+function dataHojeLocalISO() {
+    const h = new Date();
+    return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}-${String(h.getDate()).padStart(2, '0')}`;
+}
+function definirDataHoje(input) { if (input) input.value = dataHojeLocalISO(); }
 
 // --- AUTH ---
 // Login com Google não funciona dentro do navegador interno do Instagram /
@@ -305,6 +309,10 @@ onAuthStateChanged(auth, (user) => {
         listElement.innerHTML = '';
         cardsContainer.innerHTML = '';
         renderValues([]);
+        // 4.4: voltou de Saúde/Testes no meio da demonstração — a demo é
+        // estado em memória e se perdia no reload (a tela de login
+        // aparecia). Restaura a demo sem tocar nos dados reais.
+        try { if (sessionStorage.getItem('mw-demo') === '1') entrarDemo(); } catch (e) {}
     }
 });
 
@@ -327,7 +335,7 @@ function bloquearEmDemo() {
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;
+    if (bloquearEmDemo()) { if (window.fecharSheetAdicionar) window.fecharSheetAdicionar(); return; }
     if (!currentUser) return;
     const desc = document.getElementById('desc').value;
     const amountVal = limparValorMoeda(document.getElementById('amount').value);
@@ -395,7 +403,7 @@ form.addEventListener('submit', async (e) => {
         if (window.fecharSheetAdicionar) window.fecharSheetAdicionar();
         const chk = document.getElementById('installment-check');
         if (chk) { chk.checked = false; document.getElementById('installment-fields')?.classList.add('hidden'); }
-        document.getElementById('date').valueAsDate = new Date();
+        definirDataHoje(document.getElementById('date'));
     } catch (e) { alert("Erro ao salvar"); console.error(e); }
 });
 
@@ -421,7 +429,7 @@ window.fecharModalEdicaoCartao = () => document.getElementById('edit-card-modal'
 // Salvar NOVO cartão
 cardForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;
+    if (bloquearEmDemo()) { fecharModalCartao(); return; }
     if(!currentUser) return;
     const bank = document.getElementById('card-bank').value;
     const flag = document.getElementById('card-flag').value; // NOVA CAPTURA
@@ -440,7 +448,7 @@ cardForm.addEventListener('submit', async (e) => {
 
 editCardForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;
+    if (bloquearEmDemo()) { fecharModalEdicaoCartao(); return; }
     const id = document.getElementById('edit-card-id').value;
     const name = document.getElementById('edit-card-name').value;
     const bill = limparValorMoeda(document.getElementById('edit-card-bill').value);
@@ -588,8 +596,7 @@ window.pagarFatura = async (id) => {
 window.deletarCartao = async (id) => { if (bloquearEmDemo()) return; if(confirm("Remover este cartão?")) await deleteDoc(doc(db, "cards", id)); }
 
 let editModalOpenedAt = 0;
-window.prepararEdicao = (id) => { 
-    if (bloquearEmDemo()) return;
+window.prepararEdicao = (id) => {
     const t = allTransactions.find(item => item.id === id);
     if (!t) return;
     document.getElementById('edit-modal').classList.remove('hidden');
@@ -599,6 +606,16 @@ window.prepararEdicao = (id) => {
     document.getElementById('edit-amount').value = Math.abs(t.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
     document.getElementById('edit-date').value = t.date;
     document.getElementById('edit-category').value = t.category || 'other';
+    // Na demonstração o formulário abre só para ver (leitura): antes ele
+    // nem abria — só aparecia o aviso. Os campos ficam desativados e o
+    // botão de salvar some; salvar continua bloqueado no envio.
+    const somenteLeitura = modoDemo;
+    ['edit-desc', 'edit-amount', 'edit-date', 'edit-category'].forEach((fid) => { const el = document.getElementById(fid); if (el) el.disabled = somenteLeitura; });
+    const btnSalvar = document.querySelector('#edit-form button[type="submit"]');
+    if (btnSalvar) btnSalvar.style.display = somenteLeitura ? 'none' : '';
+    const aviso = document.getElementById('edit-demo-aviso');
+    if (aviso) aviso.hidden = !somenteLeitura;
+    if (somenteLeitura) showToast('Na demonstração a edição é só para ver. Saia dela para editar de verdade.');
 }
 // Cancelar do Editar: o botão só dependia de `click`, que no celular só é
 // disparado num toque limpo (sem deslizar o dedo) — o 1º toque era engolido.
@@ -610,7 +627,7 @@ document.getElementById('edit-cancel-btn')?.addEventListener('pointerup', (e) =>
 
 document.getElementById('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;
+    if (bloquearEmDemo()) { fecharModal(); return; }
     const id = document.getElementById('edit-id').value;
     const desc = document.getElementById('edit-desc').value;
     const amountVal = limparValorMoeda(document.getElementById('edit-amount').value);
@@ -657,7 +674,7 @@ function aplicarFiltro() {
     const searchVal = document.getElementById('search-input')?.value || '';
     const catVal = document.getElementById('category-filter')?.value || '';
     filteredTransactions = filterTransactions(base, { search: searchVal, category: catVal });
-    rodarSeguro('renderList', () => renderList(filteredTransactions));
+    rodarSeguro('renderList', () => renderList(filteredTransactions, { mesSemDados: base.length === 0 }));
     // Saldo do topo é sempre o saldo real do mês (base), não o da lista filtrada.
     rodarSeguro('renderValues', () => renderValues(base));
     rodarSeguro('renderCharts', () => renderCharts(filteredTransactions));
@@ -809,10 +826,17 @@ function renderChartsInner(transactions) {
     });
 }
 
-function renderList(transactions) {
+function renderList(transactions, opts = {}) {
     listElement.innerHTML = '';
     if (transactions.length === 0) {
-        listElement.innerHTML = `<div class="empty-state"><i data-lucide="wallet"></i><p class="font-bold" style="color:var(--text)">Nenhuma transação ainda</p><p class="text-sm">Adicione a primeira e ela aparece aqui.</p><button type="button" onclick="abrirSheetAdicionar()" class="mt-3 px-4 py-2 btn-brand text-sm">Adicionar a primeira</button></div>`;
+        // 4.4: mês selecionado sem lançamentos, mas com dados em outros
+        // meses — antes a lista sumia e parecia que tudo tinha apagado.
+        if (opts.mesSemDados && allTransactions.length) {
+            const rotuloMes = monthFilter?.value ? formatMonthLabel(monthFilter.value) : 'este mês';
+            listElement.innerHTML = `<div class="empty-state"><i data-lucide="calendar"></i><p class="font-bold" style="color:var(--text)">Sem lançamentos em ${esc(rotuloMes)}</p><p class="text-sm">Nada neste mês — os seus lançamentos estão em outros meses e continuam salvos.</p><button type="button" onclick="irParaUltimoMesComDados()" class="mt-3 px-4 py-2 btn-brand text-sm">Ver último mês com dados</button></div>`;
+        } else {
+            listElement.innerHTML = `<div class="empty-state"><i data-lucide="wallet"></i><p class="font-bold" style="color:var(--text)">Nenhuma transação ainda</p><p class="text-sm">Adicione a primeira e ela aparece aqui.</p><button type="button" onclick="abrirSheetAdicionar()" class="mt-3 px-4 py-2 btn-brand text-sm">Adicionar a primeira</button></div>`;
+        }
         if (window.lucide) lucide.createIcons();
         return;
     }
@@ -1048,7 +1072,9 @@ function renderMonthlySections() {
     if (sig === monthlySig) return;
     monthlySig = sig;
     const groups = groupByMonth(allTransactions);
-    const last6 = groups.filter(g => !selectedMonth || g.month <= selectedMonth).slice(-6);
+    // 4.4: o histórico mostra os meses COM dados — antes, ao trocar para
+    // um mês sem dados, a lista sumia ("Sem histórico ainda").
+    const last6 = groups.slice(-6);
     const hist = document.getElementById('monthly-history');
     if (hist) {
         hist.innerHTML = last6.length ? [...last6].reverse().map(g => `
@@ -1149,6 +1175,14 @@ function iniciarEntradaGSAP() {
     // Rede de segurança: se o GSAP travar no meio, nada fica invisível.
     setTimeout(() => { alvos.forEach(el => { el.style.opacity = ''; el.style.transform = ''; }); }, 2000);
 }
+
+// 4.4: atalho do estado vazio de mês sem dados.
+window.irParaUltimoMesComDados = () => {
+    const groups = groupByMonth(allTransactions);
+    if (!groups.length || !monthFilter) return;
+    monthFilter.value = groups[groups.length - 1].month;
+    aplicarFiltro();
+};
 
 window.selecionarMes = (month) => {
     if (!monthFilter) return;
@@ -1252,7 +1286,7 @@ window.voltarMinhaCarteira = () => {
 
 document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalMeta(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const category = document.getElementById('goal-category').value;
     const limit = limparValorMoeda(document.getElementById('goal-limit').value);
     if (limit <= 0) return alert('Valor inválido');
@@ -1266,7 +1300,7 @@ document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
 
 document.getElementById('recurring-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalRecorrente(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const desc = document.getElementById('rec-desc').value;
     const amount = limparValorMoeda(document.getElementById('rec-amount').value);
     const category = document.getElementById('rec-category').value;
@@ -1361,15 +1395,25 @@ window.abrirModalTransferencia = () => {
     const opts = allAccounts.map(c => `<option value="${c.id}">${esc(c.name)} — ${formatBRL(c.balance || 0)}</option>`).join('');
     from.innerHTML = opts; to.innerHTML = opts;
     if (allAccounts.length > 1) to.value = allAccounts[1].id;
+    // 4.4: com uma só conta não há para onde transferir — antes o
+    // formulário deixava escolher a mesma conta nos dois campos e só
+    // reclamava no envio. Com 2+ contas, trocar a origem nunca deixa
+    // origem e destino iguais (o outro campo troca sozinho).
+    const avisoTransfer = document.getElementById('transfer-aviso');
+    const btnTransfer = document.querySelector('#transfer-form button[type="submit"]');
+    if (avisoTransfer) avisoTransfer.hidden = allAccounts.length >= 2;
+    if (btnTransfer) btnTransfer.disabled = allAccounts.length < 2;
+    from.onchange = () => { if (allAccounts.length > 1 && from.value === to.value) to.value = allAccounts.find(c => c.id !== from.value)?.id || to.value; };
+    to.onchange = () => { if (allAccounts.length > 1 && from.value === to.value) from.value = allAccounts.find(c => c.id !== to.value)?.id || from.value; };
     const d = document.getElementById('transfer-date');
-    if (d) d.valueAsDate = new Date();
+    if (d) definirDataHoje(d);
     document.getElementById('transfer-modal')?.classList.remove('hidden');
 };
 window.fecharModalTransferencia = () => document.getElementById('transfer-modal')?.classList.add('hidden');
 
 document.getElementById('account-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalConta(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const name = document.getElementById('account-name').value.trim();
     const type = document.getElementById('account-type').value;
     const balance = limparValorMoeda(document.getElementById('account-balance').value);
@@ -1384,7 +1428,7 @@ document.getElementById('account-form')?.addEventListener('submit', async (e) =>
 
 document.getElementById('transfer-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalTransferencia(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const fromId = document.getElementById('transfer-from').value;
     const toId = document.getElementById('transfer-to').value;
     const amount = limparValorMoeda(document.getElementById('transfer-amount').value);
@@ -1485,7 +1529,7 @@ window.fecharModalOrcamento = () => document.getElementById('budget-modal')?.cla
 
 document.getElementById('budget-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalOrcamento(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const month = monthFilter?.value || '';
     const total = limparValorMoeda(document.getElementById('budget-total').value);
     if (total <= 0) return alert('Informe o total planejado');
@@ -1624,7 +1668,7 @@ window.fecharModalSonho = () => document.getElementById('dream-modal')?.classLis
 
 document.getElementById('dream-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalSonho(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const name = document.getElementById('dream-name').value.trim();
     const target = limparValorMoeda(document.getElementById('dream-target').value);
     const saved = limparValorMoeda(document.getElementById('dream-saved')?.value || '');
@@ -1648,20 +1692,20 @@ function renderSubscriptions() {
     // 4.3: so o resumo - a lista completa ja existe no cartao Contas fixas
     // e repetia cada item aqui (Aluguel, Internet, Energia...).
     if (box) box.innerHTML = subs.length
-        ? `<p class="text-sm dark:text-gray-200">${subs.length} ${subs.length === 1 ? 'conta fixa' : 'contas fixas'} de saída · custo total no mês: <b>${formatBRL(total)}</b></p><p class="text-xs text-gray-400 mt-1">Os detalhes ficam no cartão Contas fixas, na mesma aba.</p><button type="button" onclick="document.getElementById('recurring-card')?.scrollIntoView({behavior:'smooth',block:'start'})" class="mini-btn mt-3">Ver contas fixas</button>`
+        ? `<p class="text-sm dark:text-gray-200">${subs.length} ${subs.length === 1 ? 'conta fixa' : 'contas fixas'} de saída · custo total no mês: <b>${formatBRL(total)}</b></p><button type="button" onclick="document.getElementById('recurring-card')?.scrollIntoView({behavior:'smooth',block:'start'})" class="mini-btn mt-3">Ver contas fixas</button>`
         : '<p class="text-sm text-gray-400">Nenhuma assinatura ou conta fixa de saída. Crie uma conta fixa na aba Metas e contas.</p>';
 }
 
 // ==================== Pacote interativo 4.1 ====================
 // Simulador de gastos: controles deslizantes com resultado ao vivo.
 // Tudo local: nada é salvo, nada vai para o Firebase.
-const SIM_CATS = ['food', 'transport', 'home', 'leisure', 'other'];
+const SIM_CATS = ['food', 'transport', 'home', 'education', 'leisure', 'health', 'shopping', 'invest', 'other'];
 // 4.3: na primeira abertura o simulador ja nasce com os valores do mes
 // real (antes vinha com renda R$ 5.000 / gastos R$ 2.600 inventados).
 let simAutoPreenchido = false;
 function lerSimulador() {
     const v = (id) => Number(document.getElementById(id)?.value || 0);
-    return { renda: v('sim-renda'), gastos: { food: v('sim-food'), transport: v('sim-transport'), home: v('sim-home'), leisure: v('sim-leisure'), other: v('sim-other') } };
+    return { renda: v('sim-renda'), gastos: { food: v('sim-food'), transport: v('sim-transport'), home: v('sim-home'), education: v('sim-education'), leisure: v('sim-leisure'), health: v('sim-health'), shopping: v('sim-shopping'), invest: v('sim-invest'), other: v('sim-other') } };
 }
 // Dígitos que rolam (ideia do KPI count-up do Lucian UX/UI, 098): cada
 // dígito é uma coluna 0–9 e só os dígitos que mudam giram para o novo
@@ -1714,9 +1758,15 @@ function atualizarSimulador() {
     catch (e) { console.error('atualizarSimulador: odômetro', e); if (sobraEl) sobraEl.textContent = formatBRL(r.leftover); }
 }
 window.preencherSimuladorComMesAtual = (silencioso) => {
-    const totals = calcTotals(filteredTransactions);
+    // Fonte única: o mês selecionado — a mesma base do saldo do herói.
+    // Antes usava a lista filtrada (busca/categoria) e o simulador não
+    // tinha a categoria Saúde: somava R$ 2.455 quando as saídas do mês
+    // eram R$ 2.674 na demonstração.
+    const mes = monthFilter?.value || '';
+    const baseMes = mes ? allTransactions.filter(t => t.date && t.date.startsWith(mes)) : allTransactions;
+    const totals = calcTotals(baseMes);
     const byCat = {};
-    expenseByCategory(filteredTransactions).forEach(c => { byCat[c.category] = c.amount; });
+    expenseByCategory(baseMes).forEach(c => { byCat[c.category] = c.amount; });
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(Math.round(Math.max(0, Math.min(Number(el.max || 20000), v || 0)))); };
     setVal('sim-renda', totals.income);
     for (const c of SIM_CATS) setVal('sim-' + c, byCat[c] || 0);
@@ -1759,6 +1809,9 @@ function atualizarConfigurador() {
     if (linhaData) linhaData.hidden = p.reached || alvo <= 0;
 }
 ['cfg-alvo', 'cfg-guardado'].forEach(id => document.getElementById(id)?.addEventListener('input', atualizarConfigurador));
+// A máscara roda no `keyup`: sem isso o plano só atualizava com o valor
+// transitório de antes da máscara.
+['cfg-alvo', 'cfg-guardado'].forEach(id => document.getElementById(id)?.addEventListener('keyup', atualizarConfigurador));
 document.getElementById('cfg-prazo')?.addEventListener('input', atualizarConfigurador);
 atualizarConfigurador();
 window.criarSonhoDoConfigurador = () => {
@@ -1914,7 +1967,7 @@ window.fecharModalInvestimento = () => document.getElementById('investment-modal
 
 document.getElementById('investment-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;    if (!currentUser || activeWalletReadOnly) return;
+    if (bloquearEmDemo()) { fecharModalInvestimento(); return; }    if (!currentUser || activeWalletReadOnly) return;
     const name = document.getElementById('investment-name').value.trim();
     const amount = limparValorMoeda(document.getElementById('investment-amount').value);
     const yieldPct = parseFloat(document.getElementById('investment-yield')?.value || '') || null;
@@ -2045,7 +2098,7 @@ window.abrirSheetAdicionar = () => {
     if (!sheet) return;
     // 4.3: a data volta a ser hoje toda vez que a ficha abre.
     const dataInput = document.getElementById('date');
-    if (dataInput) dataInput.valueAsDate = new Date();
+    if (dataInput) definirDataHoje(dataInput);
     sincronizarParcelamento();
     sheet.hidden = false;
     requestAnimationFrame(() => { sheet.classList.add('open'); back?.classList.add('open'); });
@@ -2177,7 +2230,7 @@ const TOUR_STEPS = [
     { tab: 'overview', sel: '#hero-saldo', title: 'Seu saldo, ao vivo', text: 'Este é o saldo do mês selecionado. Troque o mês no seletor acima e veja o valor contar até o novo total — tudo anima na hora.' },
     { tab: 'overview', sel: '#simulador-card', title: 'Simulador de gastos', text: 'Arraste os controles e veja a sobra do mês mudar na hora. Dá para preencher com os valores do seu mês atual.' },
     { tab: 'overview', sel: '#lineChart', title: 'Gráficos que respondem ao toque', text: 'Toque num ponto do gráfico para ver o gasto daquele dia. Na rosca ao lado, toque numa fatia para ver o total da categoria.' },
-    { tab: 'overview', sel: '.glass-nav .fab-add, #side-rail .fab-add', title: 'Adicionar movimentação', text: 'O botão + abre a ficha para adicionar uma entrada ou saída em 3 passos, com parcelamento no cartão quando for o caso.' },
+    { tab: 'overview', sel: '#fab-add-nav, #fab-add-rail', title: 'Adicionar movimentação', text: 'O botão + abre a ficha para adicionar uma entrada ou saída em 3 passos, com parcelamento no cartão quando for o caso.' },
     { tab: 'goals', sel: '#configurador-sonho', title: 'Monte o plano da sua meta', text: 'Escolha o sonho, o valor e o prazo — o app mostra quanto guardar por mês e por semana, antes de salvar.' },
     { tab: 'plan', sel: '#pro-btn', title: 'Plano e compartilhamento', text: 'Aqui fica o plano e com quem você compartilha a carteira. O Pro é só demonstração, nada é cobrado. Fim do tour — toque em Pular tour quando quiser e explore a demonstração à vontade.' },
 ];
@@ -2214,6 +2267,9 @@ function gerarDadosDemo() {
 function entrarDemo() {
     if (modoDemo) return;
     modoDemo = true;
+    // 4.4: lembra que a demo estava aberta — voltar de Saúde/Testes
+    // recarrega a página e a demo (estado em memória) se perdia.
+    try { sessionStorage.setItem('mw-demo', '1'); } catch (e) {}
     atualizarPlanoUI(); // selo vira "Pro (demo)" enquanto durar a demo
     dadosReaisBackup = {
         tx: allTransactions.slice(), dreams: allDreams.slice(), goals: allGoals.slice(),
@@ -2257,6 +2313,7 @@ window.sairDemo = () => {
     if (!modoDemo && !tourAtivo) return;
     tourAtivo = false;
     modoDemo = false;
+    try { sessionStorage.removeItem('mw-demo'); } catch (e) {}
     atualizarPlanoUI(); // selo volta ao plano real da conta ("Pro" ou "Gratuito")
     document.getElementById('tour-overlay')?.classList.add('hidden');
     document.getElementById('demo-banner')?.classList.add('hidden');
@@ -2297,7 +2354,9 @@ function alvoVisivel(seletor) {
         const cs = getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') return false;
         const r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0;
+        // 4.4: tem que estar dentro da janela — um alvo fora da tela não serve.
+        if (r.width <= 0 || r.height <= 0) return false;
+        return r.left < window.innerWidth && r.top < window.innerHeight && r.right > 0 && r.bottom > 0;
     }) || null;
 }
 
@@ -2343,7 +2402,12 @@ function mostrarPassoTour() {
     // desenhado na posição do elemento fora da tela (passos 2, 3 e 5) e
     // ficava invisível. Espera a rolagem suave terminar antes de medir.
     const alvo = alvoVisivel(step.sel);
-    if (alvo) alvo.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+    // 4.4: não rola a página para alvos fixos (o botão + da barra/sidebar):
+    // o scrollIntoView rolava o documento e o anel do passo 4 ficava
+    // parado no gráfico do passo 3. Posiciona o anel na hora e de novo
+    // depois da animação, para ele nunca ficar no passo anterior.
+    if (alvo && getComputedStyle(alvo).position !== 'fixed') alvo.scrollIntoView({ behavior: REDUCED_MOTION ? 'auto' : 'smooth', block: 'center' });
+    posicionarTour();
     setTimeout(posicionarTour, REDUCED_MOTION ? 80 : 550);
 }
 

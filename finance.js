@@ -123,7 +123,12 @@ export function planDream(target, saved = 0, months = 12) {
   const s = Math.max(0, Number(saved) || 0);
   const m = Math.max(0, Math.floor(Number(months) || 0));
   const remaining = Math.max(0, Math.round((t - s) * 100) / 100);
-  if (remaining <= 0) return { target: t, saved: s, remaining: 0, months: m, monthly: 0, weekly: 0, reached: true, finishLabel: 'já alcançada' };
+  // "Já alcançada" só existe com alvo maior que zero e guardado >= alvo:
+  // antes, alvo 0 e guardado 0 davam remaining 0 e a meta aparecia como
+  // alcançada — e com os valores lidos errado pela máscara antiga o plano
+  // também marcava alcançada sem estar.
+  if (t > 0 && s >= t) return { target: t, saved: s, remaining: 0, months: m, monthly: 0, weekly: 0, reached: true, finishLabel: 'já alcançada' };
+  if (t <= 0) return { target: t, saved: s, remaining: 0, months: m, monthly: 0, weekly: 0, reached: false, finishLabel: null };
   if (m <= 0) return { target: t, saved: s, remaining, months: m, monthly: 0, weekly: 0, reached: false, finishLabel: null };
   const monthly = Math.round((remaining / m) * 100) / 100;
   const weekly = Math.round((monthly * 12 / 52) * 100) / 100;
@@ -148,18 +153,49 @@ export function simulateBudget(income, expenses = {}) {
   return { income: inc, expenses: cats, totalExpenses, leftover, leftoverPct, yearly: Math.round(leftover * 12 * 100) / 100 };
 }
 
-// Lê o valor de um campo com a máscara de moeda do app (dígitos = centavos).
-// A máscara formata no `keyup`, mas o evento `input` dispara antes dela —
-// por isso a prévia ao vivo lia o valor transitório e ficava 10x menor
-// (ex.: "R$ 100,000" lido como 100 em vez de 1000). Lendo só os dígitos e
-// dividindo por 100, o resultado é o mesmo antes e depois da máscara:
-// "R$ 1.000,00" -> 1000; "R$ 0,50" -> 0.5; "50" -> 0.5.
+// Lê o valor de um campo em reais (4.4): "50" vale R$ 50,00 — não R$ 0,50.
+// A leitura antiga tratava os dígitos como centavos ("50" -> 0,5) e a
+// máscara de digitação reformatava o próprio "R$ 5,00" a cada tecla, então
+// o dígito seguinte sumia ("50" virava R$ 5,00, "1000" virava R$ 1,00).
+// Agora tudo é lido em reais: "R$ 1.000,00" -> 1000, "50" -> 50,
+// "R$ 0,50" -> 0,5. O valor transitório "R$ 100,000" (máscara antiga)
+// não existe mais: a máscara nova nunca produz isso.
 export function parseValorDigitado(raw) {
   if (raw == null) return 0;
   if (typeof raw === 'number') return Math.max(0, raw);
-  const digits = String(raw).replace(/\D/g, '');
-  if (!digits) return 0;
-  return Math.round(Number(digits)) / 100;
+  let s = String(raw).replace(/R\$\s*/g, '').trim().replace(/\s/g, '');
+  if (!s) return 0;
+  if (s.includes(',')) {
+    const [i, c = ''] = s.split(',');
+    const inteiro = Number((i || '0').replace(/\./g, '')) || 0;
+    const centavos = Number((c.replace(/\D/g, '') + '00').slice(0, 2)) || 0;
+    return Math.round((inteiro + centavos / 100) * 100) / 100;
+  }
+  return Number(s.replace(/\./g, '').replace(/\D/g, '')) || 0;
+}
+
+// Formata o que o usuário está digitando, sem inventar centavos (4.4):
+// enquanto digita, "5" vira "R$ 5" e "50" vira "R$ 50" — sem o ",00"
+// grudado, que fazia o dígito seguinte sumir ao reformar o próprio
+// valor. Se digitar "," os centavos seguem o que foi digitado
+// ("50,9" -> "R$ 50,9"; o ",90" completo só aparece ao sair do campo).
+// Ponto com 1-2 dígitos no fim ("50.90") vale como decimal, como antes;
+// ponto de milhar ("1.000") continua sendo milhar.
+export function mascararValorReais(raw) {
+  if (raw == null) return '';
+  let s = String(raw).replace(/R\$\s*/g, '').trim();
+  if (!s) return '';
+  if (!s.includes(',') && /\.\d{1,2}$/.test(s)) s = s.replace(/\.(\d{1,2})$/, ',$1');
+  if (s.includes(',')) {
+    const [i, c = ''] = s.split(',');
+    const digitos = (i || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+    const inteiro = digitos === '' ? '0' : digitos;
+    const centavos = c.replace(/\D/g, '').slice(0, 2);
+    return 'R$ ' + Number(inteiro).toLocaleString('pt-BR') + (centavos ? ',' + centavos : ',');
+  }
+  const digitos = s.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
+  if (!digitos) return '';
+  return 'R$ ' + Number(digitos).toLocaleString('pt-BR');
 }
 
 // ================= Pacotes 1-3 + camada local =================
@@ -328,7 +364,7 @@ export function attentionItems({ transactions = [], goals = [], recurring = [], 
   for (const r of recurring.filter(x => x.active !== false)) {
     const due = dueDateForMonth(r.day, now.getFullYear(), now.getMonth());
     const d = daysUntil(due, now);
-    if (d >= 0 && d <= 3) items.push({ type: 'due', title: 'Conta vencendo', detail: `${r.desc} vence em ${d === 0 ? 'hoje' : d + ' dia(s)'} — ${formatBRL(r.amount)}.` });
+    if (d >= 0 && d <= 3) items.push({ type: 'due', title: 'Conta vencendo', detail: `${r.desc} ${d === 0 ? 'vence hoje' : 'vence em ' + d + ' dia(s)'} — ${formatBRL(r.amount)}.` });
   }
   return items;
 }

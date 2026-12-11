@@ -5,7 +5,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
-  planDream, simulateBudget, parseValorDigitado, projectMonthEnd, rotuloPlano,
+  planDream, simulateBudget, parseValorDigitado, mascararValorReais, projectMonthEnd, rotuloPlano,
 } from './finance.js';
 
 let pass = 0;
@@ -261,18 +261,66 @@ ok('planDream: caso do teste — alvo 12000, guardado 1000, 12 meses', () => {
 
 ok('parseValorDigitado: lê o valor formatado pela máscara', () => {
   assert.equal(parseValorDigitado('R$ 1.000,00'), 1000);
+  assert.equal(parseValorDigitado('50'), 50);
+  assert.equal(parseValorDigitado('R$ 50,00'), 50);
+  assert.equal(parseValorDigitado('2000'), 2000);
   assert.equal(parseValorDigitado('R$ 0,50'), 0.5);
   assert.equal(parseValorDigitado('R$ 12.000,00'), 12000);
 });
 
-ok('parseValorDigitado: mesmo resultado antes da máscara formatar', () => {
-  // O evento `input` dispara antes do `keyup` da máscara: o campo ainda
-  // mostra o valor transitório ("R$ 100,000") e a prévia lia só 100.
-  assert.equal(parseValorDigitado('R$ 100,000'), 1000);
-  assert.equal(parseValorDigitado('R$ 10,000'), 100);
+ok('parseValorDigitado: vazio e nulo valem zero', () => {
   assert.equal(parseValorDigitado(''), 0);
   assert.equal(parseValorDigitado(null), 0);
-  assert.equal(parseValorDigitado('50'), 0.5);
+  assert.equal(parseValorDigitado('R$ 0,00'), 0);
+});
+
+ok('mascararValorReais: digitar em reais sem perder dígito (bug da 4.3)', () => {
+  // A máscara antiga reformatava o próprio "R$ 5,00" e o dígito seguinte
+  // sumia: digitar "50" mostrava R$ 5,00; "1000" mostrava R$ 1,00.
+  assert.equal(mascararValorReais('5'), 'R$ 5');
+  assert.equal(mascararValorReais('50'), 'R$ 50');
+  assert.equal(mascararValorReais('100'), 'R$ 100');
+  assert.equal(mascararValorReais('1000'), 'R$ 1.000');
+  assert.equal(mascararValorReais('2000'), 'R$ 2.000');
+  assert.equal(mascararValorReais('50,9'), 'R$ 50,9');
+  assert.equal(mascararValorReais('50,90'), 'R$ 50,90');
+  assert.equal(mascararValorReais('50.90'), 'R$ 50,90');
+  assert.equal(mascararValorReais(''), '');
+});
+
+ok('mascararValorReais + parseValorDigitado: ida e volta em reais', () => {
+  for (const v of [5, 50, 100, 1000, 2000, 50.9]) {
+    assert.equal(parseValorDigitado(mascararValorReais(String(v).replace('.', ','))), v);
+  }
+  assert.equal(parseValorDigitado(mascararValorReais('50,00')), 50);
+});
+
+ok('planDream: sem alvo não é "já alcançada" (bug da 4.3)', () => {
+  assert.equal(planDream(0, 0, 12).reached, false);
+  assert.equal(planDream(0, 5, 12).reached, false);
+  assert.equal(planDream(3, 1, 12).reached, false);
+  assert.equal(planDream(3, 1, 12).remaining, 2);
+  assert.equal(planDream(3, 3, 12).reached, true);
+});
+
+ok('totais da demonstração batem: herói, lista e simulador usam a mesma base', () => {
+  // Dados de exemplo da demo: entradas 6000, saídas 2674, saldo 3326.
+  // O simulador da 4.3 somava só 2455 porque não tinha a categoria Saúde.
+  const tx = [
+    { amount: 5200, category: 'salary' }, { amount: 800, category: 'freelance' },
+    { amount: -620, category: 'food' }, { amount: -1200, category: 'home' },
+    { amount: -180, category: 'transport' }, { amount: -55, category: 'leisure' },
+    { amount: -120, category: 'health' }, { amount: -240, category: 'food' },
+    { amount: -160, category: 'home' }, { amount: -99, category: 'health' },
+  ];
+  const t = calcTotals(tx);
+  assert.equal(t.income, 6000);
+  assert.equal(t.expense, 2674);
+  assert.equal(t.balance, 3326);
+  const porCat = expenseByCategory(tx);
+  assert.equal(porCat.reduce((s, c) => s + c.amount, 0), t.expense);
+  const sim = simulateBudget(t.income, Object.fromEntries(porCat.map(c => [c.category, c.amount])));
+  assert.equal(sim.totalExpenses, t.expense);
 });
 
 ok('simulateBudget: sobra, % guardada e projeção de 12 meses', () => {

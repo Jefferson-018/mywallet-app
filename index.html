@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWallet 4.3.1</title>
+    <title>MyWallet 4.4</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -91,7 +91,7 @@
         .section-head .icon-box .lucide{width:1.25rem;height:1.25rem}
         .step-dot{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:9999px;background:var(--lime);color:#0B0D10;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center}
         /* sidebar fina (desktop) — ancorada ABAIXO do cabeçalho (h-16 64px + borda 1px = 65px): antes era top:0 com padding-top:76px e o ícone do topo ficava parcialmente cortado sob o cabeçalho ao rolar no PC; z-index 60 (acima do nav z-50) para nunca ficar por baixo dele */
-        #side-rail{position:fixed;left:0;top:65px;bottom:0;width:64px;z-index:60;display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 0 16px;background:var(--surface);border-right:1px solid var(--line)}
+        #side-rail{position:fixed;left:0;top:65px;bottom:0;width:76px;z-index:60;display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 0 16px;background:var(--surface);border-right:1px solid var(--line)}
         @media(min-width:768px){#side-rail{display:flex}}
         .rail-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .2s}
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
@@ -228,7 +228,7 @@
         .evo-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
         .evo-toggle-btn{min-height:44px;padding:10px 16px;border-radius:999px;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer}
         .evo-toggle-btn.active{background:var(--lime);color:#0B0D10;border-color:var(--lime)}
-        /* ============ MyWallet 4.3.1 — sem barra rápida duplicada; anel herói, rótulos, botões unificados ============ */
+        /* ============ MyWallet 4.4 — máscara em reais, tour no +, demo restaurada, simulador completo ============ */
         .hero-ring-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
         .hero-ring-hero .hero-rule{margin:0}
         .hero-ring-big{position:relative;width:190px;height:190px;flex:none;cursor:pointer}
@@ -239,16 +239,18 @@
         .hero-ring-value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:22px}
         .hero-ring-value #display-total{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(1.2rem,5.5vw,1.6rem);line-height:1.05;letter-spacing:-.02em;color:var(--lime-ink);overflow-wrap:anywhere}
         .hero-ring-value #hero-ring-pct{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.7rem;line-height:1.05;color:var(--text)}
-        .hero-ring-sub{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+        .hero-ring-sub{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
         @media(max-width:480px){.hero-ring-big{width:168px;height:168px}.hero-ring-big svg{width:168px;height:168px}}
         @media(max-width:480px){.hero-ring-value{padding:14px}.hero-ring-value #display-total{font-size:1.15rem}}
         /* navegação com rótulos: a lateral do PC era só ícones */
-        .rail-btn{flex-direction:column;width:52px;height:52px;gap:2px}
-        .rail-label{font-size:.55rem;font-weight:600;line-height:1;color:var(--muted)}
+        .rail-btn{flex-direction:column;width:60px;height:52px;gap:2px}
+        .rail-label{font-size:.52rem;font-weight:600;line-height:1.15;color:var(--muted);text-align:center}
         .rail-btn.active .rail-label{color:var(--lime-ink)}
         /* botões unificados: pílulas e ícones com cara de botão, 44px */
         .mini-btn{min-height:44px;padding:.6rem .95rem;font-size:.8rem}
         .icon-btn{width:44px;height:44px;min-width:44px}
+        /* 4.4: o centro da rosca fica longe da borda (o texto encostava nela) */
+        #donut-center{padding:0 24%}
         /* rótulo do "+" na barra inferior */
         .fab-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
         .fab-label{font-size:.52rem;font-weight:600;color:var(--muted);line-height:1.2;white-space:nowrap}
@@ -284,7 +286,8 @@
             if (box && txt) { txt.textContent = 'O app demorou para carregar. Verifique sua conexão e recarregue a página.'; box.classList.remove('hidden'); }
         }, 8000);
     </script>
-    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2"></div>
+    <!-- 4.4: os avisos nascem abaixo do cabeçalho (era top-4 e cobria o menu) -->
+    <div id="toast-container" class="fixed right-4 z-[100] flex flex-col gap-2" style="top:76px"></div>
 
     <div id="login-screen" class="fixed inset-0 z-[60] app-bg flex items-center justify-center hidden">
         <div class="max-w-md w-full p-8 text-center fade-in">
@@ -324,6 +327,7 @@
             <h3 class="text-xl font-bold mb-4 flex items-center gap-2 accent-text"><i data-lucide="pencil"></i> Editar Transação</h3>
             <form id="edit-form" class="space-y-4">
                 <input type="hidden" id="edit-id">
+                <p id="edit-demo-aviso" hidden class="text-xs font-bold rounded-xl px-3 py-2" style="background:rgba(168,201,58,.12);color:var(--lime-ink)">Na demonstração, este formulário é só para ver — nada aqui é salvo.</p>
                 <div>
                     <label for="edit-desc" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Descrição</label>
                     <input type="text" id="edit-desc" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
@@ -513,7 +517,7 @@
             <button type="button" class="rail-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-label="Cartões" title="Cartões"><i data-lucide="credit-card"></i><span class="rail-label">Cartões</span></button>
             <button type="button" class="rail-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-label="Metas e contas" title="Metas e contas"><i data-lucide="target"></i><span class="rail-label">Metas</span></button>
             <button type="button" class="rail-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-label="Plano" title="Plano"><i data-lucide="crown"></i><span class="rail-label">Plano</span></button>
-            <button type="button" class="fab-add" style="margin-top:auto" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação" title="Adicionar"><i data-lucide="plus"></i></button>
+            <div style="margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px"><button type="button" id="fab-add-rail" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação" title="Adicionar"><i data-lucide="plus"></i></button><span class="rail-label">Adicionar</span></div>
         </aside>
 
         <div id="shared-banner" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
@@ -530,7 +534,7 @@
             </div>
         </div>
 
-        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-40 md:pb-12 md:pl-24 space-y-8">
+        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-40 md:pb-12 md:pl-28 space-y-8">
             <div class="mw-card flex flex-wrap items-center gap-3 px-4 py-3">
                 <label for="month-filter" class="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4"></i> Mês</label>
                 <select id="month-filter" class="px-3 py-1 mw-input border dark:border-gray-600 rounded-lg text-sm dark:text-white cursor-pointer" aria-label="Filtro"></select>
@@ -552,7 +556,7 @@
                     <div class="hero-rule" aria-hidden="true"></div>
                     <div class="hero-ring-big" id="hero-ring-big" role="button" tabindex="0" aria-label="Saldo do mês. Toque para ver o percentual guardado." title="Toque para ver o percentual guardado">
                         <svg viewBox="0 0 190 190" width="190" height="190" aria-hidden="true"><circle class="ring-track" cx="95" cy="95" r="84"/><circle id="hero-ring-fg" class="ring-fg" cx="95" cy="95" r="84"/></svg>
-                        <div class="hero-ring-value"><b id="display-total" class="num">R$ 0,00</b><b id="hero-ring-pct" hidden>0%</b><span class="hero-ring-sub">guardado neste mês</span></div>
+                        <div class="hero-ring-value"><b id="display-total" class="num">R$ 0,00</b><b id="hero-ring-pct" hidden>0%</b><span class="hero-ring-sub">guardado no mês</span></div>
                     </div>
                     <p class="text-sm" style="color:var(--text)"><b id="hero-saved-pct">0%</b> da renda guardada neste mês</p>
                 </div>
@@ -606,19 +610,27 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8">
                         <div>
                             <div class="sim-row"><label for="sim-renda" class="text-sm font-bold dark:text-gray-200">Renda do mês</label><b id="sim-renda-val" class="text-sm num" style="color:var(--lime-ink)">R$ 0,00</b></div>
-                            <input id="sim-renda" type="range" min="0" max="20000" step="50" value="0" class="mw-range" aria-label="Renda do mês">
+                            <input id="sim-renda" type="range" min="0" max="20000" step="10" value="0" class="mw-range" aria-label="Renda do mês">
                             <div class="sim-row"><label for="sim-food" class="text-sm font-bold dark:text-gray-200">Alimentação</label><b id="sim-food-val" class="text-sm num">R$ 800,00</b></div>
                             <input id="sim-food" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com alimentação">
                             <div class="sim-row"><label for="sim-transport" class="text-sm font-bold dark:text-gray-200">Transporte</label><b id="sim-transport-val" class="text-sm num">R$ 300,00</b></div>
                             <input id="sim-transport" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com transporte">
                             <div class="sim-row"><label for="sim-home" class="text-sm font-bold dark:text-gray-200">Casa</label><b id="sim-home-val" class="text-sm num">R$ 1.200,00</b></div>
                             <input id="sim-home" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com casa">
+                            <div class="sim-row"><label for="sim-education" class="text-sm font-bold dark:text-gray-200">Educação</label><b id="sim-education-val" class="text-sm num">R$ 0,00</b></div>
+                            <input id="sim-education" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com educação">
                         </div>
                         <div>
                             <div class="sim-row"><label for="sim-leisure" class="text-sm font-bold dark:text-gray-200">Lazer</label><b id="sim-leisure-val" class="text-sm num">R$ 200,00</b></div>
                             <input id="sim-leisure" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com lazer">
+                            <div class="sim-row"><label for="sim-health" class="text-sm font-bold dark:text-gray-200">Saúde</label><b id="sim-health-val" class="text-sm num">R$ 0,00</b></div>
+                            <input id="sim-health" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com saúde">
                             <div class="sim-row"><label for="sim-other" class="text-sm font-bold dark:text-gray-200">Outros</label><b id="sim-other-val" class="text-sm num">R$ 100,00</b></div>
                             <input id="sim-other" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Outros gastos">
+                            <div class="sim-row"><label for="sim-shopping" class="text-sm font-bold dark:text-gray-200">Compras</label><b id="sim-shopping-val" class="text-sm num">R$ 0,00</b></div>
+                            <input id="sim-shopping" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com compras">
+                            <div class="sim-row"><label for="sim-invest" class="text-sm font-bold dark:text-gray-200">Investimento</label><b id="sim-invest-val" class="text-sm num">R$ 0,00</b></div>
+                            <input id="sim-invest" type="range" min="0" max="5000" step="10" value="0" class="mw-range" aria-label="Gasto com investimento">
                             <div class="mt-4 p-4 rounded-2xl" style="background:var(--surface2)">
                                 <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--muted)">Sobra no mês</p>
                                 <p id="sim-sobra" class="num font-display font-bold text-3xl" style="color:var(--lime-ink)">R$ 0,00</p>
@@ -658,7 +670,7 @@
                     <h3 class="text-lg font-bold text-[var(--text)] mb-4">Por Categoria</h3>
                     <div class="flex-1 relative flex items-center justify-center min-h-[200px]">
                         <canvas id="expenseChart"></canvas>
-                        <div id="donut-center" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center"><b id="donut-total" class="num text-lg" style="color:var(--text)">R$ 0,00</b><span class="text-xs" style="color:var(--muted)">em saídas no mês</span></div>
+                        <div id="donut-center" class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center"><b id="donut-total" class="num text-lg" style="color:var(--text)">R$ 0,00</b><span class="text-xs" style="color:var(--muted)">saídas no mês</span></div>
                         <div id="no-data-msg" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 hidden"><span class="text-sm">Sem dados</span></div>
                     </div>
                     <p id="donut-detail" class="text-sm mt-3 text-center" style="color:var(--muted)">Toque numa fatia para ver o total da categoria.</p>
@@ -959,7 +971,7 @@
         <div class="nav-grid">
             <button type="button" class="bottom-nav-btn nav-wide active" data-tab="overview" onclick="mostrarAba('overview')" aria-selected="true"><i data-lucide="layout-dashboard"></i><span class="nav-label">Visão geral</span></button>
             <button type="button" class="bottom-nav-btn nav-wide" data-tab="transactions" onclick="mostrarAba('transactions')" aria-selected="false"><i data-lucide="list"></i><span class="nav-label">Transações</span></button>
-            <div class="fab-wrap"><button type="button" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação"><i data-lucide="plus"></i></button><span class="fab-label">Adicionar</span></div>
+            <div class="fab-wrap"><button type="button" id="fab-add-nav" class="fab-add" onclick="abrirSheetAdicionar()" aria-label="Adicionar movimentação"><i data-lucide="plus"></i></button><span class="fab-label">Adicionar</span></div>
             <button type="button" class="bottom-nav-btn" data-tab="cards" onclick="mostrarAba('cards')" aria-selected="false"><i data-lucide="credit-card"></i><span class="nav-label">Cartões</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="goals" onclick="mostrarAba('goals')" aria-selected="false"><i data-lucide="target"></i><span class="nav-label">Metas</span></button>
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i><span class="nav-label">Plano</span></button>
@@ -1103,6 +1115,7 @@
                         <input type="date" id="transfer-date" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
                     </div>
                 </div>
+                <p id="transfer-aviso" hidden class="text-xs font-bold" style="color:var(--expense)">Você só tem uma conta. Crie outra conta para poder transferir.</p>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalTransferencia()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
                     <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Transferir</button>
@@ -1198,8 +1211,8 @@
         </div>
     </div>
 
-    <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-24 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.3.1
+    <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-28 text-center text-xs muted-text">
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.4
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>

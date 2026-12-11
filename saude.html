@@ -8,7 +8,7 @@
 </head>
 <body>
 <h1>MyWallet — Saúde do app</h1>
-<p class="muted">Versão 4.3.1 · App estático, sem build · Firebase (projeto cashflow-app-59115) · Deploy Vercel</p>
+<p class="muted">Versão 4.4 · App estático, sem build · Firebase (projeto cashflow-app-59115) · Deploy Vercel</p>
 <h2>Arquivos do app</h2>
 <ul id="files"><li>Verificando...</li></ul>
 <h2>Funcionalidades</h2>
@@ -27,19 +27,35 @@
 </ul>
 <p><a href="index.html">Voltar ao app</a></p>
 <script>
+// 4.4: cada arquivo atualiza a própria linha ao responder, e um limite de
+// 5 segundos marca o que não respondeu — antes a lista inteira esperava
+// todos os arquivos e ficava presa em "Verificando..." se um travava.
 (async () => {
   const ul = document.getElementById('files');
   const files = ['index.html', 'app.js', 'firebase.js', 'finance.js'];
-  const rows = [];
+  ul.innerHTML = files.map(f => `<li data-arquivo="${f}">Verificando ${f}...</li>`).join('');
+  const limite = setTimeout(() => {
+    ul.querySelectorAll('li[data-arquivo]').forEach(li => {
+      if (li.dataset.estado !== 'ok') {
+        li.className = 'erro';
+        li.textContent = 'Não verificado (tempo esgotado) — ' + li.dataset.arquivo;
+      }
+    });
+  }, 5000);
   for (const f of files) {
+    const li = ul.querySelector(`li[data-arquivo="${f}"]`);
     try {
       const r = await fetch(f, { cache: 'no-store' });
-      rows.push(`<li class="${r.ok ? 'ok' : 'erro'}">${r.ok ? 'OK' : 'ERRO ' + r.status} — ${f}</li>`);
+      li.dataset.estado = r.ok ? 'ok' : 'erro';
+      li.className = r.ok ? 'ok' : 'erro';
+      li.textContent = `${r.ok ? 'OK' : 'ERRO ' + r.status} — ${f}`;
     } catch (e) {
-      rows.push(`<li class="erro">ERRO — ${f} (${e.message})</li>`);
+      li.dataset.estado = 'erro';
+      li.className = 'erro';
+      li.textContent = `ERRO — ${f} (${e.message})`;
     }
   }
-  ul.innerHTML = rows.join('');
+  clearTimeout(limite);
 })();
 </script>
 </body>
