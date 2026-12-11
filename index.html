@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWallet 4.3</title>
+    <title>MyWallet 4.3.1</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -228,12 +228,7 @@
         .evo-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
         .evo-toggle-btn{min-height:44px;padding:10px 16px;border-radius:999px;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer}
         .evo-toggle-btn.active{background:var(--lime);color:#0B0D10;border-color:var(--lime)}
-        #quickbar{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;z-index:45;width:min(480px,calc(100vw - 24px));display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:10px 12px 10px 16px;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
-        #quickbar .quickbar-label{display:block;font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-        #quickbar-saldo{font-size:1.05rem;font-weight:800;color:var(--lime-ink);font-variant-numeric:tabular-nums}
-        .quickbar-btn{min-height:44px;padding:10px 18px;border-radius:999px;font-weight:800}
-        @media(min-width:768px){#quickbar{display:none!important}}
-        /* ============ MyWallet 4.3 — anel herói, rótulos, botões unificados ============ */
+        /* ============ MyWallet 4.3.1 — sem barra rápida duplicada; anel herói, rótulos, botões unificados ============ */
         .hero-ring-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
         .hero-ring-hero .hero-rule{margin:0}
         .hero-ring-big{position:relative;width:190px;height:190px;flex:none;cursor:pointer}
@@ -254,8 +249,6 @@
         /* botões unificados: pílulas e ícones com cara de botão, 44px */
         .mini-btn{min-height:44px;padding:.6rem .95rem;font-size:.8rem}
         .icon-btn{width:44px;height:44px;min-width:44px}
-        /* barra rápida não encosta no "+" elevado: sobe de 86px para 118px */
-        #quickbar{bottom:118px}
         /* rótulo do "+" na barra inferior */
         .fab-wrap{display:flex;flex-direction:column;align-items:center;gap:1px;flex:0 0 auto}
         .fab-label{font-size:.52rem;font-weight:600;color:var(--muted);line-height:1.2;white-space:nowrap}
@@ -972,10 +965,6 @@
             <button type="button" class="bottom-nav-btn" data-tab="plan" onclick="mostrarAba('plan')" aria-selected="false"><i data-lucide="crown"></i><span class="nav-label">Plano</span></button>
         </div>
     </nav>
-    <div id="quickbar" hidden>
-        <div class="min-w-0"><span class="quickbar-label">Saldo</span><b id="quickbar-saldo" class="num">R$ 0,00</b></div>
-        <button type="button" onclick="abrirSheetAdicionar()" class="btn-brand quickbar-btn">+ Lançar</button>
-    </div>
     </div>
 
     <div id="goal-modal" class="hidden fixed inset-0 z-[70] bg-black/50 flex items-center justify-center backdrop-blur-sm">
@@ -1210,7 +1199,7 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-24 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.3
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.3.1
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>

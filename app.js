@@ -867,10 +867,6 @@ function renderValues(transactions) {
     if (ringFg) ringFg.style.strokeDashoffset = String(CIRC * (1 - guardado / 100));
     if (ringPct) ringPct.textContent = guardado + '%';
     if (savedPct) savedPct.textContent = guardado + '%';
-    const qb = document.getElementById('quickbar-saldo');
-    if (qb) qb.textContent = format(total);
-    const quickbar = document.getElementById('quickbar');
-    if (quickbar && !appScreen.classList.contains('hidden')) quickbar.hidden = false;
     iniciarEntradaGSAP();
     const rotuloMes = document.getElementById('hero-month-label');
     if (rotuloMes && monthFilter?.value) rotuloMes.textContent = formatMonthLabel(monthFilter.value);
