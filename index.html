@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3EFE3">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C1A13">
-    <title>MyWallet 5.2</title>
+    <title>MyWallet 5.3</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -427,6 +427,28 @@
         /* cabeçalho não estoura no celular */
         .mw-nav .max-w-6xl{min-width:0}
         #user-name{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+        /* ============ MyWallet 5.3 — último ciclo pós-reteste ============ */
+        /* toasts no canto inferior: nunca sobre a faixa da demo nem sobre
+           "Sair da demonstração" (desktop e celular) */
+        #toast-container{top:auto;bottom:1.5rem;right:1.5rem;left:auto;max-width:min(92vw,380px)}
+        @media(max-width:767px){
+            #toast-container{bottom:calc(96px + env(safe-area-inset-bottom));right:.75rem;left:.75rem;max-width:none}
+        }
+        /* carrossel: respiro nas duas pontas, primeiro cartão inteiro ao
+           abrir, sem estourar a coluna do grid */
+        #tab-cards .grid>*{min-width:0}
+        #cards-container{max-width:100%;min-width:0;box-sizing:border-box;padding:16px 20px 20px;scroll-padding-inline:20px;scroll-snap-type:x proximity;justify-content:flex-start}
+        #cards-container::after{content:"";flex:0 0 1px}
+        #cards-container .bank-card-wrap{flex:0 0 min(86vw,340px);scroll-snap-align:start}
+        /* Transferir: habilitado é ação em latão; desabilitado é opaco,
+           sem sombra e sem cara de botão clicável */
+        .transfer-entry:not(:disabled){background:var(--brass);color:var(--brass-ink);border-color:transparent;box-shadow:0 8px 20px -8px rgba(201,163,92,.55)}
+        .transfer-entry:disabled,.transfer-submit:disabled{opacity:.45;filter:grayscale(.6);box-shadow:none;cursor:not-allowed;background:var(--surface2);color:var(--muted)}
+        .transfer-submit:not(:disabled){background:var(--brass);color:var(--brass-ink);box-shadow:0 8px 20px -8px rgba(201,163,92,.55)}
+        /* sair da demo: botão de verdade, alvo de 44px, sem sublinhado */
+        .demo-exit-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.6rem 1rem;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:.875rem;font-weight:700;cursor:pointer;white-space:nowrap;box-shadow:0 6px 16px -10px rgba(0,0,0,.45)}
+        .demo-exit-btn:active{transform:scale(.97)}
     </style>
 </head>
 <body class="transition-colors duration-300 relative">
@@ -454,7 +476,7 @@
         }, 8000);
     </script>
     <!-- 4.4: os avisos nascem abaixo do cabeçalho (era top-4 e cobria o menu) -->
-    <div id="toast-container" class="fixed right-4 z-[100] flex flex-col gap-2" style="top:76px"></div>
+    <div id="toast-container" class="fixed z-[100] flex flex-col gap-2"></div>
 
     <div id="login-screen" class="fixed inset-0 z-[60] app-bg flex items-center justify-center hidden">
         <div class="max-w-md w-full p-8 text-center fade-in">
@@ -540,7 +562,7 @@
             <p id="confirm-text" class="text-sm dark:text-gray-200"></p>
             <div class="flex gap-2 mt-5">
                 <button type="button" onclick="responderConfirmacao(false)" class="flex-1 py-3 rounded-xl font-bold" style="background:var(--surface2);color:var(--text)">Cancelar</button>
-                <button type="button" onclick="responderConfirmacao(true)" class="flex-1 py-3 rounded-xl font-bold text-white" style="background:var(--expense)">Sim, apagar</button>
+                <button type="button" id="confirm-ok-btn" onclick="responderConfirmacao(true)" class="flex-1 py-3 rounded-xl font-bold text-white" style="background:var(--expense)">Sim, apagar</button>
             </div>
         </div>
     </div>
@@ -738,7 +760,7 @@
         <div id="demo-banner" class="demo-banner hidden">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center gap-2 justify-between">
                 <p class="text-sm font-bold">Demonstração interativa: pode criar, editar e excluir — vale só nesta sessão, nada é salvo na sua conta.</p>
-                <button type="button" onclick="sairDemo()" class="text-sm font-bold underline shrink-0">Sair da demonstração</button>
+                <button type="button" onclick="sairDemo()" class="demo-exit-btn shrink-0">Sair da demonstração</button>
             </div>
         </div>
 
@@ -860,10 +882,10 @@
                     </div>
                     <p class="text-xs text-gray-400 mb-4">Saldo das suas contas + investimentos registrados manualmente. Nada é buscado em banco.</p>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div><p class="text-sm font-bold dark:text-gray-200 mb-2">Contas: <span id="patrimony-accounts">R$ 0,00</span></p><p class="text-xs text-gray-400">Gerencie as contas na aba Cartões.</p></div>
+                        <div><p class="text-sm font-bold dark:text-gray-200 mb-2">Contas:&nbsp;<span id="patrimony-accounts">R$ 0,00</span></p><p class="text-xs text-gray-400">Gerencie as contas na aba Cartões.</p></div>
                         <div>
                             <div class="flex justify-between items-center mb-2">
-                                <p class="text-sm font-bold dark:text-gray-200">Investimentos: <span id="patrimony-investments">R$ 0,00</span></p>
+                                <p class="text-sm font-bold dark:text-gray-200">Investimentos:&nbsp;<span id="patrimony-investments">R$ 0,00</span></p>
                                 <button onclick="abrirModalInvestimento()" class="owner-only btn-brand btn-action-pill"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo investimento</button>
                             </div>
                             <div id="investments-container"><p class="text-sm text-gray-400">Carregando...</p></div>
@@ -987,7 +1009,7 @@
                     </div>
                     <div id="csv-preview" class="mt-3"></div>
                     <button id="csv-confirm-btn" type="button" onclick="confirmarImportacaoCSV()" class="hidden mt-3 px-4 py-2 btn-brand text-sm font-bold rounded-xl">Importar lançamentos</button>
-                    <p class="text-xs text-gray-400 mt-2">Exemplo de arquivo: <span class="font-mono">extrato-exemplo.csv</span> — baixe no botão abaixo para testar.</p>
+                    <p class="text-xs text-gray-400 mt-2">Exemplo de arquivo:&nbsp;<span class="font-mono">extrato-exemplo.csv</span> — baixe no botão abaixo para testar.</p>
                     <button type="button" onclick="baixarCSVExemplo()" class="mt-1 mini-btn">Baixar CSV de exemplo</button>
                 </div>
                 <div class="lg:col-span-2 mw-card rounded-[20px] overflow-hidden">
@@ -1042,7 +1064,7 @@
                     <p class="text-xs text-gray-400 mb-4">Contas bancárias e carteira, com saldo de cada uma. Transferência entre contas não conta como gasto nem como receita.</p>
                     <div class="flex flex-wrap items-center gap-3 mb-3">
                         <p class="text-sm dark:text-gray-200">Saldo total em contas: <b id="accounts-total">R$ 0,00</b></p>
-                        <button onclick="abrirModalTransferencia()" class="owner-only mini-btn">Transferir entre contas</button>
+                        <button type="button" id="transfer-entry-btn" onclick="abrirModalTransferencia()" class="owner-only mini-btn transfer-entry">Transferir entre contas</button>
                     </div>
                     <div id="accounts-container"><p class="text-sm text-gray-400">Carregando...</p></div>
                 </div>
@@ -1172,7 +1194,7 @@
                 <div class="mw-card p-6 rounded-[20px]">
                     <h3 class="text-lg font-bold text-[var(--text)] mb-3">Como funciona o compartilhamento</h3>
                     <div class="space-y-3">
-                        <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">1</span><span>Ative o Pro (demonstração — nada é cobrado) no botão acima.</span></p>
+                        <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">1</span><span id="share-step-1">Ative o Pro (demonstração — nada é cobrado) no botão acima.</span></p>
                         <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">2</span><span>Digite o e-mail da pessoa com quem quer compartilhar e toque em Compartilhar.</span></p>
                         <p class="text-sm dark:text-gray-200 flex items-start gap-3"><span class="step-dot">3</span><span>A pessoa vê a sua carteira só para leitura: ela não consegue criar, editar nem apagar nada.</span></p>
                     </div>
@@ -1330,7 +1352,7 @@
                 <p id="transfer-aviso" hidden class="text-xs font-bold" style="color:var(--expense)">Você só tem uma conta. Crie outra conta para poder transferir.</p>
                 <div class="flex gap-3 mt-6">
                     <button type="button" onclick="fecharModalTransferencia()" class="flex-1 py-3 bg-gray-200 dark:bg-gray-600 rounded-xl hover:bg-gray-300 transition">Cancelar</button>
-                    <button type="submit" class="flex-1 py-3 btn-brand rounded-xl transition">Transferir</button>
+                    <button type="submit" id="transfer-submit-btn" class="flex-1 py-3 btn-brand transfer-submit rounded-xl transition">Transferir</button>
                 </div>
             </form>
         </div>
@@ -1424,7 +1446,7 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-28 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 5.2
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 5.3
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>

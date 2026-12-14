@@ -227,7 +227,7 @@ document.querySelectorAll('input[onkeyup^="formatarMoedaInput"]').forEach((el) =
 function atualizarHintValor(input, hintId) {
     const hint = document.getElementById(hintId);
     if (!hint || !input) return;
-    hint.textContent = `Valor lançado: ${formatBRL(limparValorMoeda(input.value))} · digite em reais: 50 = R$ 50,00`;
+    hint.textContent = `Valor lançado:&nbsp;${formatBRL(limparValorMoeda(input.value))} · digite em reais: 50 = R$ 50,00`;
 }
 document.getElementById('amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'amount-hint'));
 document.getElementById('edit-amount')?.addEventListener('input', (e) => atualizarHintValor(e.target, 'edit-amount-hint'));
@@ -698,6 +698,8 @@ function renderCards(cards) {
         </button>
     `;
     if (!activeWalletReadOnly) cardsContainer.innerHTML += addBtnHtml;
+    // 5.3: abre no primeiro cartão inteiro, sem fatia cortada na esquerda
+    cardsContainer.scrollLeft = 0;
     const cardsEmpty = document.getElementById('cards-empty');
     if (cardsEmpty) cardsEmpty.hidden = cards.length > 0;
     if(window.lucide) lucide.createIcons();
@@ -741,13 +743,22 @@ function ligarTiltCartoes() {
 // o diálogo nativo não aparece em navegador in-app nem em automação, e o
 // toque na lixeira parecia não fazer nada. Retorna true só se tocar em Sim.
 let confirmarResolver = null;
-window.confirmarAcao = (texto, titulo = 'Confirmar') => {
+window.confirmarAcao = (texto, titulo = 'Confirmar', opcoes = {}) => {
     return new Promise((resolve) => {
         confirmarResolver = resolve;
         const modal = document.getElementById('confirm-modal');
         if (!modal) { resolve(window.confirm(texto)); return; }
         document.getElementById('confirm-title').textContent = titulo;
         document.getElementById('confirm-text').textContent = texto;
+        // 5.3: o botão de confirmar diz a ação de verdade — pagar fatura
+        // não pode aparecer como "Sim, apagar" em vermelho de exclusão.
+        const okBtn = document.getElementById('confirm-ok-btn');
+        if (okBtn) {
+            const perigo = opcoes.perigo !== false;
+            okBtn.textContent = opcoes.okTexto || 'Sim, apagar';
+            okBtn.style.background = perigo ? 'var(--expense)' : 'var(--brass)';
+            okBtn.style.color = perigo ? '#fff' : 'var(--brass-ink)';
+        }
         modal.classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
     });
@@ -775,7 +786,7 @@ window.deletarItem = async (id) => {
 window.pagarFatura = async (id) => {
     const card = allCards.find(c => c.id === id);
     if (!card) return;
-    const ok = await confirmarAcao(`Marcar a fatura de ${card.name} (${formatBRL(card.bill || 0)}) como paga? Isso zera a fatura. Não lança despesa nova — a despesa já foi contada quando você comprou.`, 'Pagar fatura');
+    const ok = await confirmarAcao(`Marcar a fatura de ${card.name} (${formatBRL(card.bill || 0)}) como paga? Isso zera a fatura. Não lança despesa nova — a despesa já foi contada quando você comprou.`, 'Pagar fatura', { okTexto: 'Sim, marcar paga', perigo: false });
     if (!ok) return;
     if (emDemo()) { card.bill = 0; showToast('Fatura paga na demonstração!'); atualizarTudoLocal(); return; }
     try { await updateDoc(doc(db, "cards", id), { bill: 0 }); showToast('Fatura paga!'); }
@@ -924,12 +935,12 @@ function renderChartsInner(transactions) {
         if (donutTotal) donutTotal.textContent = formatBRL(c.amount);
         if (donutCenterLabel) donutCenterLabel.textContent = label;
         const det = document.getElementById('donut-detail');
-        if (det) det.innerHTML = `<b style="color:var(--text)">${esc(label)}: ${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
+        if (det) det.innerHTML = `<b style="color:var(--text)">${esc(label)}:&nbsp;${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
         document.querySelectorAll('#donut-legend .donut-legend-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === c.category));
     };
     const legendBox = document.getElementById('donut-legend');
     if (legendBox) {
-        legendBox.innerHTML = byCat.map((c, i) => `<button type="button" class="donut-legend-btn" data-cat="${esc(c.category)}" aria-label="Ver ${esc(categoryConfig[c.category]?.label || c.category)}: ${formatBRL(c.amount)}"><span class="donut-dot" style="background:${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}"></span>${esc(categoryConfig[c.category]?.label || c.category)} · ${formatBRL(c.amount)}</button>`).join('');
+        legendBox.innerHTML = byCat.map((c, i) => `<button type="button" class="donut-legend-btn" data-cat="${esc(c.category)}" aria-label="Ver ${esc(categoryConfig[c.category]?.label || c.category)}:&nbsp;${formatBRL(c.amount)}"><span class="donut-dot" style="background:${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}"></span>${esc(categoryConfig[c.category]?.label || c.category)} · ${formatBRL(c.amount)}</button>`).join('');
         legendBox.querySelectorAll('.donut-legend-btn').forEach(btn => btn.addEventListener('click', () => selecionarFatia(byCat.find(c => c.category === btn.dataset.cat))));
     }
     const detInicial = document.getElementById('donut-detail');
@@ -1028,14 +1039,14 @@ function renderChartsInner(transactions) {
                 const valor = expensesByDay[dia] || 0;
                 const mes = formatMonthLabel(monthFilter.value);
                 det.innerHTML = dia > 0
-                    ? `<b style="color:var(--text)">Dia ${dia} de ${mes}: ${formatBRL(valor)} em gastos.</b>`
+                    ? `<b style="color:var(--text)">Dia ${dia} de ${mes}:&nbsp;${formatBRL(valor)} em gastos.</b>`
                     : 'Toque num ponto do gráfico para ver o gasto daquele dia.';
             },
             scales: { y: { grid: { color: gridColor }, suggestedMax: Math.max(100, Math.max(...Object.values(expensesByDay)) * 1.25), ticks: { color: textColor, callback: (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) } }, x: { grid: { display: false }, ticks: { color: textColor, autoSkip: false, maxRotation: 0, callback: (v, i) => (i % 5 === 0 || i === diasNoMes - 1) ? String(i + 1) : '' } } },
             plugins: {
                 legend: { display: false },
                 datalabels: { display: false }, // Desativa labels no gráfico de linha pra não poluir
-                tooltip: { callbacks: { label: (ctx) => ` Dia ${ctx.label}: ${formatBRL(ctx.parsed.y)} em gastos` } }
+                tooltip: { callbacks: { label: (ctx) => ` Dia ${ctx.label}:&nbsp;${formatBRL(ctx.parsed.y)} em gastos` } }
             } 
         }
     });
@@ -1151,6 +1162,12 @@ function atualizarPlanoUI() {
         : 'Plano Gratuito: todas as funções de controle, metas e contas fixas. O Pro libera compartilhar a carteira.';
     const btn = document.getElementById('pro-btn');
     if (btn) btn.style.display = proAtivo ? 'none' : '';
+    // 5.3: com o Pro já ativo (demo), o passo 1 não manda tocar num
+    // botão de ativação que nem aparece.
+    const passo1 = document.getElementById('share-step-1');
+    if (passo1) passo1.textContent = proAtivo
+        ? 'O Pro (demonstração) já está ativo: o compartilhamento está liberado, nada é cobrado.'
+        : 'Ative o Pro (demonstração — nada é cobrado) no botão acima.';
 }
 
 function carregarPerfil(uid) {
@@ -1430,7 +1447,7 @@ window.exportarPDF = () => {
     const totals = calcTotals(filteredTransactions);
     const area = document.getElementById('print-area');
     area.innerHTML = `<h1>MyWallet — Relatório ${monthFilter?.value || ''}</h1>
-        <p>Entradas: ${formatBRL(totals.income)} · Saídas: ${formatBRL(totals.expense)} · Saldo: ${formatBRL(totals.balance)}</p>
+        <p>Entradas:&nbsp;${formatBRL(totals.income)} · Saídas:&nbsp;${formatBRL(totals.expense)} · Saldo:&nbsp;${formatBRL(totals.balance)}</p>
         <table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead><tbody>
         ${filteredTransactions.map(t => `<tr><td>${t.date}</td><td>${(t.desc || '').replace(/</g, '&lt;')}</td><td>${categoryConfig[t.category]?.label || t.category}</td><td>${formatBRL(t.amount)}</td></tr>`).join('')}
         </tbody></table><p>Gerado pelo MyWallet.</p>`;
@@ -1617,7 +1634,20 @@ function carregarContas(uid) {
     });
 }
 
+// 5.3: Transferir só parece ação quando dá para transferir. Com menos
+// de duas contas fica opaco, desabilitado e dizendo o que falta.
+function atualizarBotaoTransferencia() {
+    const entry = document.getElementById('transfer-entry-btn');
+    if (!entry) return;
+    const pode = allAccounts.length >= 2;
+    entry.disabled = !pode;
+    entry.textContent = pode ? 'Transferir entre contas' : 'Crie outra conta para transferir';
+    entry.setAttribute('aria-disabled', String(!pode));
+    entry.title = pode ? '' : 'É preciso ter pelo menos duas contas para transferir. Crie outra conta no botão Nova conta.';
+}
+
 function renderAccounts() {
+    atualizarBotaoTransferencia();
     const box = document.getElementById('accounts-container');
     const totalEl = document.getElementById('accounts-total');
     const total = allAccounts.reduce((s, x) => s + (Number(x.balance) || 0), 0);
@@ -1746,7 +1776,7 @@ function renderBudget() {
     const perto = cats.filter(([, v]) => v.planned > 0 && (v.spent / v.planned) >= 0.8);
     box.innerHTML = `
         ${perto.length ? `<div class="budget-warn" role="status">Perto do limite em ${perto.map(([c, v]) => `${categoryConfig[c]?.label || c} (${Math.round(v.spent / v.planned * 100)}%)`).join(', ')} — no ritmo atual o orçamento pode estourar.</div>` : ''}
-        <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado: <b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento: ' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta: ' + formatBRL(p.remaining)}</span></div>
+        <div class="flex justify-between text-sm mb-1"><span class="dark:text-gray-200">Total planejado:&nbsp;<b>${formatBRL(p.total)}</b></span><span class="${p.remaining < 0 ? 'text-red-500 font-bold' : 'text-emerald-600 font-bold'}">${p.remaining < 0 ? 'Acima do orçamento:\u00a0' + formatBRL(Math.abs(p.remaining)) : 'Ainda resta:\u00a0' + formatBRL(p.remaining)}</span></div>
         <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mb-3 relative"><div class="h-2 rounded-full budget-fill" data-w="${totalPct}" style="width:0%;background:${corBarra(totalPct)}"></div></div>
         ${cats.length ? cats.map(([cat, v]) => {
             const pct = v.planned > 0 ? Math.min(100, Math.round(v.spent / v.planned * 100)) : 0;
@@ -1968,7 +1998,7 @@ function renderSubscriptions() {
     // 4.3: so o resumo - a lista completa ja existe no cartao Contas fixas
     // e repetia cada item aqui (Aluguel, Internet, Energia...).
     if (box) box.innerHTML = subs.length
-        ? `<p class="text-sm dark:text-gray-200">${subs.length} ${subs.length === 1 ? 'conta fixa' : 'contas fixas'} de saída · custo total no mês: <b>${formatBRL(total)}</b></p><button type="button" onclick="document.getElementById('recurring-card')?.scrollIntoView({behavior:'smooth',block:'start'})" class="mini-btn mt-3">Ver contas fixas</button>`
+        ? `<p class="text-sm dark:text-gray-200">${subs.length} ${subs.length === 1 ? 'conta fixa' : 'contas fixas'} de saída · custo total no mês:&nbsp;<b>${formatBRL(total)}</b></p><button type="button" onclick="document.getElementById('recurring-card')?.scrollIntoView({behavior:'smooth',block:'start'})" class="mini-btn mt-3">Ver contas fixas</button>`
         : '<p class="text-sm text-gray-400">Nenhuma assinatura ou conta fixa de saída. Crie uma conta fixa na aba Metas e contas.</p>';
 }
 
@@ -2209,26 +2239,26 @@ function renderForecastInsights() {
         const rotuloMes = selectedMonth ? formatMonthLabel(selectedMonth) : 'este mês';
         if (selectedMonth && selectedMonth < mesAtualStr) {
             fbox.innerHTML = `
-            <p class="text-sm dark:text-gray-200">Gasto em ${esc(rotuloMes)}: <b>${formatBRL(f.spent)}</b> (mês fechado, ${f.daysInMonth} dias)</p>
-            <p class="text-sm dark:text-gray-200">Entradas no mês: <b>${formatBRL(f.income)}</b></p>
+            <p class="text-sm dark:text-gray-200">Gasto em ${esc(rotuloMes)}:&nbsp;<b>${formatBRL(f.spent)}</b> (mês fechado, ${f.daysInMonth} dias)</p>
+            <p class="text-sm dark:text-gray-200">Entradas no mês:&nbsp;<b>${formatBRL(f.income)}</b></p>
             <p class="text-sm dark:text-gray-200">Saldo do mês: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
         } else if (selectedMonth && selectedMonth > mesAtualStr) {
             fbox.innerHTML = `
-            <p class="text-sm dark:text-gray-200">Gasto já lançado para ${esc(rotuloMes)}: <b>${formatBRL(f.spent)}</b></p>
-            <p class="text-sm dark:text-gray-200">Entradas já lançadas: <b>${formatBRL(f.income)}</b></p>
+            <p class="text-sm dark:text-gray-200">Gasto já lançado para ${esc(rotuloMes)}:&nbsp;<b>${formatBRL(f.spent)}</b></p>
+            <p class="text-sm dark:text-gray-200">Entradas já lançadas:&nbsp;<b>${formatBRL(f.income)}</b></p>
             <p class="text-sm dark:text-gray-200">Saldo lançado: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
         } else {
             fbox.innerHTML = `
-            <p class="text-sm dark:text-gray-200">Gasto até hoje: <b>${formatBRL(f.spent)}</b> (${f.daysElapsed} de ${f.daysInMonth} dias)</p>
-            <p class="text-sm dark:text-gray-200">Previsão de gasto no fim do mês: <b>${formatBRL(f.projectedExpense)}</b> (média de ${formatBRL(f.dailyAvg)}/dia)</p>
+            <p class="text-sm dark:text-gray-200">Gasto até hoje:&nbsp;<b>${formatBRL(f.spent)}</b> (${f.daysElapsed} de ${f.daysInMonth} dias)</p>
+            <p class="text-sm dark:text-gray-200">Previsão de gasto no fim do mês:&nbsp;<b>${formatBRL(f.projectedExpense)}</b> (média de ${formatBRL(f.dailyAvg)}/dia)</p>
             <p class="text-sm dark:text-gray-200">Saldo previsto: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
         }
     }
     if (ibox) {
         const ins = topInsights(baseMes, groups);
         const lines = [];
-        if (ins.biggest) lines.push(`Maior gasto do mês: <b>${esc(ins.biggest.desc)}</b> — ${formatBRL(Math.abs(ins.biggest.amount))}.`);
-        if (ins.biggestCategory) lines.push(`Categoria que mais pesa: <b>${categoryConfig[ins.biggestCategory[0]]?.label || ins.biggestCategory[0]}</b> — ${formatBRL(ins.biggestCategory[1])}.`);
+        if (ins.biggest) lines.push(`Maior gasto do mês:&nbsp;<b>${esc(ins.biggest.desc)}</b> — ${formatBRL(Math.abs(ins.biggest.amount))}.`);
+        if (ins.biggestCategory) lines.push(`Categoria que mais pesa:&nbsp;<b>${categoryConfig[ins.biggestCategory[0]]?.label || ins.biggestCategory[0]}</b> — ${formatBRL(ins.biggestCategory[1])}.`);
         const risingPct = cmpMes ? cmpMes.expenseDelta : (ins.rising ? ins.rising.pct : null);
         if (risingPct !== null && risingPct !== undefined) lines.push(risingPct > 0 ? `Você gastou <b>${risingPct}% a mais</b> que no mês anterior.` : `Você gastou <b>${Math.abs(risingPct)}% a menos</b> que no mês anterior.`);
         ibox.innerHTML = lines.length ? lines.map(l => `<p class="text-sm text-gray-600 dark:text-gray-300 py-0.5">${l}</p>`).join('') : '<p class="text-sm text-gray-400">Sem dados suficientes para insights ainda.</p>';
