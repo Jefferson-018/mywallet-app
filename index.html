@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3EFE3">
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C1A13">
-    <title>MyWallet 5.0</title>
+    <title>MyWallet 5.1</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -372,6 +372,27 @@
         html.dark .dark\:border-gray-700,html.dark .dark\:border-gray-600{border-color:rgba(243,239,227,.14)!important}
         html:not(.dark) .bg-gray-50{background:#EFE9D8!important}
         html:not(.dark) .bg-gray-200{background:#EAE3CF!important}
+
+        /* ============ MyWallet 5.1 — cartões 3D com cara de cada banco ============ */
+        .bank-card-wrap{perspective:1100px;flex:0 0 auto}
+        .bank-card-3d{position:relative;width:min(86vw,340px);min-height:212px;border-radius:20px;padding:20px;color:var(--card-ink,#fff);background:var(--card-bg,#14241B);overflow:hidden;transform-style:preserve-3d;will-change:transform;box-shadow:0 22px 38px -18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.22);touch-action:pan-x pan-y}
+        .bank-card-3d::before{content:"";position:absolute;inset:0;background:var(--card-pattern,none);opacity:.5;pointer-events:none}
+        .bank-card-shine{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 42%,rgba(255,255,255,.34) 50%,transparent 58%);transform:translateX(var(--shine,-70%));pointer-events:none;mix-blend-mode:screen}
+        .bank-card-edge{position:absolute;inset:0;border-radius:20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18),inset 0 -18px 28px rgba(0,0,0,.18);pointer-events:none}
+        .bank-card-content{position:relative;z-index:2;display:flex;flex-direction:column;gap:12px;min-height:172px;transform:translateZ(26px)}
+        .bank-card-bank{font-family:'Sora','Inter',sans-serif;font-weight:800;letter-spacing:.02em;font-size:1.05rem;line-height:1.1}
+        .bank-card-kind{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;opacity:.82}
+        .bank-chip{width:42px;height:31px;border-radius:7px;background:linear-gradient(145deg,#EBD29A,#C9A35C 55%,#8A6414);box-shadow:inset 0 0 0 1px rgba(36,26,5,.35),inset 0 -7px 10px rgba(36,26,5,.22);position:relative}
+        .bank-chip::before,.bank-chip::after{content:"";position:absolute;background:rgba(36,26,5,.4)}
+        .bank-chip::before{left:0;right:0;top:50%;height:1px}
+        .bank-chip::after{top:0;bottom:0;left:50%;width:1px}
+        .bank-card-number{font-variant-numeric:tabular-nums;letter-spacing:.14em;font-weight:700;font-size:1rem;text-shadow:0 1px 2px rgba(0,0,0,.25)}
+        .bank-card-meta{font-size:.72rem;opacity:.88}
+        .bank-card-bill{background:rgba(0,0,0,.18);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;backdrop-filter:blur(2px)}
+        .bank-card-flag{font-family:'Sora','Inter',sans-serif;font-weight:800;font-style:italic;letter-spacing:.03em}
+        .bank-card-3d .icon-btn-oncard{background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.22);color:#fff;min-width:44px;min-height:44px}
+        .bank-card-3d button:focus-visible,.bank-card-wrap button:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+        @media (prefers-reduced-motion: reduce){.bank-card-3d{transform:none!important}.bank-card-shine{display:none}}
     </style>
 </head>
 <body class="transition-colors duration-300 relative">
@@ -516,6 +537,39 @@
                     <label for="edit-card-name" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Nome</label>
                     <input type="text" id="edit-card-name" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
                 </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="edit-card-bank" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Banco / visual</label>
+                        <select id="edit-card-bank" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                            <option value="santander">Santander</option>
+                            <option value="inter">Banco Inter</option>
+                            <option value="nubank">Nubank</option>
+                            <option value="itau">Itaú</option>
+                            <option value="bradesco">Bradesco</option>
+                            <option value="bb">Banco do Brasil</option>
+                            <option value="caixa">Caixa</option>
+                            <option value="c6">C6 Bank</option>
+                            <option value="picpay">PicPay</option>
+                            <option value="mercadopago">Mercado Pago</option>
+                            <option value="neon">Neon</option>
+                            <option value="original">Original</option>
+                            <option value="safra">Safra</option>
+                            <option value="btg">BTG Pactual</option>
+                            <option value="xp">XP</option>
+                            <option value="mywallet">Outro / MyWallet</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="edit-card-flag" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Bandeira</label>
+                        <select id="edit-card-flag" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
+                            <option value="master">Mastercard</option>
+                            <option value="visa">Visa</option>
+                            <option value="elo">Elo</option>
+                            <option value="hiper">Hipercard</option>
+                            <option value="amex">Amex</option>
+                        </select>
+                    </div>
+                </div>
                 <div>
                     <label for="edit-card-bill" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Valor Fatura Atual</label>
                     <input type="text" id="edit-card-bill" onkeyup="formatarMoedaInput(this)" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
@@ -542,19 +596,27 @@
         <div class="mw-card p-6 w-full max-w-md shadow-2xl m-4 fade-in">
             <h3 class="text-xl font-bold mb-4 flex items-center gap-2 accent-text"><i data-lucide="plus-circle"></i> Novo Cartão</h3>
             <form id="card-form" class="space-y-4">
+                <div id="card-preview" aria-hidden="true"></div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label for="card-bank" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Banco / Cor</label>
                         <select id="card-bank" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white cursor-pointer">
-                            <option value="nubank">Nubank</option>
-                            <option value="itau">Itaú (Laranja)</option>
-                            <option value="bb">Banco do Brasil</option>
                             <option value="santander">Santander</option>
+                            <option value="inter">Banco Inter</option>
+                            <option value="nubank">Nubank</option>
+                            <option value="itau">Itaú</option>
                             <option value="bradesco">Bradesco</option>
-                            <option value="inter">Inter (Laranja)</option>
-                            <option value="c6">C6 Bank (Preto)</option>
-                            <option value="blue">Azul (Genérico)</option>
-                            <option value="green">Verde (Genérico)</option>
+                            <option value="bb">Banco do Brasil</option>
+                            <option value="caixa">Caixa</option>
+                            <option value="c6">C6 Bank</option>
+                            <option value="picpay">PicPay</option>
+                            <option value="mercadopago">Mercado Pago</option>
+                            <option value="neon">Neon</option>
+                            <option value="original">Original</option>
+                            <option value="safra">Safra</option>
+                            <option value="btg">BTG Pactual</option>
+                            <option value="xp">XP</option>
+                            <option value="mywallet">Outro / MyWallet</option>
                         </select>
                     </div>
                     <div>
@@ -1327,7 +1389,7 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-28 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 5.0
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 5.1
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>

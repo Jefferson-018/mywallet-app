@@ -22,18 +22,45 @@ const categoryConfig = {
     other: { label: 'Outros', icon: 'package', color: 'text-gray-600', bg: 'bg-gray-100', type: 'expense' }
 };
 
-// CORES DOS BANCOS
-const bankStyles = {
-    nubank: { bg: 'bg-[#0B0D10]' },
-    itau: { bg: 'bg-gradient-to-br from-orange-500 to-orange-600' },
-    bb: { bg: 'bg-gradient-to-br from-yellow-400 to-yellow-600' },
-    santander: { bg: 'bg-gradient-to-br from-red-600 to-red-800' },
-    bradesco: { bg: 'bg-gradient-to-br from-red-600 to-red-700' },
-    inter: { bg: 'bg-gradient-to-br from-orange-400 to-orange-500' },
-    c6: { bg: 'bg-gradient-to-br from-gray-800 to-black' },
-    blue: { bg: 'bg-gradient-to-br from-blue-500 to-blue-700' },
-    green: { bg: 'bg-gradient-to-br from-emerald-500 to-emerald-700' }
+
+// 5.1: visual de cada banco — cor/estilo inspirados na identidade pública,
+// nome em texto como o usuário escolheu, sem logotipo oficial.
+const bankThemes = {
+    santander: { label: 'Santander', bg: 'linear-gradient(140deg,#E30613 0%,#B0000E 58%,#7A0008 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 88% 8%,rgba(255,255,255,.28),transparent 34%)' },
+    inter: { label: 'Banco Inter', bg: 'linear-gradient(140deg,#FF8A00 0%,#FF6A00 55%,#E65100 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 90% 100%,rgba(255,255,255,.30),transparent 38%)' },
+    nubank: { label: 'Nubank', bg: 'linear-gradient(140deg,#9B30D9 0%,#820AD1 55%,#5B078F 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 88% 10%,rgba(255,255,255,.22),transparent 34%)' },
+    itau: { label: 'Itaú', bg: 'linear-gradient(140deg,#FF7A00 0%,#EC7000 48%,#003399 130%)', ink: '#FFFFFF', pattern: 'linear-gradient(115deg,transparent 62%,rgba(0,51,153,.55) 62.2%)' },
+    bradesco: { label: 'Bradesco', bg: 'linear-gradient(140deg,#E31B3A 0%,#CC092F 55%,#8F0620 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 92% 0%,rgba(255,255,255,.24),transparent 36%)' },
+    bb: { label: 'Banco do Brasil', bg: 'linear-gradient(140deg,#FCE300 0%,#F5C400 58%,#E0A800 100%)', ink: '#0038A8', pattern: 'linear-gradient(115deg,transparent 66%,rgba(0,56,168,.28) 66.2%)' },
+    caixa: { label: 'Caixa', bg: 'linear-gradient(140deg,#0077C8 0%,#005CA9 55%,#003E73 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 90% 8%,rgba(249,160,27,.5),transparent 30%)' },
+    c6: { label: 'C6 Bank', bg: 'linear-gradient(140deg,#2B2B2B 0%,#111111 58%,#000000 100%)', ink: '#F5F5F5', pattern: 'linear-gradient(115deg,transparent 58%,rgba(255,255,255,.10) 58.2%,transparent 72%)' },
+    picpay: { label: 'PicPay', bg: 'linear-gradient(140deg,#21C25E 0%,#11A84B 55%,#087A34 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 90% 100%,rgba(255,255,255,.26),transparent 38%)' },
+    mercadopago: { label: 'Mercado Pago', bg: 'linear-gradient(140deg,#2D9CDB 0%,#009EE3 45%,#0067B8 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 88% 8%,rgba(255,230,0,.42),transparent 30%)' },
+    neon: { label: 'Neon', bg: 'linear-gradient(140deg,#00D2C6 0%,#00A8E8 55%,#0077B6 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 92% 0%,rgba(255,255,255,.28),transparent 34%)' },
+    original: { label: 'Original', bg: 'linear-gradient(140deg,#00A859 0%,#008542 55%,#005C2E 100%)', ink: '#FFFFFF', pattern: 'linear-gradient(115deg,transparent 64%,rgba(255,255,255,.14) 64.2%)' },
+    safra: { label: 'Safra', bg: 'linear-gradient(140deg,#0A2A5E 0%,#071E42 58%,#04122A 100%)', ink: '#F3EFE3', pattern: 'linear-gradient(115deg,transparent 60%,rgba(201,163,92,.34) 60.2%,transparent 74%)' },
+    btg: { label: 'BTG Pactual', bg: 'linear-gradient(140deg,#123A6D 0%,#0A2547 58%,#05162E 100%)', ink: '#FFFFFF', pattern: 'radial-gradient(circle at 90% 8%,rgba(255,255,255,.18),transparent 34%)' },
+    xp: { label: 'XP', bg: 'linear-gradient(140deg,#1C1C1C 0%,#0A0A0A 58%,#000000 100%)', ink: '#F3EFE3', pattern: 'linear-gradient(115deg,transparent 60%,rgba(201,163,92,.42) 60.2%,transparent 72%)' },
+    mywallet: { label: 'MyWallet', bg: 'linear-gradient(140deg,#1C3125 0%,#14241B 55%,#0C1A13 100%)', ink: '#F3EFE3', pattern: 'radial-gradient(circle at 90% 6%,rgba(201,163,92,.38),transparent 32%)' },
+    blue: { label: 'Cartão', bg: 'linear-gradient(140deg,#1C3125 0%,#14241B 55%,#0C1A13 100%)', ink: '#F3EFE3', pattern: 'radial-gradient(circle at 90% 6%,rgba(201,163,92,.38),transparent 32%)' },
+    green: { label: 'Cartão', bg: 'linear-gradient(140deg,#1C3125 0%,#14241B 55%,#0C1A13 100%)', ink: '#F3EFE3', pattern: 'radial-gradient(circle at 90% 6%,rgba(201,163,92,.38),transparent 32%)' },
 };
+const bankAliases = [
+    ['santander', /santander/], ['inter', /\binter\b|banco inter/], ['nubank', /nubank|\bnu\b/],
+    ['itau', /ita[uú]/], ['bradesco', /bradesco/], ['bb', /banco do brasil|\bbb\b/],
+    ['caixa', /caixa/], ['c6', /\bc6\b/], ['picpay', /picpay/],
+    ['mercadopago', /mercado\s*pago/], ['neon', /neon/], ['original', /original/],
+    ['safra', /safra/], ['btg', /btg/], ['xp', /\bxp\b/],
+];
+function temaDoCartao(card) {
+    if (card && bankThemes[card.bank] && !['blue', 'green'].includes(card.bank)) return { key: card.bank, ...bankThemes[card.bank] };
+    const nome = String((card && card.name) || '').toLowerCase();
+    for (const [key, rx] of bankAliases) if (rx.test(nome)) return { key, ...bankThemes[key] };
+    if (card && bankThemes[card.bank]) return { key: card.bank, ...bankThemes[card.bank] };
+    return { key: 'mywallet', ...bankThemes.mywallet };
+}
+const flagLabels = { visa: 'VISA', master: 'Mastercard', elo: 'elo', hiper: 'Hipercard', amex: 'AMEX' };
+
 
 // LOGOS DAS BANDEIRAS
 const flagLogos = {
@@ -412,7 +439,7 @@ form.addEventListener('submit', async (e) => {
 });
 
 // --- FUNÇÕES DE CARTÃO ---
-window.abrirModalCartao = () => document.getElementById('card-modal').classList.remove('hidden');
+window.abrirModalCartao = () => { document.getElementById('card-modal').classList.remove('hidden'); atualizarPreviaCartao(); };
 window.fecharModalCartao = () => document.getElementById('card-modal').classList.add('hidden');
 
 window.prepararEdicaoCartao = (id) => {
@@ -422,6 +449,8 @@ window.prepararEdicaoCartao = (id) => {
     document.getElementById('edit-card-modal').classList.remove('hidden');
     document.getElementById('edit-card-id').value = id;
     document.getElementById('edit-card-name').value = card.name;
+    const eb = document.getElementById('edit-card-bank'); if (eb) eb.value = temaDoCartao(card).key;
+    const ef = document.getElementById('edit-card-flag'); if (ef) ef.value = card.flag || 'visa';
     document.getElementById('edit-card-bill').value = (card.bill || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const lim = document.getElementById('edit-card-limit');
     if (lim) lim.value = (card.limit || 0) ? (card.limit || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : '';
@@ -429,6 +458,42 @@ window.prepararEdicaoCartao = (id) => {
     if (clo) clo.value = card.closingDay || 10;
 }
 window.fecharModalEdicaoCartao = () => document.getElementById('edit-card-modal').classList.add('hidden');
+
+
+// 5.1: prévia ao vivo no cadastro — escolheu o banco, já vê a cara do cartão.
+function atualizarPreviaCartao() {
+    const box = document.getElementById('card-preview');
+    if (!box) return;
+    const bank = document.getElementById('card-bank')?.value || 'santander';
+    const flag = document.getElementById('card-flag')?.value || 'master';
+    const name = document.getElementById('card-name')?.value?.trim() || 'Seu cartão';
+    const last4 = (document.getElementById('card-last4')?.value || '••••').slice(-4).padStart(4, '•');
+    const tema = temaDoCartao({ bank, name });
+    box.innerHTML = `<div class="bank-card-wrap" style="display:flex;justify-content:center"><article class="bank-card-3d" data-bank-card style="--card-bg:${tema.bg};--card-ink:${tema.ink};--card-pattern:${tema.pattern};width:min(100%,320px);min-height:190px"><div class="bank-card-shine"></div><div class="bank-card-edge"></div><div class="bank-card-content" style="min-height:150px"><div><p class="bank-card-bank">${esc(tema.label)}</p><p class="bank-card-kind">${esc(name)}</p></div><div class="flex items-center justify-between gap-3"><div class="bank-chip"></div><p class="bank-card-number">••••&nbsp;••••&nbsp;••••&nbsp;${esc(last4)}</p></div><div class="flex justify-between items-end mt-auto"><p class="bank-card-meta font-bold tracking-wider uppercase">${esc(name)}</p><span class="bank-card-flag">${esc(flagLabels[flag] || 'VISA')}</span></div></div></article></div>`;
+    const el = box.querySelector('[data-bank-card]');
+    if (el) { const keep = cardsContainer; ligarTiltCartoesPreview(el); }
+}
+function ligarTiltCartoesPreview(el) {
+    if (REDUCED_MOTION || !el || el.dataset.tiltLigado) return;
+    el.dataset.tiltLigado = '1';
+    el.addEventListener('pointermove', (e) => {
+        const r = el.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width - .5;
+        const py = (e.clientY - r.top) / r.height - .5;
+        el.style.transition = 'transform .08s linear';
+        el.style.transform = `rotateX(${(-py * 10).toFixed(2)}deg) rotateY(${(px * 14).toFixed(2)}deg)`;
+        el.style.setProperty('--shine', (-70 + (px + .5) * 140).toFixed(1) + '%');
+    });
+    const soltar = () => { el.style.transition = 'transform .55s cubic-bezier(.2,1.4,.3,1)'; el.style.transform = 'rotateX(0deg) rotateY(0deg)'; el.style.setProperty('--shine', '-70%'); };
+    el.addEventListener('pointerleave', soltar);
+    el.addEventListener('pointerup', soltar);
+    el.addEventListener('pointercancel', soltar);
+}
+['card-bank','card-flag','card-name','card-last4'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.addEventListener('input', atualizarPreviaCartao); el.addEventListener('change', atualizarPreviaCartao); }
+});
+atualizarPreviaCartao();
 
 // Salvar NOVO cartão
 cardForm.addEventListener('submit', async (e) => {
@@ -459,7 +524,9 @@ editCardForm.addEventListener('submit', async (e) => {
     const limit = limparValorMoeda(document.getElementById('edit-card-limit')?.value || '');
     const closingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('edit-card-closing')?.value || '10', 10) || 10));
     try {
-        await updateDoc(doc(db, "cards", id), { name, bill, limit, closingDay });
+        const bank = document.getElementById('edit-card-bank')?.value || 'mywallet';
+        const flag = document.getElementById('edit-card-flag')?.value || 'visa';
+        await updateDoc(doc(db, "cards", id), { name, bill, limit, closingDay, bank, flag });
         showToast("Cartão Atualizado!");
         fecharModalEdicaoCartao();
     } catch(e) { alert("Erro ao editar cartão"); }
@@ -506,52 +573,91 @@ function popularSelectCartoes(cards) {
 function renderCards(cards) {
     cardsContainer.innerHTML = '';
     cards.forEach(card => {
-        const style = bankStyles[card.bank] || bankStyles['blue'];
-        // Lógica da Bandeira: Se não tiver (cartão antigo), usa Visa como padrão
-        const flagUrl = flagLogos[card.flag] || flagLogos['visa']; 
-        
-        // Altura mínima (não fixa): com fatura + limite + botão "Marcar como
-        // paga" o conteúdo passava de 176px e a linha "**** 0909" e os
-        // ícones ficavam cortados pela borda inferior.
+        const tema = temaDoCartao(card);
+        const flagLabel = flagLabels[card.flag] || 'VISA';
+        const last4 = String(card.last4 || '••••').slice(-4);
         const cardHtml = `
-            <div class="min-w-[280px] min-h-44 ${style.bg} rounded-2xl p-5 text-white shadow-lg flex flex-col justify-between relative overflow-hidden group hover:scale-105 transition duration-300">
-                <div class="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white opacity-10"></div>
-                <div class="flex justify-between items-start z-10">
-                    <span class="font-bold tracking-wider">${esc(card.name)}</span>
-                    <div class="flex gap-2">
-                        <button onclick="prepararEdicaoCartao('${card.id}')" aria-label="Editar" class="icon-btn icon-btn-oncard"><i data-lucide="pencil" class="w-4 h-4 text-white"></i></button>
-                        <i data-lucide="nfc" class="w-6 h-6 opacity-70"></i>
+        <div class="bank-card-wrap">
+            <article class="bank-card-3d" data-bank-card style="--card-bg:${tema.bg};--card-ink:${tema.ink};--card-pattern:${tema.pattern}" aria-label="Cartão ${esc(tema.label)} final ${esc(last4)}">
+                <div class="bank-card-shine"></div><div class="bank-card-edge"></div>
+                <div class="bank-card-content">
+                    <div class="flex justify-between items-start gap-3">
+                        <div>
+                            <p class="bank-card-bank">${esc(tema.label)}</p>
+                            <p class="bank-card-kind">${esc(card.name || 'Cartão de crédito')}</p>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <i data-lucide="nfc" class="w-6 h-6 opacity-80" aria-hidden="true"></i>
+                            <button onclick="prepararEdicaoCartao('${card.id}')" aria-label="Editar cartão ${esc(card.name || '')}" class="icon-btn icon-btn-oncard"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <div class="bank-chip" aria-hidden="true"></div>
+                        <p class="bank-card-number">••••&nbsp;••••&nbsp;••••&nbsp;${esc(last4)}</p>
+                    </div>
+                    <div class="bank-card-bill">
+                        <p class="bank-card-meta">Fatura atual${card.closingDay ? ' · fecha dia ' + card.closingDay : ''}</p>
+                        <p class="text-2xl font-bold num">${(card.bill || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>
+                        ${card.limit ? `<p class="bank-card-meta mt-1">Limite ${card.limit.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})} · disponível ${(Math.max(0, card.limit - (card.bill || 0))).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>` : ''}
+                        ${!activeWalletReadOnly && (card.bill || 0) > 0 ? `<button onclick="pagarFatura('${card.id}')" class="mt-2 text-xs font-bold bg-white/25 hover:bg-white/35 rounded-lg px-3 py-2 min-h-[44px]">Marcar fatura como paga</button>` : ''}
+                    </div>
+                    <div class="flex justify-between items-end gap-3 mt-auto">
+                        <p class="bank-card-meta font-bold tracking-wider uppercase">${esc(card.name || tema.label)}</p>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button onclick="deletarCartao('${card.id}')" aria-label="Excluir cartão ${esc(card.name || '')}" class="icon-btn icon-btn-oncard"><i data-lucide="trash" class="w-4 h-4"></i></button>
+                            <span class="bank-card-flag">${esc(flagLabel)}</span>
+                        </div>
                     </div>
                 </div>
-                <div class="z-10">
-                    <p class="text-xs text-white/80 mb-1">Fatura Atual${card.closingDay ? ' · fecha dia ' + card.closingDay : ''}</p>
-                    <p class="text-2xl font-bold">${(card.bill || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>
-                    ${card.limit ? `<p class="text-xs text-white/80 mt-1">Limite ${card.limit.toLocaleString('pt-BR', {style:'currency', currency:'BRL'})} · disponível ${(Math.max(0, card.limit - (card.bill || 0))).toLocaleString('pt-BR', {style:'currency', currency:'BRL'})}</p>` : ''}
-                    ${!activeWalletReadOnly && (card.bill || 0) > 0 ? `<button onclick="pagarFatura('${card.id}')" class="mt-2 text-xs font-bold bg-white/20 hover:bg-white/30 rounded-lg px-2 py-1">Marcar fatura como paga</button>` : ''}
-                </div>
-                <div class="flex justify-between items-end z-10 shrink-0">
-                    <p class="text-sm tracking-widest shrink-0">**** ${card.last4}</p>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="deletarCartao('${card.id}')" aria-label="Excluir" class="icon-btn icon-btn-oncard"><i data-lucide="trash" class="w-4 h-4 text-white"></i></button>
-                        <img src="${flagUrl}" class="h-8 bg-white/20 rounded px-1" alt="Bandeira Cartão">
-                    </div>
-                </div>
-            </div>
-        `;
+            </article>
+        </div>`;
         cardsContainer.innerHTML += cardHtml;
     });
 
     const addBtnHtml = `
-        <button onclick="abrirModalCartao()" class="min-w-[100px] h-44 bg-gray-100 dark:bg-gray-800 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-2xl flex flex-col items-center justify-center text-gray-400 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition" aria-label="Adicionar Cartão">
+        <button onclick="abrirModalCartao()" class="min-w-[120px] min-h-[212px] bg-gray-100 dark:bg-gray-800 border-2 border-dashed border-gray-300 dark:border-gray-600 rounded-[20px] flex flex-col items-center justify-center text-gray-500 cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-700 transition" aria-label="Adicionar Cartão">
             <i data-lucide="plus" class="w-8 h-8 mb-2"></i>
-            <span class="text-xs font-medium">Novo</span>
+            <span class="text-xs font-bold">Novo cartão</span>
         </button>
     `;
     if (!activeWalletReadOnly) cardsContainer.innerHTML += addBtnHtml;
-    // 4.3: estado vazio desenhado quando nao ha cartao nenhum.
     const cardsEmpty = document.getElementById('cards-empty');
     if (cardsEmpty) cardsEmpty.hidden = cards.length > 0;
     if(window.lucide) lucide.createIcons();
+    ligarTiltCartoes();
+}
+
+// 5.1: inclinação 3D do cartão — acompanha dedo/mouse, brilho atravessa,
+// volta com mola. Não captura rolagem nem toque em botão.
+function ligarTiltCartoes() {
+    if (REDUCED_MOTION) return;
+    cardsContainer.querySelectorAll('[data-bank-card]').forEach(el => {
+        if (el.dataset.tiltLigado) return;
+        el.dataset.tiltLigado = '1';
+        let raf = null;
+        const aplicar = (rx, ry, shine) => {
+            if (raf) cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+                el.style.transform = `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateZ(0)`;
+                el.style.setProperty('--shine', shine.toFixed(1) + '%');
+            });
+        };
+        el.addEventListener('pointermove', (e) => {
+            if (e.target.closest('button')) return;
+            const r = el.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - .5;
+            const py = (e.clientY - r.top) / r.height - .5;
+            el.style.transition = 'transform .08s linear';
+            aplicar(-py * 10, px * 14, -70 + (px + .5) * 140);
+        });
+        const soltar = () => {
+            el.style.transition = 'transform .55s cubic-bezier(.2,1.4,.3,1)';
+            aplicar(0, 0, -70);
+        };
+        el.addEventListener('pointerleave', soltar);
+        el.addEventListener('pointerup', soltar);
+        el.addEventListener('pointercancel', soltar);
+    });
 }
 
 // Confirmação dentro do app (modal próprio) em vez do `confirm()` nativo:
@@ -2331,7 +2437,11 @@ function entrarDemo() {
     allAccounts = [{ id: 'demo-acc-1', name: 'Carteira', type: 'carteira', balance: totalDemo }];
     allInvestments = [];
     allBudgets = [];
-    allCards = [];
+    allCards = [
+        { id: 'demo-card-1', bank: 'santander', flag: 'visa', name: 'Santander', last4: '4821', bill: 842.35, limit: 4000, closingDay: 8 },
+        { id: 'demo-card-2', bank: 'inter', flag: 'master', name: 'Banco Inter', last4: '9074', bill: 318.90, limit: 2500, closingDay: 15 },
+        { id: 'demo-card-3', bank: 'nubank', flag: 'master', name: 'Nubank', last4: '2210', bill: 0, limit: 3000, closingDay: 20 },
+    ];
     fecharSheetAdicionar(true);
     toggleLoading(false);
     if (loadingScreen) loadingScreen.style.display = 'none';
@@ -2350,7 +2460,8 @@ function entrarDemo() {
     const sharesMsg = '<p class="text-sm text-gray-400">Na demonstração o compartilhamento fica desligado. Entre com sua conta para compartilhar a carteira.</p>';
     const mineEl = document.getElementById('my-shares-list'); if (mineEl) mineEl.innerHTML = sharesMsg;
     const theirsEl = document.getElementById('shared-list'); if (theirsEl) theirsEl.innerHTML = '<p class="text-sm text-gray-400">Ninguém compartilhou uma carteira com você na demonstração.</p>';
-    rodarSeguro('renderCards', () => renderCards([]));
+    rodarSeguro('renderCards', () => renderCards(allCards));
+    rodarSeguro('popularSelectCartoes', () => popularSelectCartoes(allCards));
 }
 
 window.sairDemo = () => {
