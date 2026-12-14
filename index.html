@@ -2,8 +2,10 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MyWallet 4.4</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0D10">
+    <title>MyWallet 4.5</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -81,7 +83,7 @@
         .mw-input{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:border-color .15s,box-shadow .15s}
         .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(168,201,58,.28)}
         .mw-nav{background:var(--surface);border-color:var(--line)}
-        .tab-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1rem;border-radius:9999px;font-size:.875rem;font-weight:600;color:var(--muted);white-space:nowrap;transition:all .2s;min-height:44px}
+        .tab-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1rem;border-radius:9999px;font-size:.875rem;font-weight:600;color:var(--muted);white-space:nowrap;transition:background-color .18s ease-out,color .18s ease-out,transform .15s ease-out;min-height:44px}
         .tab-btn:hover{background:var(--surface2);color:var(--text)}
         .tab-btn.active{background:var(--lime);color:#0B0D10;box-shadow:0 6px 16px -4px rgba(168,201,58,.5)}
         .tab-btn .lucide{width:1.1rem;height:1.1rem}
@@ -93,7 +95,7 @@
         /* sidebar fina (desktop) — ancorada ABAIXO do cabeçalho (h-16 64px + borda 1px = 65px): antes era top:0 com padding-top:76px e o ícone do topo ficava parcialmente cortado sob o cabeçalho ao rolar no PC; z-index 60 (acima do nav z-50) para nunca ficar por baixo dele */
         #side-rail{position:fixed;left:0;top:65px;bottom:0;width:76px;z-index:60;display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 0 16px;background:var(--surface);border-right:1px solid var(--line)}
         @media(min-width:768px){#side-rail{display:flex}}
-        .rail-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .2s}
+        .rail-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:background-color .18s ease-out,color .18s ease-out,transform .15s ease-out}
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
         .rail-btn.active{background:rgba(168,201,58,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
@@ -211,7 +213,7 @@
         .sim-row{display:grid;grid-template-columns:1fr auto;gap:.25rem .75rem;align-items:center;padding:.45rem 0;border-bottom:1px solid var(--line)}
         .sim-row:last-of-type{border-bottom:0}
         .tour-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:120}
-        .tour-ring{position:fixed;z-index:125;border:3px solid var(--lime);border-radius:20px;box-shadow:0 0 0 4000px rgba(0,0,0,.62);pointer-events:none;transition:all .3s ease}
+        .tour-ring{position:fixed;z-index:125;border:3px solid var(--lime);border-radius:20px;box-shadow:0 0 0 4000px rgba(0,0,0,.62);pointer-events:none;transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
         .tour-card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(480px,calc(100vw - 24px));z-index:130;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 20px 50px -12px rgba(0,0,0,.55)}
         @media(min-width:768px){.tour-card{bottom:24px}}
         .tour-card.tour-card-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
@@ -260,6 +262,52 @@
         #tab-goals .mw-card .flex.justify-between{flex-wrap:wrap;gap:.5rem}
         .mw-card .flex.justify-between{gap:.5rem}
     
+
+        /* ============ MyWallet 4.5 — skills novas: impeccable, taste, emil, apple-design, mobile-native, stop-slop ============ */
+        /* mobile-native: sem flash cinza ao tocar; controle não seleciona texto ao segurar */
+        button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
+        button,.bottom-nav-btn,.tab-btn,.rail-btn,.fab-add{user-select:none;-webkit-user-select:none}
+        /* mobile-native: campo com fonte >=16px no celular não dá zoom ao focar no iPhone */
+        @media(max-width:767px){input,select,textarea{font-size:16px!important}}
+        /* emil: nada de transition:all — propriedade nomeada, curva e duração curtas */
+        .tab-btn{transition:background-color .18s ease-out,color .18s ease-out,transform .15s ease-out,box-shadow .18s ease-out}
+        .rail-btn{transition:background-color .18s ease-out,color .18s ease-out,transform .15s ease-out}
+        .tour-ring{transition:top .3s ease,left .3s ease,width .3s ease,height .3s ease}
+        /* emil/apple: botão responde no toque, não ao soltar */
+        .tab-btn:active,.rail-btn:active,.evo-toggle-btn:active{transform:scale(.96)}
+        .bottom-nav-btn:active{transform:scale(.94)}
+        .bottom-nav-btn{transition:color .18s ease-out,transform .15s ease-out}
+        /* mobile-native: hover só onde há mouse de verdade — no toque ele grudava */
+        @media(hover:none){
+          .mw-card:hover,.surface:hover,.card-hover:hover{transform:none;border-color:var(--line);box-shadow:none}
+          .btn-brand:hover,.btn-action-pill:hover,.fab-add:hover{filter:none;transform:none}
+          .mini-btn:hover{filter:none}
+          .tab-btn:hover,.rail-btn:hover{background:transparent;color:var(--muted)}
+          .tab-btn.active:hover{background:var(--lime);color:#0B0D10}
+          .rail-btn.active:hover{background:rgba(168,201,58,.16);color:var(--lime-ink)}
+          .icon-btn:hover{color:var(--muted)}
+        }
+        /* apple-design: sheet com material translúcido leve e saída pelo mesmo caminho */
+        .sheet-backdrop{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+        .sheet{transition:transform .42s cubic-bezier(.32,.72,.24,1)}
+        .sheet.dragging{transition:none}
+        .sheet-panel{overscroll-behavior:contain}
+        /* alça do sheet com área de toque de verdade (44px), desenho continua fino */
+        .sheet-handle{position:relative}
+        .sheet-handle::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:44px}
+        /* apple-design: swipe acompanha o dedo; soltando, volta com mola curta */
+        .tx-body{transition:transform .3s cubic-bezier(.3,1.2,.4,1)}
+        .tx-row.dragging .tx-body{transition:none}
+        .tx-actions button{min-height:44px}
+        /* troca de aba: entrada curta e suave, painel nasce visível (nada de opacity:0 preso) */
+        @keyframes mw-tab-in{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+        .tab-panel.tab-in{animation:mw-tab-in .22s ease-out}
+        /* impeccable/taste: ritmo e respiro iguais; rodapé livre da barra inferior + safe area */
+        footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+        @media(min-width:768px){footer{padding-bottom:40px}}
+        .section-head h2{letter-spacing:-.025em}
+        .mw-card{box-shadow:0 1px 2px rgba(0,0,0,.04)}
+        html.dark .mw-card{box-shadow:none}
     </style>
 </head>
 <body class="transition-colors duration-300 relative">
@@ -295,7 +343,7 @@
                 <i data-lucide="wallet" class="w-8 h-8"></i>
             </div>
             <h1 class="text-3xl font-bold text-[var(--text)] mb-2">MyWallet</h1>
-            <p class="text-gray-500 dark:text-gray-400 mb-8">Gerencie suas finanças com inteligência.</p>
+            <p class="text-gray-500 dark:text-gray-400 mb-8">Seu dinheiro, organizado num lugar só.</p>
             <button id="login-btn" class="w-full py-3.5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-white font-semibold rounded-xl transition flex items-center justify-center gap-3 shadow-sm group cursor-pointer">
                 <img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Logo Google" class="w-5 h-5 group-hover:scale-110 transition">
                 Entrar com Google
@@ -1212,7 +1260,7 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-28 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.4
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.5
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>

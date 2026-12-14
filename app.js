@@ -1,6 +1,10 @@
 import { auth, db, provider, signInWithPopup, signOut, onAuthStateChanged, collection, addDoc, query, where, onSnapshot, deleteDoc, doc, updateDoc, setDoc, serverTimestamp, arrayUnion } from "./firebase.js";
 import { calcTotals, groupByMonth, compareLastTwo, compareForMonth, expenseByCategory, CATEGORY_COLORS, goalProgress, dueDateForMonth, daysUntil, filterTransactions, formatBRL, autoCategorize, parseCSV, dedupeImport, forecastMonth, topInsights, attentionItems, addMonthsClamped, patrimonyTotal, budgetProgress, answerQuestion, importKey, planDream, simulateBudget, parseValorDigitado, mascararValorReais, projectMonthEnd, rotuloPlano } from "./finance.js";
 
+// 4.5: definido no topo — renderValues/mostrarAba podem rodar antes da
+// seção de interações se o Firebase responder muito rápido.
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 // Registra o Plugin de Labels do Chart.js
 Chart.register(ChartDataLabels);
 
@@ -2016,7 +2020,13 @@ window.mostrarAba = (id) => {
     if (painelAtivo) {
         painelAtivo.style.opacity = '1';
         painelAtivo.style.transform = 'none';
-        void painelAtivo.offsetHeight;
+        // 4.5 (emil): entrada curta da aba, sem opacity:0 preso — a
+        // animação parte de .35 e o painel já nasce visível.
+        if (!REDUCED_MOTION) {
+            painelAtivo.classList.remove('tab-in');
+            void painelAtivo.offsetHeight;
+            painelAtivo.classList.add('tab-in');
+        }
     }
     document.querySelectorAll('.tab-btn, .bottom-nav-btn, .rail-btn').forEach(b => {
         const ativo = b.dataset.tab === id;
@@ -2039,7 +2049,6 @@ window.mostrarAba = (id) => {
 };
 
 // ==================== MyWallet 4.0 — interações nativas ====================
-const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 // Onda de tinta no toque (ideia do botão ripple do Lucian UX/UI, 006): um
 // círculo escuro nasce no ponto exato do toque e se expande pelo botão.
 if (!REDUCED_MOTION) {
@@ -2127,34 +2136,64 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
     const handle = document.getElementById('sheet-handle');
     const sheet = document.getElementById('add-sheet');
     if (!handle || !sheet) return;
-    let y0 = null, dy = 0;
-    handle.addEventListener('pointerdown', (e) => { y0 = e.clientY; handle.setPointerCapture(e.pointerId); });
+    // 4.5 (apple-design): acompanha o dedo 1:1, resistência ao puxar para
+    // cima do limite e momentum decide o destino ao soltar.
+    let y0 = null, dy = 0, ultimoY = 0, ultimoT = 0, velocidade = 0;
+    handle.addEventListener('pointerdown', (e) => {
+        y0 = e.clientY; dy = 0; velocidade = 0;
+        ultimoY = e.clientY; ultimoT = performance.now();
+        sheet.classList.add('dragging');
+        handle.setPointerCapture(e.pointerId);
+    });
     handle.addEventListener('pointermove', (e) => {
         if (y0 === null) return;
-        dy = Math.max(0, e.clientY - y0);
+        const bruto = e.clientY - y0;
+        dy = bruto >= 0 ? bruto : bruto * 0.25; // rubber-band para cima
         sheet.style.transform = `translateY(${dy}px)`;
+        const agora = performance.now();
+        if (agora > ultimoT) velocidade = (e.clientY - ultimoY) / (agora - ultimoT); // px/ms
+        ultimoY = e.clientY; ultimoT = agora;
     });
-    handle.addEventListener('pointerup', () => {
+    const soltarSheet = () => {
+        if (y0 === null) return;
+        sheet.classList.remove('dragging');
         sheet.style.transform = '';
-        if (dy > 110) fecharSheetAdicionar();
-        y0 = null; dy = 0;
-    });
+        // Jogou para baixo (momentum) ou arrastou longe: fecha.
+        if (dy > 110 || velocidade > 0.55) fecharSheetAdicionar();
+        y0 = null; dy = 0; velocidade = 0;
+    };
+    handle.addEventListener('pointerup', soltarSheet);
+    handle.addEventListener('pointercancel', soltarSheet);
 })();
 // Swipe nas transações: arrastar para a esquerda revela Editar/Excluir
 (() => {
     const lista = document.getElementById('transaction-list');
     if (!lista) return;
+    // 4.5 (apple-design): 1:1 com o dedo, resistência além do limite e
+    // momentum ao soltar. A base é a posição atual (aberta ou fechada),
+    // então dá para agarrar no meio e reverter sem salto.
     let x0 = null, y0 = null, t0 = 0, row = null, dx = 0, dy = 0;
+    let baseX = 0, ultimoX = 0, ultimoT = 0, velocidadeX = 0;
     lista.addEventListener('pointerdown', (e) => {
         row = e.target.closest('.tx-row');
         if (!row || e.target.closest('button')) { row = null; return; }
         x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); dx = 0; dy = 0;
+        baseX = row.classList.contains('swiped') ? -148 : 0;
+        ultimoX = e.clientX; ultimoT = performance.now(); velocidadeX = 0;
     });
     lista.addEventListener('pointermove', (e) => {
         if (!row || x0 === null) return;
-        dx = Math.min(0, e.clientX - x0);
+        dx = e.clientX - x0;
         dy = e.clientY - (y0 ?? e.clientY);
-        row.querySelector('.tx-body').style.transform = dx < -8 ? `translateX(${Math.max(dx, -148)}px)` : '';
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        row.classList.add('dragging');
+        let pos = baseX + dx;
+        if (pos < -148) pos = -148 + (pos + 148) * 0.3; // rubber-band no fim
+        if (pos > 0) pos = pos * 0.3; // e para a direita do fechado
+        row.querySelector('.tx-body').style.transform = `translateX(${pos}px)`;
+        const agora = performance.now();
+        if (agora > ultimoT) velocidadeX = (e.clientX - ultimoX) / (agora - ultimoT);
+        ultimoX = e.clientX; ultimoT = agora;
     });
     const fim = (cancelado) => {
         if (!row) return;
@@ -2168,9 +2207,14 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
             if (id) window.prepararEdicao(id);
             return;
         }
-        if (dx < -60) { row.classList.add('swiped'); body.style.transform = ''; }
+        row.classList.remove('dragging');
+        const posFinal = baseX + dx;
+        // Momentum manda: jogou para a esquerda abre, para a direita fecha,
+        // mesmo sem passar da metade. Sem impulso, vale a posição.
+        const abrir = velocidadeX < -0.35 || (velocidadeX <= 0.35 && posFinal < -74);
+        if (abrir) { row.classList.add('swiped'); body.style.transform = ''; }
         else { row.classList.remove('swiped'); body.style.transform = ''; }
-        row = null; x0 = null; y0 = null; dx = 0; dy = 0;
+        row = null; x0 = null; y0 = null; dx = 0; dy = 0; baseX = 0; velocidadeX = 0;
     };
     lista.addEventListener('pointerup', () => fim(false));
     lista.addEventListener('pointercancel', () => fim(true));
