@@ -13,7 +13,7 @@ const categoryConfig = {
     freelance: { label: 'Freelance', icon: 'laptop', color: 'text-emerald-600', bg: 'bg-emerald-100', type: 'income' },
     food: { label: 'Alimentação', icon: 'utensils', color: 'text-orange-600', bg: 'bg-orange-100', type: 'expense' },
     transport: { label: 'Transporte', icon: 'car', color: 'text-blue-600', bg: 'bg-blue-100', type: 'expense' },
-    home: { label: 'Casa', icon: 'home', color: 'text-[#65a30d]', bg: 'bg-[#A8C93A]/20', type: 'expense' },
+    home: { label: 'Casa', icon: 'home', color: 'text-[#8A6414]', bg: 'bg-[#C9A35C]/20', type: 'expense' },
     education: { label: 'Educação', icon: 'graduation-cap', color: 'text-cyan-600', bg: 'bg-cyan-100', type: 'expense' },
     leisure: { label: 'Lazer', icon: 'gamepad-2', color: 'text-rose-600', bg: 'bg-rose-100', type: 'expense' },
     health: { label: 'Saúde', icon: 'heart', color: 'text-red-600', bg: 'bg-red-100', type: 'expense' },
@@ -705,7 +705,7 @@ function renderCharts(transactions) {
 }
 function renderChartsInner(transactions) {
     const isDark = document.documentElement.classList.contains('dark');
-    const textColor = isDark ? '#F4F5F7' : '#5B6068';
+    const textColor = isDark ? '#E8DFC8' : '#5B6068';
     const gridColor = isDark ? '#1B1F26' : '#E3E1D8';
 
     const ctxDonut = document.getElementById('expenseChart');
@@ -794,7 +794,7 @@ function renderChartsInner(transactions) {
         type: 'line',
         data: {
             labels: Object.keys(expensesByDay),
-            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#A8C93A', backgroundColor: 'rgba(168, 201, 58, 0.12)', tension: 0.4, fill: true, pointRadius: 2, pointHoverRadius: 6, pointHitRadius: 14 }]
+            datasets: [{ label: 'Gastos Diários', data: Object.values(expensesByDay), borderColor: '#C9A35C', backgroundColor: 'rgba(201, 163, 92, 0.12)', tension: 0.4, fill: true, pointRadius: 2, pointHoverRadius: 6, pointHitRadius: 14 }]
         },
         options: {
             responsive: true,
@@ -1148,12 +1148,12 @@ function desenharEvolucao() {
     if (evolutionChartInstance) evolutionChartInstance.destroy();
     const isDark = document.documentElement.classList.contains('dark');
     const sets = [];
-    if (evoMode !== 'expense') sets.push({ label: 'Entradas', data: evoLast6.map(g => g.income), backgroundColor: '#3DDC97' });
-    if (evoMode !== 'income') sets.push({ label: 'Saídas', data: evoLast6.map(g => g.expense), backgroundColor: '#FF5C5C' });
+    if (evoMode !== 'expense') sets.push({ label: 'Entradas', data: evoLast6.map(g => g.income), backgroundColor: '#5FC98B' });
+    if (evoMode !== 'income') sets.push({ label: 'Saídas', data: evoLast6.map(g => g.expense), backgroundColor: '#E8836B' });
     try { evolutionChartInstance = new Chart(ctx, {
         type: 'bar',
         data: { labels: evoLast6.map(g => formatMonthLabel(g.month)), datasets: sets },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#F4F5F7' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } }, x: { ticks: { color: isDark ? '#F4F5F7' : '#5B6068' } } } },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#E8DFC8' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#E8DFC8' : '#5B6068' } }, x: { ticks: { color: isDark ? '#E8DFC8' : '#5B6068' } } } },
     }); } catch (e) { console.error('evolutionChart', e); }
 }
 window.setEvoMode = (mode) => {
@@ -1341,7 +1341,7 @@ function formatarData(d) { try { const p = d.split('-'); return `${p[2]}/${p[1]}
 function showToast(msg) { 
     const c = document.getElementById('toast-container');
     const t = document.createElement('div');
-    t.className = "bg-[#A8C93A] text-[#0B0D10] font-semibold px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
+    t.className = "bg-[#C9A35C] text-[#0B0D10] font-semibold px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
     // O texto da mensagem é escapado aqui: showToast recebe nomes de
     // cartão/meta e e-mails digitados pelo usuário, e usa innerHTML.
     t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${esc(msg)}`;
@@ -1482,7 +1482,7 @@ function renderBudget() {
     const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
     const ehMesAtual = month === mesAtual;
     const diasNoMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
-    const corBarra = (pct) => pct >= 100 ? '#EF4444' : pct >= 80 ? '#F59E0B' : '#A8C93A';
+    const corBarra = (pct) => pct >= 100 ? '#EF4444' : pct >= 80 ? '#F59E0B' : '#C9A35C';
     const totalPct = p.total > 0 ? Math.min(100, Math.round(p.spent / p.total * 100)) : 0;
     const perto = cats.filter(([, v]) => v.planned > 0 && (v.spent / v.planned) >= 0.8);
     box.innerHTML = `
@@ -1493,7 +1493,7 @@ function renderBudget() {
             const pct = v.planned > 0 ? Math.min(100, Math.round(v.spent / v.planned * 100)) : 0;
             const proj = ehMesAtual ? projectMonthEnd(v.spent, hoje.getDate(), diasNoMes) : null;
             const projPct = proj != null && v.planned > 0 ? Math.min(100, Math.round(proj / v.planned * 100)) : 0;
-            const faixa = projPct > pct ? `<span class="budget-forecast" style="left:${pct}%;width:${projPct - pct}%;border-color:${proj > v.planned ? 'rgba(239,68,68,.6)' : 'rgba(168,201,58,.7)'}"></span>` : '';
+            const faixa = projPct > pct ? `<span class="budget-forecast" style="left:${pct}%;width:${projPct - pct}%;border-color:${proj > v.planned ? 'rgba(239,68,68,.6)' : 'rgba(201,163,92,.7)'}"></span>` : '';
             return `
             <div class="mb-2">
                 <div class="flex justify-between text-xs"><span class="dark:text-gray-200">${categoryConfig[cat]?.label || cat}</span><span class="text-gray-500">${formatBRL(v.spent)} de ${formatBRL(v.planned)}</span></div>
@@ -1572,7 +1572,7 @@ function renderDreams() {
             <div class="flex justify-between items-start gap-3">
                 <div class="flex-1 min-w-0">
                     <div class="flex justify-between flex-wrap text-sm gap-2"><span class="font-medium dark:text-gray-200">${esc(d.name)}</span><span class="text-gray-500 whitespace-nowrap">${formatBRL(saved)} de ${formatBRL(target)}</span></div>
-                    <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#A8C93A]" style="width:${pct}%"></div></div>
+                    <div class="h-2 bg-gray-200 dark:bg-gray-700 rounded-full mt-1"><div class="h-2 rounded-full bg-[#C9A35C]" style="width:${pct}%"></div></div>
                 </div>
                 <div class="dream-ring" data-pct="${pct}" role="img" aria-label="${pct}% da meta ${esc(d.name)}"><svg viewBox="0 0 54 54" width="54" height="54" aria-hidden="true"><circle class="ring-track" cx="27" cy="27" r="23"/><circle class="ring-fg" cx="27" cy="27" r="23"/></svg><b class="ring-pct">0%</b></div>
             </div>
@@ -2242,7 +2242,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fecharShee
 // Confete discreto ao bater uma meta
 window.lancarConfete = () => {
     if (REDUCED_MOTION) return;
-    const cores = ['#A8C93A', '#3DDC97', '#FF5C5C', '#F5B544', '#F4F5F7'];
+    const cores = ['#C9A35C', '#5FC98B', '#E8836B', '#F5B544', '#E8DFC8'];
     for (let i = 0; i < 28; i++) {
         const p = document.createElement('div');
         p.className = 'confetti-piece';

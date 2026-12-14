@@ -3,20 +3,20 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B0D10">
-    <title>MyWallet 4.5</title>
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F3EFE3">
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0C1A13">
+    <title>MyWallet 5.0</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: { extend: {
-                colors: { ink: '#0B0D10', surface: '#14171C', surface2: '#1B1F26', lime: '#A8C93A', income: '#3DDC97', expense: '#FF5C5C', paper: '#F6F4EF', muted: '#8A919C' },
-                fontFamily: { display: ['Space Grotesk','Inter','sans-serif'], sans: ['Inter','sans-serif'] }
+                colors: { ink: '#0C1A13', surface: '#14241B', surface2: '#1C3125', lime: '#C9A35C', income: '#5FC98B', expense: '#E8836B', paper: '#F3EFE3', muted: '#A3B3A6' },
+                fontFamily: { display: ['Sora','Inter','sans-serif'], sans: ['Inter','sans-serif'] }
             } }
         }
     </script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
@@ -24,13 +24,13 @@
 
     <style>
         /* ============ MyWallet 4.1 — tokens (modo escuro primeiro) ============ */
-        :root{--bg:#F6F4EF;--surface:#FFFFFF;--surface2:#EDEBE2;--line:rgba(11,13,16,.09);--text:#14161A;--muted:#5B6068;--lime:#A8C93A;--lime-ink:#4D7C0F;--income:#0E9F6E;--expense:#E5484D;--radius:24px}
-        html.dark{--bg:#0B0D10;--surface:#14171C;--surface2:#1B1F26;--line:rgba(255,255,255,.06);--text:#F4F5F7;--muted:#8A919C;--lime-ink:#A8C93A;--income:#3DDC97;--expense:#FF5C5C}
+        :root{--bg:#F3EFE3;--surface:#FDFBF4;--surface2:#EAE3CF;--line:rgba(18,38,27,.12);--text:#17251C;--muted:#5C6B5E;--lime:#C9A35C;--lime-ink:#8A6414;--income:#177A4C;--expense:#C2433A;--radius:22px;--forest:#123524;--forest2:#1C4A32;--brass:#C9A35C;--brass-ink:#241A05}
+        html.dark{--bg:#0C1A13;--surface:#14241B;--surface2:#1C3125;--line:rgba(243,239,227,.09);--text:#F3EFE3;--muted:#A3B3A6;--lime:#C9A35C;--lime-ink:#D9B878;--income:#5FC98B;--expense:#E8836B}
         html{background:var(--bg);color-scheme:light}
-        html.dark{background:#0B0D10;color-scheme:dark}
+        html.dark{background:#0C1A13;color-scheme:dark}
         html,body{background:var(--bg)}
         body{color:var(--text);font-family:'Inter',system-ui,sans-serif;overflow-x:hidden}
-        h1,h2,h3{font-family:'Space Grotesk','Inter',sans-serif;letter-spacing:-.02em}
+        h1,h2,h3{font-family:'Sora','Inter',sans-serif;letter-spacing:-.02em}
         .num{font-variant-numeric:tabular-nums}
         .app-bg{background:var(--bg)}
         :focus-visible{outline:3px solid var(--lime);outline-offset:2px;border-radius:10px}
@@ -40,27 +40,27 @@
         .muted-text{color:var(--muted)}
         /* superfícies / bento */
         .mw-card,.surface{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);min-width:0;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
-        .mw-card:hover,.surface:hover{transform:translateY(-2px);border-color:rgba(168,201,58,.45);box-shadow:0 14px 32px -18px rgba(0,0,0,.5)}
+        .mw-card:hover,.surface:hover{transform:translateY(-2px);border-color:rgba(201,163,92,.45);box-shadow:0 14px 32px -18px rgba(0,0,0,.5)}
         .bento{display:grid;grid-template-columns:1fr;gap:14px}
         @media(min-width:768px){.bento{grid-template-columns:repeat(6,1fr)}.bento-hero{grid-column:span 4;grid-row:span 2}.bento-tile{grid-column:span 2}}
         .bento-hero{position:relative;overflow:hidden;padding:28px}
                 .hero-label{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-        .hero-saldo{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(2.8rem,12vw,5.6rem);line-height:.95;letter-spacing:-.03em;color:var(--lime-ink);transition:font-size .35s ease;overflow-wrap:normal}
+        .hero-saldo{font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(2.8rem,12vw,5.6rem);line-height:.95;letter-spacing:-.03em;color:var(--lime-ink);transition:font-size .35s ease;overflow-wrap:normal}
         @media(max-width:480px){.bento-hero{padding:20px}.hero-saldo{font-size:2.7rem}}
         body.scrolled .hero-saldo{font-size:clamp(2rem,7vw,2.6rem)}
         #compact-hero{display:none;align-items:baseline;gap:.4rem}
         @media(min-width:768px){body.scrolled #compact-hero{display:flex}}
-        .tile-num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.6rem;line-height:1.1}
+        .tile-num{font-family:'Sora',sans-serif;font-weight:700;font-size:1.6rem;line-height:1.1}
         /* marca / botões / inputs */
-        .brand-mark{background:var(--lime);color:#0B0D10;box-shadow:0 8px 20px rgba(168,201,58,.28)}
-        .brand-pill{background:var(--lime);color:#0B0D10;font-size:.6rem;font-weight:800;letter-spacing:.08em;padding:.15rem .45rem;border-radius:9999px}
-        .btn-brand{background:var(--lime);color:#0B0D10;font-weight:700;border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s;box-shadow:0 8px 20px -8px rgba(168,201,58,.55)}
+        .brand-mark{background:var(--lime);color:#241A05;box-shadow:0 8px 20px rgba(201,163,92,.28)}
+        .brand-pill{background:var(--lime);color:#241A05;font-size:.6rem;font-weight:800;letter-spacing:.08em;padding:.15rem .45rem;border-radius:9999px}
+        .btn-brand{background:var(--lime);color:#241A05;font-weight:700;border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s;box-shadow:0 8px 20px -8px rgba(201,163,92,.55)}
         .btn-brand:hover{filter:brightness(1.06);transform:translateY(-1px)}
         .btn-brand:active{transform:scale(.97)}
         /* pílulas de ação (Nova meta, Nova conta, Novo investimento, Editar orçamento): botão verde grande e inconfundível — nada de etiqueta */
-        .btn-action-pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 18px;font-size:.9rem;font-weight:700;line-height:1.2;border:2px solid rgba(11,13,16,.32);border-radius:999px;box-shadow:0 8px 18px -6px rgba(168,201,58,.7),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap;cursor:pointer}
+        .btn-action-pill{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 18px;font-size:.9rem;font-weight:700;line-height:1.2;border:2px solid rgba(11,13,16,.32);border-radius:999px;box-shadow:0 8px 18px -6px rgba(201,163,92,.7),inset 0 1px 0 rgba(255,255,255,.4);white-space:nowrap;cursor:pointer}
         .btn-action-pill:hover{filter:brightness(1.05);transform:translateY(-1px)}
-        .btn-action-pill:active{transform:scale(.95);box-shadow:0 2px 8px -4px rgba(168,201,58,.6)}
+        .btn-action-pill:active{transform:scale(.95);box-shadow:0 2px 8px -4px rgba(201,163,92,.6)}
         .btn-action-pill svg{flex:none}
         /* onda de tinta no toque (ideia do botão ripple do Lucian UX/UI, 006): círculo escuro nasce no ponto do toque e se expande pelo botão */
         .btn-brand,.btn-action-pill,.fab-add{position:relative;overflow:hidden}
@@ -81,23 +81,23 @@
         .icon-btn-oncard:hover{background:rgba(255,255,255,.32);color:#fff}
         .row-chev{color:var(--lime-ink);font-weight:800;flex-shrink:0;font-size:1.5rem;line-height:1}
         .mw-input{background:var(--surface2);border:1px solid var(--line);color:var(--text);transition:border-color .15s,box-shadow .15s}
-        .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(168,201,58,.28)}
+        .mw-input:focus{outline:none;border-color:var(--lime);box-shadow:0 0 0 3px rgba(201,163,92,.28)}
         .mw-nav{background:var(--surface);border-color:var(--line)}
         .tab-btn{display:inline-flex;align-items:center;gap:.5rem;padding:.6rem 1rem;border-radius:9999px;font-size:.875rem;font-weight:600;color:var(--muted);white-space:nowrap;transition:background-color .18s ease-out,color .18s ease-out,transform .15s ease-out;min-height:44px}
         .tab-btn:hover{background:var(--surface2);color:var(--text)}
-        .tab-btn.active{background:var(--lime);color:#0B0D10;box-shadow:0 6px 16px -4px rgba(168,201,58,.5)}
+        .tab-btn.active{background:var(--lime);color:#241A05;box-shadow:0 6px 16px -4px rgba(201,163,92,.5)}
         .tab-btn .lucide{width:1.1rem;height:1.1rem}
                 .tab-panel[hidden]{display:none}
         .section-head{display:flex;align-items:flex-start;gap:.75rem;margin-bottom:1.25rem}
         .section-head .icon-box{flex-shrink:0;width:2.5rem;height:2.5rem;border-radius:.9rem;background:var(--surface2);color:var(--lime-ink);display:flex;align-items:center;justify-content:center}
         .section-head .icon-box .lucide{width:1.25rem;height:1.25rem}
-        .step-dot{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:9999px;background:var(--lime);color:#0B0D10;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center}
+        .step-dot{flex-shrink:0;width:1.75rem;height:1.75rem;border-radius:9999px;background:var(--lime);color:#241A05;font-size:.8rem;font-weight:700;display:flex;align-items:center;justify-content:center}
         /* sidebar fina (desktop) — ancorada ABAIXO do cabeçalho (h-16 64px + borda 1px = 65px): antes era top:0 com padding-top:76px e o ícone do topo ficava parcialmente cortado sob o cabeçalho ao rolar no PC; z-index 60 (acima do nav z-50) para nunca ficar por baixo dele */
         #side-rail{position:fixed;left:0;top:65px;bottom:0;width:76px;z-index:60;display:none;flex-direction:column;align-items:center;gap:6px;padding:12px 0 16px;background:var(--surface);border-right:1px solid var(--line)}
         @media(min-width:768px){#side-rail{display:flex}}
         .rail-btn{width:44px;height:44px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:background-color .18s ease-out,color .18s ease-out,transform .15s ease-out}
         .rail-btn:hover{background:var(--surface2);color:var(--text)}
-        .rail-btn.active{background:rgba(168,201,58,.16);color:var(--lime-ink)}
+        .rail-btn.active{background:rgba(201,163,92,.16);color:var(--lime-ink)}
         .rail-btn .lucide{width:1.25rem;height:1.25rem}
         /* bottom nav ancorada na borda inferior (celular) — fundo sólido e sem faixa livre embaixo: a barra flutuante a 16px deixava o conteúdo rolar e aparecer cortado na faixa abaixo dela */
         .glass-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:50;padding:8px 6px calc(10px + env(safe-area-inset-bottom));border-radius:28px 28px 0 0;width:100%;max-width:480px;background:var(--surface);border:1px solid var(--line);border-bottom:0;box-shadow:0 -8px 30px -12px rgba(0,0,0,.35)}
@@ -118,11 +118,11 @@
         .bottom-nav-btn.active{color:var(--lime-ink)}
         /* traço da aba ativa (como o traço azul sobre "Conta" na foto de referência): marca qual seção está aberta */
         .bottom-nav-btn.active::before{content:"";position:absolute;top:2px;left:50%;transform:translateX(-50%);width:22px;height:4px;border-radius:999px;background:var(--lime)}
-        .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#0B0D10;display:flex;align-items:center;justify-content:center;justify-self:center;box-shadow:0 10px 22px -6px rgba(168,201,58,.6);transition:transform .15s;margin:0}
+        .fab-add{flex-shrink:0;width:52px;height:52px;border-radius:50%;background:var(--lime);color:#241A05;display:flex;align-items:center;justify-content:center;justify-self:center;box-shadow:0 10px 22px -6px rgba(201,163,92,.6);transition:transform .15s;margin:0}
         .fab-add:hover{transform:scale(1.06)}
         .fab-add:active{transform:scale(.94)}
         /* "+" da barra inferior no estilo da foto de referência: círculo GRANDE (64px) e ELEVADO, como o círculo do Pix. As margens -28px/+12px fazem a caixa de margem ter 48px (igual à linha), então a barra não cresce: só o círculo sobe ~20px acima dela. O anel de 4px na cor da barra separa o círculo do conteúdo que rola atrás. Só vale na barra inferior (escopo .glass-nav); o "+" da sidebar do PC continua 52px. */
-        .glass-nav .fab-add{width:64px;height:64px;margin:-28px 0 12px;box-shadow:0 0 0 4px var(--surface),0 14px 26px -6px rgba(168,201,58,.65)}
+        .glass-nav .fab-add{width:64px;height:64px;margin:-28px 0 12px;box-shadow:0 0 0 4px var(--surface),0 14px 26px -6px rgba(201,163,92,.65)}
         .glass-nav .fab-add .lucide{width:1.9rem;height:1.9rem}
         /* bottom sheet (Adicionar) */
         .sheet-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:75;opacity:0;pointer-events:none;transition:opacity .3s}
@@ -136,7 +136,7 @@
         .tx-row{position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:20px;margin-bottom:10px}
         .tx-actions{position:absolute;inset:0;display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-right:12px;background:var(--surface2)}
         .tx-actions button{font-size:.8rem;font-weight:700;padding:.5rem .8rem;border-radius:12px}
-        .tx-actions .tx-edit{background:var(--lime);color:#0B0D10}
+        .tx-actions .tx-edit{background:var(--lime);color:#241A05}
         .tx-actions .tx-del{background:#FF5C5C;color:#fff}
         .tx-body{position:relative;z-index:1;background:var(--surface);display:flex;align-items:center;gap:.7rem;padding:.85rem 1rem;transition:transform .22s ease;touch-action:pan-y}
         .tx-row.swiped .tx-body{transform:translateX(-148px)}
@@ -153,11 +153,11 @@
         .dream-ring svg{transform:rotate(-90deg);display:block}
         .dream-ring circle{fill:none;stroke-width:5}
         .dream-ring .ring-track{stroke:var(--line)}
-        .dream-ring .ring-fg{stroke:#A8C93A;stroke-linecap:round;stroke-dasharray:144.51;stroke-dashoffset:144.51}
+        .dream-ring .ring-fg{stroke:#C9A35C;stroke-linecap:round;stroke-dasharray:144.51;stroke-dashoffset:144.51}
         .dream-ring .ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
         /* medidor de orçamento (ideia do medidor de uso do Lucian UX/UI, 299): barra anima, muda de cor perto do limite e mostra a previsão tracejada */
         .budget-fill{transition:width .7s cubic-bezier(.3,1,.4,1)}
-        .budget-forecast{position:absolute;top:-2px;bottom:-2px;border:2px dashed rgba(168,201,58,.7);border-radius:999px;pointer-events:none}
+        .budget-forecast{position:absolute;top:-2px;bottom:-2px;border:2px dashed rgba(201,163,92,.7);border-radius:999px;pointer-events:none}
         .budget-warn{margin-bottom:.75rem;padding:.6rem .8rem;border-radius:12px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.45);color:#92400E;font-size:.8rem;font-weight:700}
         html.dark .budget-warn{color:#FCD34D}
         .cmp-row{padding:.55rem 0;border-bottom:1px solid var(--line)}
@@ -217,7 +217,7 @@
         .tour-card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(480px,calc(100vw - 24px));z-index:130;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:18px;box-shadow:0 20px 50px -12px rgba(0,0,0,.55)}
         @media(min-width:768px){.tour-card{bottom:24px}}
         .tour-card.tour-card-top{top:calc(12px + env(safe-area-inset-top));bottom:auto}
-        .demo-banner{position:sticky;top:65px;z-index:55;background:var(--lime);color:#0B0D10}
+        .demo-banner{position:sticky;top:65px;z-index:55;background:var(--lime);color:#241A05}
         /* ============ MyWallet 4.2 — anel do herói, toggle da evolução, barra rápida ============ */
         .hero-rule{width:56px;height:4px;border-radius:999px;background:var(--lime);margin:0 0 10px}
         @media(max-width:480px){.hero-ring{width:64px;height:64px}.hero-ring svg{width:64px;height:64px}.hero-saldo{font-size:2.3rem}}
@@ -225,11 +225,11 @@
         .hero-ring svg{transform:rotate(-90deg);display:block}
         .hero-ring circle{fill:none;stroke-width:6}
         .hero-ring .ring-track{stroke:var(--line)}
-        .hero-ring .ring-fg{stroke:#A8C93A;stroke-linecap:round;stroke-dasharray:226.19;stroke-dashoffset:226.19}
+        .hero-ring .ring-fg{stroke:#C9A35C;stroke-linecap:round;stroke-dasharray:226.19;stroke-dashoffset:226.19}
         .hero-ring .ring-pct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:800;color:var(--text);font-variant-numeric:tabular-nums}
         .evo-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
         .evo-toggle-btn{min-height:44px;padding:10px 16px;border-radius:999px;font-size:.85rem;font-weight:700;border:1px solid var(--line);background:var(--surface2);color:var(--text);cursor:pointer}
-        .evo-toggle-btn.active{background:var(--lime);color:#0B0D10;border-color:var(--lime)}
+        .evo-toggle-btn.active{background:var(--lime);color:#241A05;border-color:var(--lime)}
         /* ============ MyWallet 4.4 — máscara em reais, tour no +, demo restaurada, simulador completo ============ */
         .hero-ring-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
         .hero-ring-hero .hero-rule{margin:0}
@@ -237,10 +237,10 @@
         .hero-ring-big svg{transform:rotate(-90deg);display:block}
         .hero-ring-big circle{fill:none;stroke-width:10}
         .hero-ring-big .ring-track{stroke:var(--line)}
-        .hero-ring-big .ring-fg{stroke:#A8C93A;stroke-linecap:round;stroke-dasharray:527.79;stroke-dashoffset:527.79}
+        .hero-ring-big .ring-fg{stroke:#C9A35C;stroke-linecap:round;stroke-dasharray:527.79;stroke-dashoffset:527.79}
         .hero-ring-value{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:22px}
-        .hero-ring-value #display-total{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(1.2rem,5.5vw,1.6rem);line-height:1.05;letter-spacing:-.02em;color:var(--lime-ink);overflow-wrap:anywhere}
-        .hero-ring-value #hero-ring-pct{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.7rem;line-height:1.05;color:var(--text)}
+        .hero-ring-value #display-total{font-family:'Sora',sans-serif;font-weight:700;font-size:clamp(1.2rem,5.5vw,1.6rem);line-height:1.05;letter-spacing:-.02em;color:var(--lime-ink);overflow-wrap:anywhere}
+        .hero-ring-value #hero-ring-pct{font-family:'Sora',sans-serif;font-weight:700;font-size:1.7rem;line-height:1.05;color:var(--text)}
         .hero-ring-sub{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
         @media(max-width:480px){.hero-ring-big{width:168px;height:168px}.hero-ring-big svg{width:168px;height:168px}}
         @media(max-width:480px){.hero-ring-value{padding:14px}.hero-ring-value #display-total{font-size:1.15rem}}
@@ -283,8 +283,8 @@
           .btn-brand:hover,.btn-action-pill:hover,.fab-add:hover{filter:none;transform:none}
           .mini-btn:hover{filter:none}
           .tab-btn:hover,.rail-btn:hover{background:transparent;color:var(--muted)}
-          .tab-btn.active:hover{background:var(--lime);color:#0B0D10}
-          .rail-btn.active:hover{background:rgba(168,201,58,.16);color:var(--lime-ink)}
+          .tab-btn.active:hover{background:var(--lime);color:#241A05}
+          .rail-btn.active:hover{background:rgba(201,163,92,.16);color:var(--lime-ink)}
           .icon-btn:hover{color:var(--muted)}
         }
         /* apple-design: sheet com material translúcido leve e saída pelo mesmo caminho */
@@ -308,6 +308,70 @@
         .section-head h2{letter-spacing:-.025em}
         .mw-card{box-shadow:0 1px 2px rgba(0,0,0,.04)}
         html.dark .mw-card{box-shadow:none}
+
+        /* ============ MyWallet 5.0 — verde-garrafa + latão + papel, herói 3D ============ */
+        body{letter-spacing:-.005em}
+        h1,h2,h3,.tile-num{font-family:'Sora','Inter',sans-serif}
+        .num{font-variant-numeric:tabular-nums lining-nums}
+        /* superfícies com profundidade física, sem sombra colorida difusa */
+        .mw-card,.surface{border-radius:22px;box-shadow:0 1px 0 rgba(18,38,27,.04),0 10px 24px -18px rgba(18,38,27,.35)}
+        html.dark .mw-card,html.dark .surface{box-shadow:inset 0 1px 0 rgba(243,239,227,.05),0 14px 28px -20px rgba(0,0,0,.7)}
+        .section-head .icon-box{background:var(--forest);color:var(--brass);border-radius:12px}
+        html:not(.dark) .section-head .icon-box{background:var(--forest);color:#E9D9AE}
+        .brand-mark{background:var(--forest);color:var(--brass);box-shadow:0 10px 22px -10px rgba(18,53,36,.65)}
+        .brand-pill{background:var(--brass);color:var(--brass-ink)}
+        /* herói: painel verde-garrafa nos dois modos, anel de latão, moedas 3D ao fundo */
+        .hero-3d{background:var(--forest);border-color:rgba(201,163,92,.35);color:#F3EFE3;perspective:900px;isolation:isolate}
+        html:not(.dark) .hero-3d{box-shadow:0 24px 44px -22px rgba(18,53,36,.55)}
+        .hero-3d .hero-label{color:#C8D6C6}
+        .hero-3d .hero-rule{background:var(--brass)}
+        .hero-3d .hero-ring-big .ring-track{stroke:rgba(243,239,227,.16)}
+        .hero-3d .hero-ring-big .ring-fg{stroke:var(--brass);filter:drop-shadow(0 0 6px rgba(201,163,92,.45))}
+        .hero-3d .hero-ring-value #display-total{color:#F3EFE3;font-size:clamp(1.35rem,6vw,1.8rem)}
+        .hero-3d .hero-ring-value #hero-ring-pct{color:var(--brass)}
+        .hero-3d .hero-ring-sub{color:#C8D6C6}
+        .hero-3d p{color:#F3EFE3!important}
+        .hero-3d-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;transform-style:preserve-3d;will-change:transform}
+        .hero-3d .hero-ring-big{transform:translateZ(38px);touch-action:pan-y}
+        .hero-3d-scene{position:absolute;inset:0;z-index:1;pointer-events:none;transform-style:preserve-3d}
+        .hero-coin{position:absolute;border-radius:50%;background:radial-gradient(circle at 32% 30%,#EBD29A 0%,#C9A35C 52%,#8A6414 100%);box-shadow:inset 0 0 0 3px rgba(138,100,20,.55),inset 0 -6px 12px rgba(36,26,5,.35),0 14px 24px -10px rgba(0,0,0,.55);opacity:.9}
+        .coin-a{width:74px;height:74px;right:-18px;top:26px;transform:translateZ(10px) rotateX(18deg)}
+        .coin-b{width:44px;height:44px;left:16px;bottom:34px;transform:translateZ(26px) rotateX(-14deg);opacity:.75}
+        .coin-c{width:26px;height:26px;right:52px;bottom:22px;transform:translateZ(44px);opacity:.85}
+        .hero-arc{position:absolute;width:340px;height:340px;right:-150px;bottom:-210px;border-radius:50%;border:1px solid rgba(201,163,92,.28);box-shadow:0 0 0 26px rgba(201,163,92,.05),0 0 0 58px rgba(201,163,92,.035)}
+        @media(max-width:480px){.coin-a{width:56px;height:56px;right:-14px;top:20px}.coin-b{width:34px;height:34px;left:10px}.hero-3d{padding:22px 18px}}
+        @keyframes mw-coin-float{0%,100%{margin-top:0}50%{margin-top:-7px}}
+        .hero-coin{animation:mw-coin-float 6s ease-in-out infinite}
+        .coin-b{animation-delay:-2s}.coin-c{animation-delay:-4s}
+        @media (prefers-reduced-motion: reduce){.hero-coin{animation:none}.hero-3d-inner{transform:none!important}}
+        /* navegação e botões na nova paleta */
+        .tab-btn.active{background:var(--forest);color:#F3EFE3;box-shadow:0 8px 18px -8px rgba(18,53,36,.6)}
+        html.dark .tab-btn.active{background:var(--brass);color:var(--brass-ink)}
+        @media(hover:none){.tab-btn.active:hover{background:var(--forest);color:#F3EFE3}html.dark .tab-btn.active:hover{background:var(--brass);color:var(--brass-ink)}}
+        .rail-btn.active{background:rgba(201,163,92,.18);color:var(--lime-ink)}
+        .btn-brand{background:var(--forest);color:#F3EFE3;box-shadow:0 10px 22px -10px rgba(18,53,36,.65)}
+        html.dark .btn-brand{background:var(--brass);color:var(--brass-ink);box-shadow:0 10px 22px -10px rgba(201,163,92,.55)}
+        .fab-add{background:var(--brass);color:var(--brass-ink);box-shadow:0 12px 24px -8px rgba(138,100,20,.65)}
+        .glass-nav .fab-add{box-shadow:0 0 0 4px var(--surface),0 14px 26px -6px rgba(138,100,20,.6)}
+        .demo-banner{background:var(--brass);color:var(--brass-ink)}
+        .tx-actions .tx-edit{background:var(--forest);color:#F3EFE3}
+        html.dark .tx-actions .tx-edit{background:var(--brass);color:var(--brass-ink)}
+        .evo-toggle-btn.active{background:var(--forest);color:#F3EFE3;border-color:var(--forest)}
+        html.dark .evo-toggle-btn.active{background:var(--brass);color:var(--brass-ink);border-color:var(--brass)}
+        /* login com presença: painel verde-garrafa atrás do cartão */
+        #login-screen{background:var(--forest)}
+        #login-screen .mw-card,#login-screen .surface{background:var(--surface)}
+        /* cartões de banco: profundidade sem mudar as cores das marcas */
+        .bank-card-3d{transform-style:preserve-3d;box-shadow:0 18px 32px -16px rgba(0,0,0,.55)}
+
+        /* impeccable: texto pequeno cinza-claro reprovava no contraste do papel */
+        html:not(.dark) .text-gray-400{color:#5C6B5E!important}
+        html.dark .text-gray-400,html.dark .dark\:text-gray-400{color:#A3B3A6!important}
+        html.dark .dark\:bg-gray-800{background:#1C3125!important}
+        html.dark .dark\:bg-gray-700{background:#24402F!important}
+        html.dark .dark\:border-gray-700,html.dark .dark\:border-gray-600{border-color:rgba(243,239,227,.14)!important}
+        html:not(.dark) .bg-gray-50{background:#EFE9D8!important}
+        html:not(.dark) .bg-gray-200{background:#EAE3CF!important}
     </style>
 </head>
 <body class="transition-colors duration-300 relative">
@@ -375,7 +439,7 @@
             <h3 class="text-xl font-bold mb-4 flex items-center gap-2 accent-text"><i data-lucide="pencil"></i> Editar Transação</h3>
             <form id="edit-form" class="space-y-4">
                 <input type="hidden" id="edit-id">
-                <p id="edit-demo-aviso" hidden class="text-xs font-bold rounded-xl px-3 py-2" style="background:rgba(168,201,58,.12);color:var(--lime-ink)">Na demonstração, este formulário é só para ver — nada aqui é salvo.</p>
+                <p id="edit-demo-aviso" hidden class="text-xs font-bold rounded-xl px-3 py-2" style="background:rgba(201,163,92,.12);color:var(--lime-ink)">Na demonstração, este formulário é só para ver — nada aqui é salvo.</p>
                 <div>
                     <label for="edit-desc" class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase">Descrição</label>
                     <input type="text" id="edit-desc" class="w-full p-3 mw-input border dark:border-gray-600 rounded-xl dark:text-white" required>
@@ -569,7 +633,7 @@
         </aside>
 
         <div id="shared-banner" class="hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-            <div class="bg-[rgba(168,201,58,.08)] border border-[rgba(168,201,58,.35)] rounded-xl p-3 flex justify-between items-center gap-3">
+            <div class="bg-[rgba(201,163,92,.08)] border border-[rgba(201,163,92,.35)] rounded-xl p-3 flex justify-between items-center gap-3">
                 <p class="text-sm dark:text-gray-200">Visualizando a carteira compartilhada de <b id="shared-banner-name"></b> (somente leitura).</p>
                 <button onclick="voltarMinhaCarteira()" class="text-sm font-bold accent-text shrink-0">Voltar para minha carteira</button>
             </div>
@@ -599,7 +663,9 @@
                     <button type="button" onclick="iniciarTour()" class="ml-auto shrink-0 text-xs px-3 py-2 rounded-full font-bold" style="background:var(--surface2);color:var(--lime-ink);border:1px solid var(--line);min-height:44px">Ver como funciona</button>
                 </div>
             <div class="bento">
-                <div class="bento-hero surface hero-ring-hero" id="hero-saldo">
+                <div class="bento-hero surface hero-ring-hero hero-3d" id="hero-saldo">
+                    <div class="hero-3d-scene" aria-hidden="true"><div class="hero-coin coin-a"></div><div class="hero-coin coin-b"></div><div class="hero-coin coin-c"></div><div class="hero-arc"></div></div>
+                    <div class="hero-3d-inner">
                     <p class="hero-label">Saldo total · <span id="hero-month-label">este mês</span></p>
                     <div class="hero-rule" aria-hidden="true"></div>
                     <div class="hero-ring-big" id="hero-ring-big" role="button" tabindex="0" aria-label="Saldo do mês. Toque para ver o percentual guardado." title="Toque para ver o percentual guardado">
@@ -607,6 +673,7 @@
                         <div class="hero-ring-value"><b id="display-total" class="num">R$ 0,00</b><b id="hero-ring-pct" hidden>0%</b><span class="hero-ring-sub">guardado no mês</span></div>
                     </div>
                     <p class="text-sm" style="color:var(--text)"><b id="hero-saved-pct">0%</b> da renda guardada neste mês</p>
+                    </div>
                 </div>
                 <div class="bento-tile surface p-5">
                     <p class="hero-label mb-1 flex items-center gap-1"><i data-lucide="arrow-up-right" class="w-4 h-4" style="color:var(--income)"></i> Entradas</p>
@@ -792,7 +859,7 @@
                         </div>
                         <div class="bg-gray-50 dark:bg-gray-800 border border-gray-100 dark:border-gray-700 rounded-xl p-4">
                             <label class="flex items-center gap-2 text-sm font-bold dark:text-gray-200">
-                                <input type="checkbox" id="installment-check" class="w-5 h-5 accent-[#A8C93A]"> Parcelar no cartão
+                                <input type="checkbox" id="installment-check" class="w-5 h-5 accent-[#C9A35C]"> Parcelar no cartão
                             </label>
                             <p id="installment-note" class="text-xs text-gray-400 mt-1">Só funciona quando a forma de pagamento é um cartão. As parcelas são lançadas nos meses certos, uma por mês.</p>
                             <div id="installment-fields" class="hidden mt-3">
@@ -1260,9 +1327,49 @@
     </div>
 
     <footer class="max-w-6xl mx-auto px-4 pb-40 md:pb-10 md:pl-28 text-center text-xs muted-text">
-        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 4.5
+        <a href="saude.html" class="underline">Saúde do app</a> · <a href="tests.html" class="underline">Testes</a> · MyWallet 5.0
     </footer>
     <div id="print-area" class="hidden"></div>
     <script type="module" src="app.js"></script>
+    <script>
+    /* MyWallet 5.0 — herói 3D em CSS: inclina com o dedo/mouse, volta com mola.
+       CSS 3D em vez de Three.js: o app é arquivo único e o saldo precisa
+       abrir instantâneo no celular; sem WebGL, sem peso, fallback é o painel parado. */
+    (function(){
+      var hero=document.getElementById('hero-saldo'); if(!hero) return;
+      var inner=hero.querySelector('.hero-3d-inner'); if(!inner) return;
+      if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var raf=0,tx=0,ty=0,cx=0,cy=0,dragging=false,startX=0,startY=0,baseX=0,baseY=0,moved=0;
+      function loop(){
+        cx+=(tx-cx)*.12; cy+=(ty-cy)*.12;
+        inner.style.transform='rotateX('+cy.toFixed(2)+'deg) rotateY('+cx.toFixed(2)+'deg)';
+        if(Math.abs(tx-cx)>.02||Math.abs(ty-cy)>.02){raf=requestAnimationFrame(loop)}else{raf=0;if(!dragging&&tx===0&&ty===0)inner.style.transform=''}
+      }
+      function kick(){if(!raf)raf=requestAnimationFrame(loop)}
+      hero.addEventListener('pointerdown',function(e){
+        if(e.target.closest('button,a,input,select'))return;
+        dragging=true;moved=0;startX=e.clientX;startY=e.clientY;baseX=tx;baseY=ty;
+      });
+      hero.addEventListener('pointermove',function(e){
+        var r=hero.getBoundingClientRect();
+        if(dragging){
+          var dx=e.clientX-startX,dy=e.clientY-startY;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));
+          tx=Math.max(-10,Math.min(10,baseX+dx/r.width*16));
+          ty=Math.max(-7,Math.min(7,baseY-dy/r.height*10));
+        }else if(e.pointerType==='mouse'){
+          tx=((e.clientX-r.left)/r.width-.5)*7;
+          ty=-((e.clientY-r.top)/r.height-.5)*5;
+        }else return;
+        kick();
+      });
+      function solta(){if(!dragging)return;dragging=false;tx=0;ty=0;kick()}
+      hero.addEventListener('pointerup',solta);
+      hero.addEventListener('pointercancel',solta);
+      hero.addEventListener('pointerleave',function(){if(!dragging){tx=0;ty=0;kick()}});
+      /* arrasto no herói não pode virar toque no anel (que alterna saldo/percentual) */
+      hero.addEventListener('click',function(e){if(moved>14){e.stopPropagation();e.preventDefault();moved=0}},true);
+    })();
+    </script>
+
 </body>
 </html>
