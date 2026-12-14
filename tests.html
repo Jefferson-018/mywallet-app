@@ -3,11 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MyWallet — Testes</title>
+<title>MyWallet 5.2 — Testes</title>
 <style>body{font-family:sans-serif;max-width:640px;margin:32px auto;padding:0 16px}li{margin:6px 0}.pass{color:green}.fail{color:red;font-weight:bold}</style>
 </head>
 <body>
-<h1>MyWallet — Testes (finance.js)</h1>
+<h1>MyWallet 5.2 — Testes (finance.js)</h1>
 <p>Estes testes rodam no navegador, sem build. São os mesmos testes do arquivo <code>finance.test.mjs</code> (rode com <code>node --test finance.test.mjs</code>).</p>
 <ul id="results"><li>Rodando...</li></ul>
 <p><a href="index.html">Voltar ao app</a> · <a href="saude.html">Saúde do app</a></p>
@@ -18,7 +18,7 @@ import {
   autoCategorize, parseCSV, dedupeImport, forecastMonth,
   detectDuplicates, topInsights, attentionItems, addMonthsClamped,
   patrimonyTotal, budgetProgress, answerQuestion, parseAmountBR,
-  planDream, simulateBudget, parseValorDigitado, projectMonthEnd, rotuloPlano,
+  planDream, simulateBudget, parseValorDigitado, mascararValorReais, projectMonthEnd, rotuloPlano,
 } from './finance.js';
 const results = [];
 function ok(name, fn) {
@@ -275,14 +275,56 @@ ok('parseValorDigitado: lê o valor formatado pela máscara', () => {
   eq(parseValorDigitado('R$ 12.000,00'), 12000);
 });
 
-ok('parseValorDigitado: mesmo resultado antes da máscara formatar', () => {
-  // O evento `input` dispara antes do `keyup` da máscara: o campo ainda
-  // mostra o valor transitório ("R$ 100,000") e a prévia lia só 100.
-  eq(parseValorDigitado('R$ 100,000'), 1000);
-  eq(parseValorDigitado('R$ 10,000'), 100);
+ok('parseValorDigitado: em reais — 50 vale R$ 50,00 (suíte atual)', () => {
+  eq(parseValorDigitado('50'), 50);
+  eq(parseValorDigitado('R$ 50,00'), 50);
+  eq(parseValorDigitado('2000'), 2000);
   eq(parseValorDigitado(''), 0);
   eq(parseValorDigitado(null), 0);
-  eq(parseValorDigitado('50'), 0.5);
+  eq(parseValorDigitado('R$ 0,00'), 0);
+});
+
+ok('parseValorDigitado: transitório R$ 100,000 vale 1000, nunca 100 (5.2)', () => {
+  eq(parseValorDigitado('R$ 100,000'), 1000);
+  eq(parseValorDigitado('R$ 10,000'), 100);
+  eq(mascararValorReais('R$ 100,000'), 'R$ 1.000');
+  eq(parseValorDigitado(mascararValorReais('R$ 100,000')), 1000);
+});
+
+ok('mascararValorReais: digitar em reais sem perder dígito', () => {
+  eq(mascararValorReais('5'), 'R$ 5');
+  eq(mascararValorReais('50'), 'R$ 50');
+  eq(mascararValorReais('1000'), 'R$ 1.000');
+  eq(mascararValorReais('50,90'), 'R$ 50,90');
+  eq(parseValorDigitado(mascararValorReais('50,00')), 50);
+});
+
+ok('forecastMonth: ano+mês exatos, sem zerar mês com saídas (5.2)', () => {
+  const f = forecastMonth([
+    { amount: -180, date: '2026-11-06' },
+    { amount: -620, date: '2026-12-03' },
+    { amount: -999, date: '2025-11-03' },
+    { amount: 5200, date: '2026-11-01' },
+  ], new Date(2026, 10, 30));
+  eq(f.spent, 180);
+  eq(f.income, 5200);
+});
+
+ok('attentionItems: mês passado não importa vencimento de hoje (5.2)', () => {
+  const items = attentionItems({
+    transactions: [{ desc: 'Uber', amount: -180, date: '2026-11-06', category: 'transport' }],
+    goals: [{ category: 'food', limit: 1000, month: '2026-12' }],
+    recurring: [{ desc: 'Internet', amount: 99, day: 14, active: true }],
+    month: '2026-11', now: new Date(2026, 11, 13),
+  });
+  affirm(!items.some(i => i.type === 'due'));
+  affirm(!items.some(i => i.type === 'goal'));
+});
+
+ok('totais da demo: simulador soma as saídas sem diferença (5.2)', () => {
+  const s = simulateBudget(6000, { food: 860, transport: 180, home: 1360, leisure: 55, health: 219 });
+  eq(s.totalExpenses, 2674);
+  eq(s.leftover, 3326);
 });
 
 ok('simulateBudget: sobra, % guardada e projeção de 12 meses', () => {

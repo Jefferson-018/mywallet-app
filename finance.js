@@ -167,8 +167,17 @@ export function parseValorDigitado(raw) {
   if (!s) return 0;
   if (s.includes(',')) {
     const [i, c = ''] = s.split(',');
+    const centavosDigitados = c.replace(/\D/g, '');
+    // 5.2: valor transitório com 3+ casas depois da vírgula ("R$ 100,000",
+    // ao digitar o 0 seguinte sobre "R$ 100,00") é a sequência de dígitos
+    // em centavos: 100000 centavos = R$ 1.000,00 — nunca R$ 100,00 (10x
+    // menor). Com 1-2 casas, vale a leitura normal em reais.
+    if (centavosDigitados.length > 2) {
+      const digitos = ((i || '').replace(/\D/g, '') + centavosDigitados).replace(/^0+(?=\d)/, '');
+      return Math.round((Number(digitos) || 0)) / 100;
+    }
     const inteiro = Number((i || '0').replace(/\./g, '')) || 0;
-    const centavos = Number((c.replace(/\D/g, '') + '00').slice(0, 2)) || 0;
+    const centavos = Number((centavosDigitados + '00').slice(0, 2)) || 0;
     return Math.round((inteiro + centavos / 100) * 100) / 100;
   }
   return Number(s.replace(/\./g, '').replace(/\D/g, '')) || 0;
@@ -188,9 +197,18 @@ export function mascararValorReais(raw) {
   if (!s.includes(',') && /\.\d{1,2}$/.test(s)) s = s.replace(/\.(\d{1,2})$/, ',$1');
   if (s.includes(',')) {
     const [i, c = ''] = s.split(',');
+    const centavosDigitados = c.replace(/\D/g, '');
+    // 5.2: "R$ 100,000" (transitório) reformata para "R$ 1.000", sem
+    // cortar o último dígito e salvar 10x menos.
+    if (centavosDigitados.length > 2) {
+      const valor = parseValorDigitado(s);
+      const inteiro = Math.trunc(valor);
+      const centavos = Math.round((valor - inteiro) * 100);
+      return 'R$ ' + inteiro.toLocaleString('pt-BR') + (centavos ? ',' + String(centavos).padStart(2, '0') : '');
+    }
     const digitos = (i || '').replace(/\D/g, '').replace(/^0+(?=\d)/, '');
     const inteiro = digitos === '' ? '0' : digitos;
-    const centavos = c.replace(/\D/g, '').slice(0, 2);
+    const centavos = centavosDigitados.slice(0, 2);
     return 'R$ ' + Number(inteiro).toLocaleString('pt-BR') + (centavos ? ',' + centavos : ',');
   }
   const digitos = s.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
@@ -302,7 +320,10 @@ export function forecastMonth(transactions, today = new Date()) {
   const y = today.getFullYear(), m = today.getMonth();
   const daysInMonth = new Date(y, m + 1, 0).getDate();
   const daysElapsed = Math.max(1, today.getDate());
-  const monthTx = (transactions || []).filter(t => t.date && new Date(t.date + 'T12:00:00').getMonth() === m);
+  // 5.2: ano+mês exatos — antes só o número do mês contava, então
+  // novembro de um ano misturava com novembro de outro.
+  const chaveMes = `${y}-${String(m + 1).padStart(2, '0')}`;
+  const monthTx = (transactions || []).filter(t => t.date && String(t.date).startsWith(chaveMes));
   const t = calcTotals(monthTx);
   const projectedExpense = (t.expense / daysElapsed) * daysInMonth;
   return {
@@ -348,20 +369,25 @@ export function topInsights(transactions, groups) {
 }
 
 // "O que merece atenção": só regras sobre os dados do usuário, sem API externa.
-export function attentionItems({ transactions = [], goals = [], recurring = [], month = '' } = {}) {
+export function attentionItems({ transactions = [], goals = [], recurring = [], month = '', now = new Date(), categoryLabels = {} } = {}) {
   const items = [];
   const monthTx = month ? transactions.filter(t => t.date && t.date.startsWith(month)) : transactions;
   for (const d of detectDuplicates(monthTx)) {
     items.push({ type: 'duplicate', title: 'Cobrança duplicada?', detail: `${d.desc} — ${formatBRL(d.amount)} apareceu ${d.count}x neste mês. Confira se não foi cobrada duas vezes.` });
   }
   for (const g of goals) {
+    if (g.month && month && g.month !== month) continue;
     const spent = Math.abs(monthTx.filter(t => t.category === g.category && Number(t.amount) < 0).reduce((a, t) => a + Number(t.amount), 0));
     if (Number(g.limit) > 0 && spent > Number(g.limit)) {
-      items.push({ type: 'goal', title: 'Meta estourada', detail: `Você gastou ${formatBRL(spent)} em ${g.category} e a meta era ${formatBRL(g.limit)}.` });
+      items.push({ type: 'goal', title: 'Meta estourada', detail: `Você gastou ${formatBRL(spent)} em ${categoryLabels[g.category] || g.category} e a meta era ${formatBRL(g.limit)}.` });
     }
   }
-  const now = new Date();
-  for (const r of recurring.filter(x => x.active !== false)) {
+  // 5.2: vencimento "nos próximos 3 dias" só faz sentido no mês atual.
+  // Num mês passado/futuro selecionado, a atenção segue aquele mês
+  // (duplicatas e metas dele), sem importar vencimento de hoje.
+  const mesAtual = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const vencimentosDoMes = !month || month === mesAtual;
+  for (const r of (vencimentosDoMes ? recurring.filter(x => x.active !== false) : [])) {
     const due = dueDateForMonth(r.day, now.getFullYear(), now.getMonth());
     const d = daysUntil(due, now);
     if (d >= 0 && d <= 3) items.push({ type: 'due', title: 'Conta vencendo', detail: `${r.desc} ${d === 0 ? 'vence hoje' : 'vence em ' + d + ' dia(s)'} — ${formatBRL(r.amount)}.` });

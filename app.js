@@ -120,6 +120,43 @@ let unsubscribeDreams = null;
 let unsubscribeBudgets = null;
 let unsubscribeInvestments = null;
 let csvPendingRows = [];
+// 5.2: estado da demonstração declarado cedo (handlers e snapshots podem
+// consultar antes da seção do tour) e base do mês selecionado separada da
+// lista filtrada de Transações.
+let modoDemo = false;
+let tourAtivo = false;
+let passoTour = 0;
+let dadosReaisBackup = null;
+let transacoesMesSelecionado = [];
+let simMesPreenchido = '';
+let simEditadoManual = false;
+function mesSelecionadoAtual() { return monthFilter?.value || ''; }
+function baseDoMesSelecionado() {
+    const mes = mesSelecionadoAtual();
+    return mes ? allTransactions.filter(t => t.date && String(t.date).startsWith(mes)) : allTransactions.slice();
+}
+function emDemo() { return modoDemo === true; }
+let demoSeq = 0;
+function demoId(prefixo) { demoSeq += 1; return `demo-${prefixo}-${Date.now()}-${demoSeq}`; }
+function ordenarTransacoes() {
+    allTransactions.sort((x, y) => String(y.date || '').localeCompare(String(x.date || '')));
+}
+// 5.2: redesenha tudo a partir do estado local da demo. Nenhuma escrita
+// no Firebase acontece aqui — é só a sessão em memória.
+function atualizarTudoLocal() {
+    lastChartSig = '';
+    monthlySig = '';
+    rodarSeguro('aplicarFiltro', aplicarFiltro);
+    rodarSeguro('renderCards', () => renderCards(allCards));
+    rodarSeguro('popularSelectCartoes', () => popularSelectCartoes(allCards));
+    rodarSeguro('renderDreams', renderDreams);
+    rodarSeguro('renderRecorrentes', renderRecorrentes);
+    rodarSeguro('renderLembretes', renderLembretes);
+    rodarSeguro('renderAccounts', renderAccounts);
+    rodarSeguro('renderPatrimony', renderPatrimony);
+    rodarSeguro('atualizarPlanoUI', atualizarPlanoUI);
+    rodarSeguro('renderSharedLists', renderSharedLists);
+}
 
 if(window.lucide) lucide.createIcons();
 const dateInput = document.getElementById('date');
@@ -156,7 +193,7 @@ if(themeToggle) {
         try {
             monthlySig = '';
             renderMonthlySections();
-            if (document.getElementById('tab-overview') && !document.getElementById('tab-overview').hidden) renderCharts(filteredTransactions);
+            if (document.getElementById('tab-overview') && !document.getElementById('tab-overview').hidden) renderCharts(baseDoMesSelecionado());
         } catch (e) { console.error('tema: falha ao redesenhar', e); }
         void document.documentElement.offsetHeight;
     });
@@ -201,7 +238,9 @@ document.getElementById('guardar-valor')?.addEventListener('keyup', () => atuali
 function limparValorMoeda(valorString) {
     if (!valorString) return 0;
     if (typeof valorString === 'number') return valorString;
-    return Number(valorString.replace(/\./g, '').replace(',', '.').replace('R$', '').trim());
+    // 5.2: mesma leitura da máscara — "R$ 100,000" transitório vale 1000,
+    // nunca 100. A leitura antiga salvava 10x menos durante a digitação.
+    return parseValorDigitado(valorString);
 }
 
 function popularSeletorMeses() {
@@ -292,7 +331,7 @@ loginBtn.addEventListener('click', async () => {
         }
     }
 });
-logoutBtn.addEventListener('click', () => { toggleLoading(true); signOut(auth); });
+logoutBtn.addEventListener('click', () => { if (modoDemo) { window.sairDemo(); return; } toggleLoading(true); signOut(auth); });
 
 onAuthStateChanged(auth, (user) => {
     // O módulo inicializou e resolveu o estado de login: desarma o
@@ -303,7 +342,7 @@ onAuthStateChanged(auth, (user) => {
         loginScreen.classList.add('hidden');
         loginScreen.classList.remove('flex');
         appScreen.classList.remove('hidden');
-        userNameDisplay.textContent = user.displayName;
+        userNameDisplay.textContent = modoDemo ? 'Demonstração' : (user.displayName || user.email || 'Minha conta');
         activeWalletUid = user.uid;
         activeWalletReadOnly = false;
         document.getElementById('shared-banner')?.classList.add('hidden');
@@ -354,20 +393,15 @@ onAuthStateChanged(auth, (user) => {
 document.getElementById('installment-check')?.addEventListener('change', (e) => {
     document.getElementById('installment-fields')?.classList.toggle('hidden', !e.target.checked);
 });
-// Pacote interativo 4.1: na demonstração nada pode escrever no Firebase.
-// Retorna true (e avisa) quando a ação deve ser bloqueada no modo demo.
-function bloquearEmDemo() {
-    if (typeof modoDemo !== 'undefined' && modoDemo) {
-        showToast('Na demonstração nada é salvo. Saia dela para mexer nos seus dados.');
-        return true;
-    }
-    return false;
-}
+// 5.2 — demonstração interativa local: criar, editar, excluir, guardar,
+// transferir e pagar fatura funcionam na sessão e refletem em saldo,
+// listas e gráficos, SEM escrever nada no Firebase e sem tocar nos dados
+// reais. Ao sair ou recarregar, volta ao estado inicial da demo.
+// (bloquearEmDemo foi removido: nenhum handler recusa mais a demo.)
 
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { if (window.fecharSheetAdicionar) window.fecharSheetAdicionar(); return; }
-    if (!currentUser) return;
+    if (!currentUser && !emDemo()) return;
     const desc = document.getElementById('desc').value;
     const amountVal = limparValorMoeda(document.getElementById('amount').value);
     if(amountVal <= 0) return alert("Valor inválido");
@@ -378,6 +412,38 @@ form.addEventListener('submit', async (e) => {
     const finalAmount = type === 'expense' ? -Math.abs(amountVal) : Math.abs(amountVal);
     const parcelar = document.getElementById('installment-check')?.checked;
     const nParcelas = Math.min(24, Math.max(2, parseInt(document.getElementById('installment-count')?.value || '2', 10) || 2));
+
+    if (emDemo()) {
+        if (parcelar && paymentSource !== 'wallet' && type === 'expense') {
+            const group = 'demo-parc-' + Date.now();
+            const totalCents = Math.round(amountVal * 100);
+            const per = Math.floor(totalCents / nParcelas);
+            const resto = totalCents - per * nParcelas;
+            for (let i = 0; i < nParcelas; i++) {
+                const cents = per + (i === nParcelas - 1 ? resto : 0);
+                allTransactions.push({ id: demoId('tx'), desc: `${desc} (${i + 1}/${nParcelas})`, amount: -cents / 100, date: addMonthsClamped(dateVal, i), category, source: paymentSource, installmentGroup: group, installmentNumber: i + 1, installmentTotal: nParcelas });
+                if (i === 0) { const card = allCards.find(c => c.id === paymentSource); if (card) card.bill = (Number(card.bill) || 0) + cents / 100; }
+            }
+            showToast(`Compra parcelada em ${nParcelas}x na demonstração!`);
+        } else {
+            allTransactions.push({ id: demoId('tx'), desc, amount: finalAmount, date: dateVal, category, source: paymentSource });
+            if (type === 'expense' && paymentSource !== 'wallet') {
+                const card = allCards.find(c => c.id === paymentSource);
+                if (card) card.bill = (Number(card.bill) || 0) + Math.abs(amountVal);
+            }
+            showToast('Salvo na demonstração!');
+        }
+        ordenarTransacoes();
+        if (monthFilter && dateVal) monthFilter.value = dateVal.slice(0, 7);
+        form.reset();
+        atualizarHintValor(document.getElementById('amount'), 'amount-hint');
+        const chkDemo = document.getElementById('installment-check');
+        if (chkDemo) { chkDemo.checked = false; document.getElementById('installment-fields')?.classList.add('hidden'); }
+        definirDataHoje(document.getElementById('date'));
+        if (window.fecharSheetAdicionar) window.fecharSheetAdicionar();
+        atualizarTudoLocal();
+        return;
+    }
 
     try {
         if (parcelar && paymentSource !== 'wallet' && type === 'expense') {
@@ -431,6 +497,7 @@ form.addEventListener('submit', async (e) => {
             aplicarFiltro();
         }
         form.reset();
+        atualizarHintValor(document.getElementById('amount'), 'amount-hint');
         if (window.fecharSheetAdicionar) window.fecharSheetAdicionar();
         const chk = document.getElementById('installment-check');
         if (chk) { chk.checked = false; document.getElementById('installment-fields')?.classList.add('hidden'); }
@@ -443,7 +510,6 @@ window.abrirModalCartao = () => { document.getElementById('card-modal').classLis
 window.fecharModalCartao = () => document.getElementById('card-modal').classList.add('hidden');
 
 window.prepararEdicaoCartao = (id) => {
-    if (bloquearEmDemo()) return;
     const card = allCards.find(c => c.id === id);
     if (!card) return;
     document.getElementById('edit-card-modal').classList.remove('hidden');
@@ -498,8 +564,7 @@ atualizarPreviaCartao();
 // Salvar NOVO cartão
 cardForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalCartao(); return; }
-    if(!currentUser) return;
+    if(!currentUser && !emDemo()) return;
     const bank = document.getElementById('card-bank').value;
     const flag = document.getElementById('card-flag').value; // NOVA CAPTURA
     const name = document.getElementById('card-name').value;
@@ -507,6 +572,11 @@ cardForm.addEventListener('submit', async (e) => {
     const bill = limparValorMoeda(document.getElementById('card-bill').value);
     const limit = limparValorMoeda(document.getElementById('card-limit')?.value || '');
     const closingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('card-closing')?.value || '10', 10) || 10));
+    if (emDemo()) {
+        allCards.push({ id: demoId('card'), bank, flag, name, last4, bill, limit, closingDay });
+        showToast('Cartão criado na demonstração!');
+        fecharModalCartao(); cardForm.reset(); atualizarTudoLocal(); return;
+    }
     try {
         await addDoc(collection(db, "cards"), { uid: currentUser.uid, bank, flag, name, last4, bill, limit, closingDay, createdAt: new Date() });
         showToast("Cartão Criado!");
@@ -517,15 +587,20 @@ cardForm.addEventListener('submit', async (e) => {
 
 editCardForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalEdicaoCartao(); return; }
     const id = document.getElementById('edit-card-id').value;
     const name = document.getElementById('edit-card-name').value;
     const bill = limparValorMoeda(document.getElementById('edit-card-bill').value);
     const limit = limparValorMoeda(document.getElementById('edit-card-limit')?.value || '');
     const closingDay = Math.min(31, Math.max(1, parseInt(document.getElementById('edit-card-closing')?.value || '10', 10) || 10));
+    const bank = document.getElementById('edit-card-bank')?.value || 'mywallet';
+    const flag = document.getElementById('edit-card-flag')?.value || 'visa';
+    if (emDemo()) {
+        const card = allCards.find(c => c.id === id);
+        if (card) Object.assign(card, { name, bill, limit, closingDay, bank, flag });
+        showToast('Cartão atualizado na demonstração!');
+        fecharModalEdicaoCartao(); atualizarTudoLocal(); return;
+    }
     try {
-        const bank = document.getElementById('edit-card-bank')?.value || 'mywallet';
-        const flag = document.getElementById('edit-card-flag')?.value || 'visa';
         await updateDoc(doc(db, "cards", id), { name, bill, limit, closingDay, bank, flag });
         showToast("Cartão Atualizado!");
         fecharModalEdicaoCartao();
@@ -536,6 +611,7 @@ editCardForm.addEventListener('submit', async (e) => {
 function carregarDados(uid) {
     const q = query(collection(db, "transactions"), where("uid", "==", uid));
     unsubscribeTrans = onSnapshot(q, (snapshot) => {
+        if (modoDemo) return; // demo interativa: snapshot real não sobrescreve a sessão
         const transactions = [];
         snapshot.forEach(doc => { 
             const data = doc.data();
@@ -553,6 +629,7 @@ function carregarDados(uid) {
 function carregarCartoes(uid) {
     const q = query(collection(db, "cards"), where("uid", "==", uid));
     unsubscribeCards = onSnapshot(q, (snapshot) => {
+        if (modoDemo) return;
         allCards = [];
         snapshot.forEach(doc => allCards.push({ id: doc.id, ...doc.data() }));
         renderCards(allCards);
@@ -691,19 +768,25 @@ window.deletarItem = async (id) => {
         'Apagar transação');
     document.querySelectorAll('.tx-row.swiped').forEach(o => { o.classList.remove('swiped'); const b = o.querySelector('.tx-body'); if (b) b.style.transform = ''; });
     if (!ok) return;
-    if (bloquearEmDemo()) return;
+    if (emDemo()) { allTransactions = allTransactions.filter(x => x.id !== id); showToast('Transação apagada na demonstração.'); atualizarTudoLocal(); return; }
     try { await deleteDoc(doc(db, "transactions", id)); showToast('Transação apagada.'); }
     catch (e) { alert('Erro ao apagar a transação'); }
 }
 window.pagarFatura = async (id) => {
-    if (bloquearEmDemo()) return;
     const card = allCards.find(c => c.id === id);
     if (!card) return;
-    if (!confirm(`Marcar a fatura de ${card.name} (${formatBRL(card.bill || 0)}) como paga? Isso zera a fatura. Não lança despesa nova — a despesa já foi contada quando você comprou.`)) return;
+    const ok = await confirmarAcao(`Marcar a fatura de ${card.name} (${formatBRL(card.bill || 0)}) como paga? Isso zera a fatura. Não lança despesa nova — a despesa já foi contada quando você comprou.`, 'Pagar fatura');
+    if (!ok) return;
+    if (emDemo()) { card.bill = 0; showToast('Fatura paga na demonstração!'); atualizarTudoLocal(); return; }
     try { await updateDoc(doc(db, "cards", id), { bill: 0 }); showToast('Fatura paga!'); }
     catch (e) { alert('Erro ao pagar fatura'); }
 };
-window.deletarCartao = async (id) => { if (bloquearEmDemo()) return; if(confirm("Remover este cartão?")) await deleteDoc(doc(db, "cards", id)); }
+window.deletarCartao = async (id) => {
+    const ok = await confirmarAcao('Remover este cartão?', 'Excluir cartão');
+    if (!ok) return;
+    if (emDemo()) { allCards = allCards.filter(c => c.id !== id); showToast('Cartão removido na demonstração.'); atualizarTudoLocal(); return; }
+    await deleteDoc(doc(db, "cards", id));
+};
 
 let editModalOpenedAt = 0;
 window.prepararEdicao = (id) => {
@@ -716,16 +799,14 @@ window.prepararEdicao = (id) => {
     document.getElementById('edit-amount').value = Math.abs(t.amount).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
     document.getElementById('edit-date').value = t.date;
     document.getElementById('edit-category').value = t.category || 'other';
-    // Na demonstração o formulário abre só para ver (leitura): antes ele
-    // nem abria — só aparecia o aviso. Os campos ficam desativados e o
-    // botão de salvar some; salvar continua bloqueado no envio.
-    const somenteLeitura = modoDemo;
-    ['edit-desc', 'edit-amount', 'edit-date', 'edit-category'].forEach((fid) => { const el = document.getElementById(fid); if (el) el.disabled = somenteLeitura; });
+    // 5.2: na demonstração a edição funciona na sessão — campos ativos,
+    // salvar visível e o aviso explica que nada vai para a conta.
+    ['edit-desc', 'edit-amount', 'edit-date', 'edit-category'].forEach((fid) => { const el = document.getElementById(fid); if (el) el.disabled = false; });
     const btnSalvar = document.querySelector('#edit-form button[type="submit"]');
-    if (btnSalvar) btnSalvar.style.display = somenteLeitura ? 'none' : '';
+    if (btnSalvar) btnSalvar.style.display = '';
     const aviso = document.getElementById('edit-demo-aviso');
-    if (aviso) aviso.hidden = !somenteLeitura;
-    if (somenteLeitura) showToast('Na demonstração a edição é só para ver. Saia dela para editar de verdade.');
+    if (aviso) { aviso.hidden = !modoDemo; aviso.textContent = 'Demonstração interativa: a edição vale nesta sessão e não é salva na sua conta.'; }
+    atualizarHintValor(document.getElementById('edit-amount'), 'edit-amount-hint');
 }
 // Cancelar do Editar: o botão só dependia de `click`, que no celular só é
 // disparado num toque limpo (sem deslizar o dedo) — o 1º toque era engolido.
@@ -737,7 +818,6 @@ document.getElementById('edit-cancel-btn')?.addEventListener('pointerup', (e) =>
 
 document.getElementById('edit-form').addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModal(); return; }
     const id = document.getElementById('edit-id').value;
     const desc = document.getElementById('edit-desc').value;
     const amountVal = limparValorMoeda(document.getElementById('edit-amount').value);
@@ -747,7 +827,12 @@ document.getElementById('edit-form').addEventListener('submit', async (e) => {
     const categoryVal = document.getElementById('edit-category').value;
     const isExpense = original && original.amount < 0;
     const finalAmount = isExpense ? -Math.abs(amountVal) : Math.abs(amountVal);
-    
+    if (emDemo()) {
+        if (original) Object.assign(original, { desc, amount: finalAmount, date: dateVal, category: categoryVal });
+        ordenarTransacoes();
+        if (monthFilter && dateVal) monthFilter.value = dateVal.slice(0, 7);
+        showToast('Editado na demonstração!'); fecharModal(); atualizarTudoLocal(); return;
+    }
     try { await updateDoc(doc(db, "transactions", id), { desc: desc, amount: finalAmount, date: dateVal, category: categoryVal }); showToast("Editado!"); fecharModal(); } catch (e) { alert("Erro"); }
 });
 
@@ -783,11 +868,13 @@ function aplicarFiltro() {
     else { base = allTransactions.filter(t => t.date && t.date.startsWith(mesSelecionado)); }
     const searchVal = document.getElementById('search-input')?.value || '';
     const catVal = document.getElementById('category-filter')?.value || '';
+    transacoesMesSelecionado = base;
+    // 5.2: busca/categoria filtram SÓ a lista de Transações. Visão geral,
+    // metas, orçamento, previsão, insights e simulador usam a base do mês.
     filteredTransactions = filterTransactions(base, { search: searchVal, category: catVal });
     rodarSeguro('renderList', () => renderList(filteredTransactions, { mesSemDados: base.length === 0 }));
-    // Saldo do topo é sempre o saldo real do mês (base), não o da lista filtrada.
     rodarSeguro('renderValues', () => renderValues(base));
-    rodarSeguro('renderCharts', () => renderCharts(filteredTransactions));
+    rodarSeguro('renderCharts', () => renderCharts(base));
     rodarSeguro('renderMetas', renderMetas);
     rodarSeguro('renderLembretes', renderLembretes);
     rodarSeguro('renderMonthlySections', renderMonthlySections);
@@ -796,7 +883,12 @@ function aplicarFiltro() {
     rodarSeguro('renderBudget', renderBudget);
     rodarSeguro('renderSubscriptions', renderSubscriptions);
     rodarSeguro('renderPatrimony', renderPatrimony);
-    if (!simAutoPreenchido) { simAutoPreenchido = true; window.preencherSimuladorComMesAtual(true); }
+    // 5.2: simulador acompanha o mês selecionado. Ao trocar de mês ele
+    // recarrega daquele mês; dentro do mesmo mês, só recarrega se a pessoa
+    // ainda não mexeu nos controles (não apaga a simulação manual).
+    if (simMesPreenchido !== mesSelecionado || !simEditadoManual) {
+        window.preencherSimuladorComMesAtual(true);
+    }
 }
 
 function renderCharts(transactions) {
@@ -820,8 +912,28 @@ function renderChartsInner(transactions) {
     // 4.3: total no centro da rosca (antes ficava vazio).
     const donutCenter = document.getElementById('donut-center');
     const donutTotal = document.getElementById('donut-total');
+    const donutCenterLabel = document.getElementById('donut-center-label');
     if (donutTotal) donutTotal.textContent = formatBRL(expense);
+    if (donutCenterLabel) donutCenterLabel.textContent = 'saídas no mês';
     if (donutCenter) donutCenter.hidden = expense === 0;
+    const selecionarFatia = (c) => {
+        if (!c) return;
+        const total = byCat.reduce((acc, x) => acc + x.amount, 0);
+        const pct = total > 0 ? Math.round(c.amount / total * 100) : 0;
+        const label = categoryConfig[c.category]?.label || c.category;
+        if (donutTotal) donutTotal.textContent = formatBRL(c.amount);
+        if (donutCenterLabel) donutCenterLabel.textContent = label;
+        const det = document.getElementById('donut-detail');
+        if (det) det.innerHTML = `<b style="color:var(--text)">${esc(label)}: ${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
+        document.querySelectorAll('#donut-legend .donut-legend-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === c.category));
+    };
+    const legendBox = document.getElementById('donut-legend');
+    if (legendBox) {
+        legendBox.innerHTML = byCat.map((c, i) => `<button type="button" class="donut-legend-btn" data-cat="${esc(c.category)}" aria-label="Ver ${esc(categoryConfig[c.category]?.label || c.category)}: ${formatBRL(c.amount)}"><span class="donut-dot" style="background:${CATEGORY_COLORS[i % CATEGORY_COLORS.length]}"></span>${esc(categoryConfig[c.category]?.label || c.category)} · ${formatBRL(c.amount)}</button>`).join('');
+        legendBox.querySelectorAll('.donut-legend-btn').forEach(btn => btn.addEventListener('click', () => selecionarFatia(byCat.find(c => c.category === btn.dataset.cat))));
+    }
+    const detInicial = document.getElementById('donut-detail');
+    if (detInicial && expense > 0) detInicial.textContent = 'Toque numa fatia ou numa categoria abaixo para ver o valor no centro.';
 
     if (donutChartInstance) donutChartInstance.destroy();
     if (expense === 0) {
@@ -836,33 +948,26 @@ function renderChartsInner(transactions) {
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                // Toque na fatia mostra o total da categoria na hora.
-                onClick: (_evt, elements) => {
-                    const det = document.getElementById('donut-detail');
-                    if (!det || !elements.length) return;
-                    const i = elements[0].index;
-                    const c = byCat[i];
-                    if (!c) return;
-                    const total = byCat.reduce((a, x) => a + x.amount, 0);
-                    const pct = total > 0 ? Math.round(c.amount / total * 100) : 0;
-                    det.innerHTML = `<b style="color:var(--text)">${categoryConfig[c.category]?.label || c.category}: ${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
+                // 5.2: toque generoso — nearest sem exigir acertar a fatia
+                // em cheio; mostra categoria e valor no centro da rosca.
+                interaction: { mode: 'nearest', intersect: false },
+                events: ['click', 'touchstart', 'touchmove', 'mousemove', 'mouseout'],
+                onClick: (evt, elements) => {
+                    let els = elements;
+                    if ((!els || !els.length) && donutChartInstance) {
+                        els = donutChartInstance.getElementsAtEventForMode(evt, 'nearest', { intersect: false }, false);
+                    }
+                    if (els && els.length) selecionarFatia(byCat[els[0].index]);
                 },
-                // Fatia que expande ao passar o dedo/cursor (ideia do donut
-                // hover-expand do Lucian UX/UI, 097): a fatia salta para
-                // fora e engrossa, e o detalhe mostra a categoria na hora.
-                onHover: (_evt, elements) => {
-                    const det = document.getElementById('donut-detail');
-                    if (!det) return;
-                    if (!elements.length) { det.textContent = 'Toque numa fatia para ver o total da categoria.'; return; }
-                    const i = elements[0].index;
-                    const c = byCat[i];
-                    if (!c) return;
-                    const total = byCat.reduce((a, x) => a + x.amount, 0);
-                    const pct = total > 0 ? Math.round(c.amount / total * 100) : 0;
-                    det.innerHTML = `<b style="color:var(--text)">${categoryConfig[c.category]?.label || c.category}: ${formatBRL(c.amount)}</b> — ${pct}% das saídas deste mês.`;
+                onHover: (evt, elements) => {
+                    let els = elements;
+                    if ((!els || !els.length) && donutChartInstance && evt && evt.type === 'mousemove') {
+                        els = donutChartInstance.getElementsAtEventForMode(evt, 'nearest', { intersect: false }, false);
+                    }
+                    if (els && els.length) selecionarFatia(byCat[els[0].index]);
                 },
                 plugins: { 
-                    legend: { position: 'bottom', labels: { color: textColor } },
+                    legend: { display: false }, // legenda própria em botões abaixo (tocável)
                     // NOVA CONFIGURAÇÃO DO PLUGIN DE DATALABELS
                     datalabels: {
                         color: '#fff',
@@ -926,7 +1031,7 @@ function renderChartsInner(transactions) {
                     ? `<b style="color:var(--text)">Dia ${dia} de ${mes}: ${formatBRL(valor)} em gastos.</b>`
                     : 'Toque num ponto do gráfico para ver o gasto daquele dia.';
             },
-            scales: { y: { grid: { color: gridColor }, suggestedMax: Math.max(100, Math.max(...Object.values(expensesByDay)) * 1.25), ticks: { color: textColor, callback: (v) => 'R$' + v } }, x: { grid: { display: false }, ticks: { color: textColor, autoSkip: false, maxRotation: 0, callback: (v, i) => (i % 5 === 0 || i === diasNoMes - 1) ? String(i + 1) : '' } } },
+            scales: { y: { grid: { color: gridColor }, suggestedMax: Math.max(100, Math.max(...Object.values(expensesByDay)) * 1.25), ticks: { color: textColor, callback: (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) } }, x: { grid: { display: false }, ticks: { color: textColor, autoSkip: false, maxRotation: 0, callback: (v, i) => (i % 5 === 0 || i === diasNoMes - 1) ? String(i + 1) : '' } } },
             plugins: {
                 legend: { display: false },
                 datalabels: { display: false }, // Desativa labels no gráfico de linha pra não poluir
@@ -966,7 +1071,7 @@ function renderList(transactions, opts = {}) {
             <div class="tx-body">
                 <div class="p-2 rounded-xl ${conf.bg} ${conf.color} shrink-0"><i data-lucide="${conf.icon}" class="w-4 h-4"></i></div>
                 <div class="flex-1 min-w-0">
-                    <p class="text-sm font-semibold truncate" style="color:var(--text)">${esc(t.desc)} ${fonteIcone}</p>
+                    <p class="text-sm font-semibold tx-desc" style="color:var(--text)">${esc(t.desc)} ${fonteIcone}</p>
                     <p class="text-xs" style="color:var(--muted)">${(conf.label.toLowerCase() === (t.desc || '').trim().toLowerCase() ? '' : conf.label + ' · ')}${formatarData(t.date)} · ${isExpense ? 'Saída' : 'Entrada'}</p>
                 </div>
                 <p class="text-sm font-bold num whitespace-nowrap" style="color:${isExpense ? 'var(--expense)' : 'var(--income)'}">${isExpense ? '−' : '+'}${Math.abs(t.amount).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
@@ -1040,17 +1145,19 @@ function atualizarPlanoUI() {
     // real logada foi confundida com a demo na verificação.
     if (badge) badge.textContent = rotuloPlano(userProfile.plan, typeof modoDemo !== 'undefined' && modoDemo);
     const info = document.getElementById('plan-info');
-    if (info) info.textContent = userProfile.plan === 'pro'
-        ? 'Plano Pro (demonstração): compartilhamento de carteira liberado. Nada é cobrado.'
+    const proAtivo = modoDemo || userProfile.plan === 'pro';
+    if (info) info.textContent = proAtivo
+        ? 'Plano Pro (demonstração) ativo: compartilhamento de carteira liberado nesta sessão. Nada é cobrado e nada é salvo na conta.'
         : 'Plano Gratuito: todas as funções de controle, metas e contas fixas. O Pro libera compartilhar a carteira.';
     const btn = document.getElementById('pro-btn');
-    if (btn) btn.style.display = userProfile.plan === 'pro' ? 'none' : '';
+    if (btn) btn.style.display = proAtivo ? 'none' : '';
 }
 
 function carregarPerfil(uid) {
     const ref = doc(db, 'users', uid);
     if (unsubscribeProfile) unsubscribeProfile();
     unsubscribeProfile = onSnapshot(ref, async (snap) => {
+        if (modoDemo) return;
         if (snap.exists()) { userProfile = snap.data(); }
         else if (!profileCreated) {
             profileCreated = true;
@@ -1062,7 +1169,7 @@ function carregarPerfil(uid) {
 }
 
 window.ativarProDemo = async () => {
-    if (bloquearEmDemo()) return;
+    if (emDemo()) { userProfile = { ...userProfile, plan: 'pro' }; atualizarPlanoUI(); showToast('Plano Pro ativo na demonstração!'); return; }
     if (!currentUser) return;
     try { await setDoc(doc(db, 'users', currentUser.uid), { plan: 'pro', updatedAt: serverTimestamp() }, { merge: true }); showToast('Plano Pro ativado (demonstração)!'); }
     catch (e) { alert('Erro ao ativar Pro'); }
@@ -1072,6 +1179,7 @@ function carregarMetas(uid) {
     const q = query(collection(db, 'goals'), where('uid', '==', uid));
     if (unsubscribeGoals) unsubscribeGoals();
     unsubscribeGoals = onSnapshot(q, (snap) => {
+        if (modoDemo) return;
         allGoals = [];
         snap.forEach(d => allGoals.push({ id: d.id, ...d.data() }));
         renderMetas();
@@ -1085,7 +1193,7 @@ function renderMetas() {
     const goals = allGoals.filter(g => !g.month || g.month === month);
     if (!goals.length) { box.innerHTML = '<p class="text-sm text-gray-400">Nenhuma meta neste mês. Crie uma para acompanhar seus gastos por categoria.</p>'; return; }
     box.innerHTML = goals.map(g => {
-        const spent = Math.abs(filteredTransactions.filter(t => t.category === g.category && t.amount < 0).reduce((a, t) => a + t.amount, 0));
+        const spent = Math.abs(baseDoMesSelecionado().filter(t => t.category === g.category && t.amount < 0).reduce((a, t) => a + t.amount, 0));
         const p = goalProgress(spent, g.limit);
         const label = categoryConfig[g.category]?.label || g.category;
         return `<div class="mb-3">
@@ -1096,7 +1204,7 @@ function renderMetas() {
     }).join('');
 }
 
-window.deletarMeta = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta meta?')) await deleteDoc(doc(db, 'goals', id)); };
+window.deletarMeta = async (id) => { const ok = await confirmarAcao('Excluir esta meta?', 'Excluir meta'); if (!ok) return; if (emDemo()) { allGoals = allGoals.filter(g => g.id !== id); showToast('Meta excluída na demonstração.'); atualizarTudoLocal(); return; } await deleteDoc(doc(db, 'goals', id)); };
 window.abrirModalMeta = () => document.getElementById('goal-modal')?.classList.remove('hidden');
 window.fecharModalMeta = () => document.getElementById('goal-modal')?.classList.add('hidden');
 
@@ -1104,6 +1212,7 @@ function carregarRecorrentes(uid) {
     const q = query(collection(db, 'recurring'), where('uid', '==', uid));
     if (unsubscribeRecurring) unsubscribeRecurring();
     unsubscribeRecurring = onSnapshot(q, (snap) => {
+        if (modoDemo) return;
         allRecurring = [];
         snap.forEach(d => allRecurring.push({ id: d.id, ...d.data() }));
         renderRecorrentes();
@@ -1129,20 +1238,26 @@ function renderRecorrentes() {
     }).join('');
 }
 
-window.deletarRecorrente = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta conta fixa?')) await deleteDoc(doc(db, 'recurring', id)); };
+window.deletarRecorrente = async (id) => { const ok = await confirmarAcao('Excluir esta conta fixa?', 'Excluir conta fixa'); if (!ok) return; if (emDemo()) { allRecurring = allRecurring.filter(r => r.id !== id); showToast('Conta fixa excluída na demonstração.'); atualizarTudoLocal(); return; } await deleteDoc(doc(db, 'recurring', id)); };
 window.abrirModalRecorrente = () => document.getElementById('recurring-modal')?.classList.remove('hidden');
 window.fecharModalRecorrente = () => document.getElementById('recurring-modal')?.classList.add('hidden');
 
 window.gerarRecorrente = async (id) => {
-    if (bloquearEmDemo()) return;
     const r = allRecurring.find(x => x.id === id);
-    if (!r || !activeWalletUid) return;
-    const now = new Date();
-    const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    if (!r || (!activeWalletUid && !emDemo())) return;
+    // 5.2: gera no mês selecionado, não sempre no mês de hoje.
+    const month = mesSelecionadoAtual() || (() => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}`; })();
     if (r.lastGenerated === month) return showToast('Já gerada neste mês.');
-    const due = dueDateForMonth(r.day, now.getFullYear(), now.getMonth());
+    const due = dueDateForMonth(r.day, Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1);
     const dateStr = `${due.getFullYear()}-${String(due.getMonth() + 1).padStart(2, '0')}-${String(due.getDate()).padStart(2, '0')}`;
     const amount = (r.type === 'expense' ? -1 : 1) * Math.abs(Number(r.amount) || 0);
+    if (emDemo()) {
+        allTransactions.push({ id: demoId('tx'), desc: r.desc, amount, date: dateStr, category: r.category, source: 'wallet', recurringId: id });
+        r.lastGenerated = month;
+        ordenarTransacoes();
+        showToast('Conta lançada no mês (demonstração)!');
+        atualizarTudoLocal(); return;
+    }
     try {
         await addDoc(collection(db, 'transactions'), { uid: activeWalletUid, desc: r.desc, amount, date: dateStr, category: r.category, source: 'wallet', recurringId: id, createdAt: new Date() });
         await updateDoc(doc(db, 'recurring', id), { lastGenerated: month });
@@ -1154,6 +1269,15 @@ function renderLembretes() {
     const box = document.getElementById('reminders-container');
     if (!box) return;
     const now = new Date();
+    const mesSel = mesSelecionadoAtual();
+    const mesAtualStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    if (mesSel && mesSel !== mesAtualStr) {
+        const lista = allRecurring.filter(x => x.active !== false).slice().sort((x, y) => (x.day || 1) - (y.day || 1));
+        box.innerHTML = lista.length
+            ? `<p class="text-xs text-gray-400 mb-2">Vencimentos de ${esc(formatMonthLabel(mesSel))} (mês selecionado):</p>` + lista.map(r => `<p class="text-sm dark:text-gray-200 py-0.5">Dia ${r.day} de ${esc(formatMonthLabel(mesSel))}: ${esc(r.desc)} — ${formatBRL(r.amount)}${r.lastGenerated === mesSel ? ' · já lançada' : ''}</p>`).join('')
+            : '<p class="text-sm text-gray-400">Nenhuma conta fixa cadastrada.</p>';
+        return;
+    }
     const items = [];
     for (const r of allRecurring.filter(x => x.active !== false)) {
         const due = dueDateForMonth(r.day, now.getFullYear(), now.getMonth());
@@ -1259,7 +1383,7 @@ function desenharEvolucao() {
     try { evolutionChartInstance = new Chart(ctx, {
         type: 'bar',
         data: { labels: evoLast6.map(g => formatMonthLabel(g.month)), datasets: sets },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#E8DFC8' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#E8DFC8' : '#5B6068' } }, x: { ticks: { color: isDark ? '#E8DFC8' : '#5B6068' } } } },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: isDark ? '#E8DFC8' : '#5B6068', boxWidth: 12 } }, datalabels: { display: false } }, scales: { y: { ticks: { color: isDark ? '#E8DFC8' : '#5B6068', callback: (v) => 'R$ ' + Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) } }, x: { ticks: { color: isDark ? '#E8DFC8' : '#5B6068' } } } },
     }); } catch (e) { console.error('evolutionChart', e); }
 }
 window.setEvoMode = (mode) => {
@@ -1319,6 +1443,7 @@ function carregarCompartilhamentos(user) {
     const q1 = query(collection(db, 'shares'), where('guests', 'array-contains', user.email || ''));
     if (unsubscribeShares) unsubscribeShares();
     unsubscribeShares = onSnapshot(q1, (snap) => {
+        if (modoDemo) return;
         sharedWithMe = [];
         snap.forEach(d => sharedWithMe.push({ id: d.id, ...d.data() }));
         renderSharedLists();
@@ -1326,6 +1451,7 @@ function carregarCompartilhamentos(user) {
     const ref = doc(db, 'shares', user.uid);
     if (unsubscribeMyShares) unsubscribeMyShares();
     unsubscribeMyShares = onSnapshot(ref, (snap) => {
+        if (modoDemo) return;
         myShares = snap.exists() ? snap.data() : null;
         renderSharedLists();
     });
@@ -1396,10 +1522,11 @@ window.voltarMinhaCarteira = () => {
 
 document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalMeta(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const category = document.getElementById('goal-category').value;
     const limit = limparValorMoeda(document.getElementById('goal-limit').value);
     if (limit <= 0) return alert('Valor inválido');
+    if (emDemo()) { allGoals.push({ id: demoId('meta'), category, limit, month: monthFilter?.value || '' }); showToast('Meta criada na demonstração!'); fecharModalMeta(); e.target.reset(); atualizarTudoLocal(); return; }
     try {
         await addDoc(collection(db, 'goals'), { uid: activeWalletUid, category, limit, month: monthFilter?.value || '', createdAt: new Date() });
         showToast('Meta criada!');
@@ -1410,13 +1537,14 @@ document.getElementById('goal-form')?.addEventListener('submit', async (e) => {
 
 document.getElementById('recurring-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalRecorrente(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const desc = document.getElementById('rec-desc').value;
     const amount = limparValorMoeda(document.getElementById('rec-amount').value);
     const category = document.getElementById('rec-category').value;
     const day = Math.min(31, Math.max(1, parseInt(document.getElementById('rec-day').value, 10) || 1));
     const type = document.getElementById('rec-type').value;
     if (amount <= 0) return alert('Valor inválido');
+    if (emDemo()) { allRecurring.push({ id: demoId('rec'), desc, amount, category, day, type, active: true, lastGenerated: null }); showToast('Conta fixa criada na demonstração!'); fecharModalRecorrente(); e.target.reset(); atualizarTudoLocal(); return; }
     try {
         await addDoc(collection(db, 'recurring'), { uid: activeWalletUid, desc, amount, category, day, type, active: true, lastGenerated: null, createdAt: new Date() });
         showToast('Conta fixa criada!');
@@ -1427,11 +1555,16 @@ document.getElementById('recurring-form')?.addEventListener('submit', async (e) 
 
 document.getElementById('share-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) return;
-    if (!currentUser) return;
-    if (userProfile.plan !== 'pro') return showToast('Compartilhar é um recurso do plano Pro (demonstração). Ative o Pro acima.');
+    if (!currentUser && !emDemo()) return;
+    if (!emDemo() && userProfile.plan !== 'pro') return showToast('Compartilhar é um recurso do plano Pro (demonstração). Ative o Pro acima.');
     const email = document.getElementById('share-email').value.trim().toLowerCase();
     if (!email.includes('@')) return alert('E-mail inválido');
+    if (emDemo()) {
+        if (!myShares) myShares = { guests: [] };
+        if (!myShares.guests.includes(email)) myShares.guests.push(email);
+        showToast('Compartilhado na demonstração com ' + email);
+        e.target.reset(); atualizarTudoLocal(); return;
+    }
     try {
         await setDoc(doc(db, 'shares', currentUser.uid), { ownerUid: currentUser.uid, ownerEmail: currentUser.email, guests: arrayUnion(email), updatedAt: serverTimestamp() }, { merge: true });
         showToast('Carteira compartilhada com ' + email);
@@ -1444,14 +1577,20 @@ document.getElementById('category-filter')?.addEventListener('change', aplicarFi
 
 
 function formatarData(d) { try { const p = d.split('-'); return `${p[2]}/${p[1]}/${p[0]}`; } catch { return d; } }
-function showToast(msg) { 
+function showToast(msg) {
     const c = document.getElementById('toast-container');
+    if (!c) return;
+    // 5.2: nada de pilha de avisos cobrindo a faixa da demo — no máximo
+    // dois, sem repetir a mesma mensagem, e somem em 2,6s.
+    [...c.children].forEach(el => { if (el.dataset.msg === msg) el.remove(); });
+    while (c.children.length >= 2) c.firstElementChild.remove();
     const t = document.createElement('div');
-    t.className = "bg-[#C9A35C] text-[#0B0D10] font-semibold px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
-    // O texto da mensagem é escapado aqui: showToast recebe nomes de
-    // cartão/meta e e-mails digitados pelo usuário, e usa innerHTML.
-    t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> ${esc(msg)}`;
-    c.appendChild(t); setTimeout(() => t.remove(), 3000);
+    t.dataset.msg = msg;
+    t.className = "mw-toast bg-[#C9A35C] text-[#0B0D10] font-semibold px-4 py-3 rounded shadow flex items-center gap-2 toast-enter";
+    t.innerHTML = `<i data-lucide="check-circle" class="w-4 h-4"></i> <span>${esc(msg)}</span>`;
+    c.appendChild(t);
+    if (window.lucide) lucide.createIcons();
+    setTimeout(() => t.remove(), 2600);
 }
 
 
@@ -1470,6 +1609,7 @@ function carregarContas(uid) {
     const q = query(collection(db, 'accounts'), where('uid', '==', uid));
     if (unsubscribeAccounts) unsubscribeAccounts();
     unsubscribeAccounts = onSnapshot(q, (snap) => {
+        if (modoDemo) return;
         allAccounts = [];
         snap.forEach(d => allAccounts.push({ id: d.id, ...d.data() }));
         renderAccounts();
@@ -1495,7 +1635,7 @@ function renderAccounts() {
         </div>`).join('');
 }
 
-window.deletarConta = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta conta? As transferências dela continuam no histórico.')) await deleteDoc(doc(db, 'accounts', id)); };
+window.deletarConta = async (id) => { const ok = await confirmarAcao('Excluir esta conta? As transferências dela continuam no histórico.', 'Excluir conta'); if (!ok) return; if (emDemo()) { allAccounts = allAccounts.filter(c => c.id !== id); showToast('Conta excluída na demonstração.'); atualizarTudoLocal(); return; } await deleteDoc(doc(db, 'accounts', id)); };
 window.abrirModalConta = () => document.getElementById('account-modal')?.classList.remove('hidden');
 window.fecharModalConta = () => document.getElementById('account-modal')?.classList.add('hidden');
 window.abrirModalTransferencia = () => {
@@ -1511,8 +1651,13 @@ window.abrirModalTransferencia = () => {
     // origem e destino iguais (o outro campo troca sozinho).
     const avisoTransfer = document.getElementById('transfer-aviso');
     const btnTransfer = document.querySelector('#transfer-form button[type="submit"]');
-    if (avisoTransfer) avisoTransfer.hidden = allAccounts.length >= 2;
-    if (btnTransfer) btnTransfer.disabled = allAccounts.length < 2;
+    if (avisoTransfer) { avisoTransfer.hidden = allAccounts.length >= 2; avisoTransfer.textContent = 'Você só tem uma conta. Crie outra conta (botão Nova conta) para poder transferir entre elas.'; }
+    if (btnTransfer) {
+        btnTransfer.disabled = allAccounts.length < 2;
+        btnTransfer.textContent = allAccounts.length < 2 ? 'Crie outra conta para transferir' : 'Transferir';
+        btnTransfer.setAttribute('aria-disabled', String(allAccounts.length < 2));
+        btnTransfer.title = allAccounts.length < 2 ? 'É preciso ter pelo menos duas contas para transferir.' : '';
+    }
     from.onchange = () => { if (allAccounts.length > 1 && from.value === to.value) to.value = allAccounts.find(c => c.id !== from.value)?.id || to.value; };
     to.onchange = () => { if (allAccounts.length > 1 && from.value === to.value) from.value = allAccounts.find(c => c.id !== to.value)?.id || from.value; };
     const d = document.getElementById('transfer-date');
@@ -1523,11 +1668,12 @@ window.fecharModalTransferencia = () => document.getElementById('transfer-modal'
 
 document.getElementById('account-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalConta(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const name = document.getElementById('account-name').value.trim();
     const type = document.getElementById('account-type').value;
     const balance = limparValorMoeda(document.getElementById('account-balance').value);
     if (!name) return alert('Dê um nome para a conta');
+    if (emDemo()) { allAccounts.push({ id: demoId('acc'), name, type, balance }); showToast('Conta criada na demonstração!'); fecharModalConta(); e.target.reset(); atualizarTudoLocal(); return; }
     try {
         await addDoc(collection(db, 'accounts'), { uid: activeWalletUid, name, type, balance, createdAt: new Date() });
         showToast('Conta criada!');
@@ -1538,7 +1684,7 @@ document.getElementById('account-form')?.addEventListener('submit', async (e) =>
 
 document.getElementById('transfer-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalTransferencia(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const fromId = document.getElementById('transfer-from').value;
     const toId = document.getElementById('transfer-to').value;
     const amount = limparValorMoeda(document.getElementById('transfer-amount').value);
@@ -1549,6 +1695,12 @@ document.getElementById('transfer-form')?.addEventListener('submit', async (e) =
     const to = allAccounts.find(c => c.id === toId);
     if (!from || !to) return alert('Conta não encontrada');
     if ((Number(from.balance) || 0) < amount) return alert('Saldo insuficiente na conta de origem');
+    if (emDemo()) {
+        from.balance = (Number(from.balance) || 0) - amount;
+        to.balance = (Number(to.balance) || 0) + amount;
+        showToast('Transferência feita na demonstração! (Não conta como gasto nem receita.)');
+        fecharModalTransferencia(); e.target.reset(); atualizarTudoLocal(); return;
+    }
     try {
         await updateDoc(doc(db, 'accounts', fromId), { balance: (Number(from.balance) || 0) - amount });
         await updateDoc(doc(db, 'accounts', toId), { balance: (Number(to.balance) || 0) + amount });
@@ -1564,6 +1716,7 @@ function carregarOrcamento(uid) {
     const q = query(collection(db, 'budgets'), where('uid', '==', uid));
     if (unsubscribeBudgets) unsubscribeBudgets();
     unsubscribeBudgets = onSnapshot(q, (snap) => {
+        if (modoDemo) return;
         allBudgets = [];
         snap.forEach(d => allBudgets.push({ id: d.id, ...d.data() }));
         renderBudget();
@@ -1577,7 +1730,7 @@ function renderBudget() {
     const b = allBudgets.find(x => x.month === month);
     if (!b) { box.innerHTML = '<p class="text-sm text-gray-400">Sem orçamento para este mês. Toque em "Editar orçamento" e planeje quanto vai gastar.</p>'; return; }
     const spentByCat = {};
-    for (const t of filteredTransactions.filter(x => Number(x.amount) < 0)) spentByCat[t.category] = (spentByCat[t.category] || 0) + Math.abs(Number(t.amount) || 0);
+    for (const t of baseDoMesSelecionado().filter(x => Number(x.amount) < 0)) spentByCat[t.category] = (spentByCat[t.category] || 0) + Math.abs(Number(t.amount) || 0);
     const p = budgetProgress(b, spentByCat);
     const cats = Object.entries(p.perCat).filter(([, v]) => v.planned > 0);
     // Medidor de uso (ideia do medidor do Lucian UX/UI, 299): a barra
@@ -1639,7 +1792,7 @@ window.fecharModalOrcamento = () => document.getElementById('budget-modal')?.cla
 
 document.getElementById('budget-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalOrcamento(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const month = monthFilter?.value || '';
     const total = limparValorMoeda(document.getElementById('budget-total').value);
     if (total <= 0) return alert('Informe o total planejado');
@@ -1647,6 +1800,12 @@ document.getElementById('budget-form')?.addEventListener('submit', async (e) => 
     for (const c of ['food', 'transport', 'home', 'education', 'leisure', 'health', 'invest', 'shopping', 'other']) {
         const v = limparValorMoeda(document.getElementById('budget-cat-' + c)?.value || '');
         if (v > 0) perCategory[c] = v;
+    }
+    if (emDemo()) {
+        const existente = allBudgets.find(x => x.month === month);
+        if (existente) Object.assign(existente, { total, perCategory });
+        else allBudgets.push({ id: 'demo-budget-' + month, month, total, perCategory });
+        showToast('Orçamento salvo na demonstração!'); fecharModalOrcamento(); atualizarTudoLocal(); return;
     }
     try {
         await setDoc(doc(db, 'budgets', activeWalletUid + '_' + month), { uid: activeWalletUid, month, total, perCategory, updatedAt: serverTimestamp() }, { merge: true });
@@ -1660,6 +1819,7 @@ function carregarSonhos(uid) {
     const q = query(collection(db, 'dreams'), where('uid', '==', uid));
     if (unsubscribeDreams) unsubscribeDreams();
     unsubscribeDreams = onSnapshot(q, (snap) => {
+        if (modoDemo) return;
         allDreams = [];
         snap.forEach(d => allDreams.push({ id: d.id, ...d.data() }));
         renderDreams();
@@ -1760,7 +1920,12 @@ window.confirmarGuardar = async () => {
     const v = parseValorDigitado(document.getElementById('guardar-valor')?.value || '');
     if (!(v > 0)) { showToast('Digite um valor maior que zero.'); return; }
     fecharGuardar();
-    if (bloquearEmDemo()) return;
+    if (emDemo()) {
+        d.saved = (Number(d.saved) || 0) + v;
+        if (Number(d.target) > 0 && d.saved >= Number(d.target)) { lancarConfete(); showToast('Meta batida: ' + d.name + '!'); }
+        else showToast('Valor guardado na demonstração!');
+        atualizarTudoLocal(); return;
+    }
     try {
         const novo = (Number(d.saved) || 0) + v;
         await updateDoc(doc(db, 'dreams', id), { saved: novo });
@@ -1772,17 +1937,18 @@ window.confirmarGuardar = async () => {
     }
     catch (e) { alert('Erro ao guardar'); }
 };
-window.deletarSonho = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir esta meta de sonho?')) await deleteDoc(doc(db, 'dreams', id)); };
+window.deletarSonho = async (id) => { const ok = await confirmarAcao('Excluir esta meta de sonho?', 'Excluir meta'); if (!ok) return; if (emDemo()) { allDreams = allDreams.filter(d => d.id !== id); showToast('Meta excluída na demonstração.'); atualizarTudoLocal(); return; } await deleteDoc(doc(db, 'dreams', id)); };
 window.abrirModalSonho = () => document.getElementById('dream-modal')?.classList.remove('hidden');
 window.fecharModalSonho = () => document.getElementById('dream-modal')?.classList.add('hidden');
 
 document.getElementById('dream-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalSonho(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const name = document.getElementById('dream-name').value.trim();
     const target = limparValorMoeda(document.getElementById('dream-target').value);
     const saved = limparValorMoeda(document.getElementById('dream-saved')?.value || '');
     if (!name || target <= 0) return alert('Informe o nome e o valor alvo');
+    if (emDemo()) { allDreams.push({ id: demoId('sonho'), name, target, saved }); showToast('Meta de sonho criada na demonstração!'); fecharModalSonho(); e.target.reset(); atualizarTudoLocal(); return; }
     try {
         await addDoc(collection(db, 'dreams'), { uid: activeWalletUid, name, target, saved, createdAt: new Date() });
         showToast('Meta de sonho criada!');
@@ -1812,7 +1978,7 @@ function renderSubscriptions() {
 const SIM_CATS = ['food', 'transport', 'home', 'education', 'leisure', 'health', 'shopping', 'invest', 'other'];
 // 4.3: na primeira abertura o simulador ja nasce com os valores do mes
 // real (antes vinha com renda R$ 5.000 / gastos R$ 2.600 inventados).
-let simAutoPreenchido = false;
+// (5.2: controle de preenchimento em simMesPreenchido/simEditadoManual)
 function lerSimulador() {
     const v = (id) => Number(document.getElementById(id)?.value || 0);
     return { renda: v('sim-renda'), gastos: { food: v('sim-food'), transport: v('sim-transport'), home: v('sim-home'), education: v('sim-education'), leisure: v('sim-leisure'), health: v('sim-health'), shopping: v('sim-shopping'), invest: v('sim-invest'), other: v('sim-other') } };
@@ -1880,11 +2046,13 @@ window.preencherSimuladorComMesAtual = (silencioso) => {
     const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = String(Math.round(Math.max(0, Math.min(Number(el.max || 20000), v || 0)))); };
     setVal('sim-renda', totals.income);
     for (const c of SIM_CATS) setVal('sim-' + c, byCat[c] || 0);
+    simMesPreenchido = mes;
+    simEditadoManual = false;
     atualizarSimulador();
     if (!silencioso) showToast('Simulador preenchido com os valores do mês selecionado.');
 };
-SIM_CATS.forEach(c => document.getElementById('sim-' + c)?.addEventListener('input', atualizarSimulador));
-document.getElementById('sim-renda')?.addEventListener('input', atualizarSimulador);
+SIM_CATS.forEach(c => document.getElementById('sim-' + c)?.addEventListener('input', () => { simEditadoManual = true; atualizarSimulador(); }));
+document.getElementById('sim-renda')?.addEventListener('input', () => { simEditadoManual = true; atualizarSimulador(); });
 atualizarSimulador();
 
 // Configurador de metas de sonho: o plano aparece ao vivo, antes de salvar.
@@ -1925,7 +2093,6 @@ function atualizarConfigurador() {
 document.getElementById('cfg-prazo')?.addEventListener('input', atualizarConfigurador);
 atualizarConfigurador();
 window.criarSonhoDoConfigurador = () => {
-    if (modoDemo) return showToast('Na demonstração nada é salvo. Saia dela para criar a meta de verdade.');
     const nome = document.getElementById('cfg-nome')?.value.trim() || '';
     const alvo = document.getElementById('cfg-alvo')?.value || '';
     const guardado = document.getElementById('cfg-guardado')?.value || '';
@@ -1973,10 +2140,19 @@ document.getElementById('csv-drop')?.addEventListener('drop', (e) => {
 });
 
 window.confirmarImportacaoCSV = async () => {
-    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     if (!csvPendingRows.length) return showToast('Nada para importar.');
     const rows = csvPendingRows;
     csvPendingRows = [];
+    if (emDemo()) {
+        rows.forEach(r => allTransactions.push({ id: demoId('tx'), desc: r.desc, amount: r.amount, date: r.date, category: r.category, source: 'csv' }));
+        ordenarTransacoes();
+        showToast(`${rows.length} lançamento(s) importado(s) na demonstração!`);
+        document.getElementById('csv-preview').innerHTML = '';
+        document.getElementById('csv-confirm-btn')?.classList.add('hidden');
+        const inputDemo = document.getElementById('csv-file'); if (inputDemo) inputDemo.value = '';
+        atualizarTudoLocal(); return;
+    }
     let ok = 0;
     try {
         for (const r of rows) {
@@ -2003,10 +2179,14 @@ window.baixarCSVExemplo = () => {
 function renderAttention() {
     const box = document.getElementById('attention-box');
     if (!box) return;
-    const items = attentionItems({ transactions: allTransactions, goals: allGoals, recurring: allRecurring, month: monthFilter?.value || '' });
+    const mesSel = mesSelecionadoAtual();
+    const labels = Object.fromEntries(Object.entries(categoryConfig).map(([k, v]) => [k, v.label]));
+    const items = attentionItems({ transactions: allTransactions, goals: allGoals, recurring: allRecurring, month: mesSel, categoryLabels: labels });
+    const hoje = new Date();
+    const ehMesAtual = !mesSel || mesSel === `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
     box.innerHTML = items.length
         ? items.map(i => `<p class="text-sm py-1 border-b border-gray-100 dark:border-gray-700 last:border-0"><b class="dark:text-gray-100">${esc(i.title)}:</b> <span class="text-gray-600 dark:text-gray-300">${esc(i.detail)}</span></p>`).join('')
-        : '<p class="text-sm text-gray-400">Tudo certo por aqui: nenhuma cobrança duplicada, meta estourada ou conta vencendo nos próximos 3 dias.</p>';
+        : `<p class="text-sm text-gray-400">Tudo certo em ${esc(mesSel ? formatMonthLabel(mesSel) : 'este mês')}: nenhuma cobrança duplicada nem meta estourada${ehMesAtual ? ', e nenhuma conta vencendo nos próximos 3 dias' : ''}.</p>`;
 }
 
 function renderForecastInsights() {
@@ -2022,16 +2202,30 @@ function renderForecastInsights() {
     const forecastDate = selectedMonth && selectedMonth !== mesAtualStr
         ? new Date(Number(selectedMonth.slice(0, 4)), Number(selectedMonth.slice(5, 7)), 0)
         : hoje;
-    const f = forecastMonth(filteredTransactions, forecastDate);
+    const baseMes = baseDoMesSelecionado();
+    const f = forecastMonth(baseMes, forecastDate);
     const cmpMes = selectedMonth ? compareForMonth(groups, selectedMonth) : null;
     if (fbox) {
-        fbox.innerHTML = `
+        const rotuloMes = selectedMonth ? formatMonthLabel(selectedMonth) : 'este mês';
+        if (selectedMonth && selectedMonth < mesAtualStr) {
+            fbox.innerHTML = `
+            <p class="text-sm dark:text-gray-200">Gasto em ${esc(rotuloMes)}: <b>${formatBRL(f.spent)}</b> (mês fechado, ${f.daysInMonth} dias)</p>
+            <p class="text-sm dark:text-gray-200">Entradas no mês: <b>${formatBRL(f.income)}</b></p>
+            <p class="text-sm dark:text-gray-200">Saldo do mês: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
+        } else if (selectedMonth && selectedMonth > mesAtualStr) {
+            fbox.innerHTML = `
+            <p class="text-sm dark:text-gray-200">Gasto já lançado para ${esc(rotuloMes)}: <b>${formatBRL(f.spent)}</b></p>
+            <p class="text-sm dark:text-gray-200">Entradas já lançadas: <b>${formatBRL(f.income)}</b></p>
+            <p class="text-sm dark:text-gray-200">Saldo lançado: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
+        } else {
+            fbox.innerHTML = `
             <p class="text-sm dark:text-gray-200">Gasto até hoje: <b>${formatBRL(f.spent)}</b> (${f.daysElapsed} de ${f.daysInMonth} dias)</p>
             <p class="text-sm dark:text-gray-200">Previsão de gasto no fim do mês: <b>${formatBRL(f.projectedExpense)}</b> (média de ${formatBRL(f.dailyAvg)}/dia)</p>
             <p class="text-sm dark:text-gray-200">Saldo previsto: <b class="${f.projectedBalance < 0 ? 'text-red-500' : 'text-emerald-600'}">${formatBRL(f.projectedBalance)}</b></p>`;
+        }
     }
     if (ibox) {
-        const ins = topInsights(filteredTransactions, groups);
+        const ins = topInsights(baseMes, groups);
         const lines = [];
         if (ins.biggest) lines.push(`Maior gasto do mês: <b>${esc(ins.biggest.desc)}</b> — ${formatBRL(Math.abs(ins.biggest.amount))}.`);
         if (ins.biggestCategory) lines.push(`Categoria que mais pesa: <b>${categoryConfig[ins.biggestCategory[0]]?.label || ins.biggestCategory[0]}</b> — ${formatBRL(ins.biggestCategory[1])}.`);
@@ -2045,6 +2239,7 @@ function carregarInvestimentos(uid) {
     const q = query(collection(db, 'investments'), where('uid', '==', uid));
     if (unsubscribeInvestments) unsubscribeInvestments();
     unsubscribeInvestments = onSnapshot(q, (snap) => {
+        if (modoDemo) return;
         allInvestments = [];
         snap.forEach(d => allInvestments.push({ id: d.id, ...d.data() }));
         renderPatrimony();
@@ -2071,17 +2266,18 @@ function renderPatrimony() {
         : '<p class="text-sm text-gray-400">Nenhum investimento registrado.</p>';
 }
 
-window.deletarInvestimento = async (id) => { if (bloquearEmDemo()) return; if (confirm('Excluir este investimento?')) await deleteDoc(doc(db, 'investments', id)); };
+window.deletarInvestimento = async (id) => { const ok = await confirmarAcao('Excluir este investimento?', 'Excluir investimento'); if (!ok) return; if (emDemo()) { allInvestments = allInvestments.filter(i => i.id !== id); showToast('Investimento excluído na demonstração.'); atualizarTudoLocal(); return; } await deleteDoc(doc(db, 'investments', id)); };
 window.abrirModalInvestimento = () => document.getElementById('investment-modal')?.classList.remove('hidden');
 window.fecharModalInvestimento = () => document.getElementById('investment-modal')?.classList.add('hidden');
 
 document.getElementById('investment-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (bloquearEmDemo()) { fecharModalInvestimento(); return; }    if (!currentUser || activeWalletReadOnly) return;
+    if ((!currentUser && !emDemo()) || activeWalletReadOnly) return;
     const name = document.getElementById('investment-name').value.trim();
     const amount = limparValorMoeda(document.getElementById('investment-amount').value);
     const yieldPct = parseFloat(document.getElementById('investment-yield')?.value || '') || null;
     if (!name || amount <= 0) return alert('Informe o nome e o valor');
+    if (emDemo()) { allInvestments.push({ id: demoId('inv'), name, amount, yieldPct }); showToast('Investimento registrado na demonstração!'); fecharModalInvestimento(); e.target.reset(); atualizarTudoLocal(); return; }
     try {
         await addDoc(collection(db, 'investments'), { uid: activeWalletUid, name, amount, yieldPct, createdAt: new Date() });
         showToast('Investimento registrado!');
@@ -2100,7 +2296,7 @@ function responderPergunta(q) {
     const ans = document.getElementById('ask-answer');
     if (!ans) return;
     const groups = groupByMonth(allTransactions);
-    ans.textContent = answerQuestion(q, { transactions: filteredTransactions, groups, dreams: allDreams, today: new Date() });
+    ans.textContent = answerQuestion(q, { transactions: baseDoMesSelecionado(), groups, dreams: allDreams, today: new Date() });
     ans.classList.remove('hidden');
 }
 
@@ -2145,7 +2341,7 @@ window.mostrarAba = (id) => {
         lastChartSig = '';
         monthlySig = '';
         try {
-            renderCharts(filteredTransactions);
+            renderCharts(baseDoMesSelecionado());
             renderMonthlySections();
             if (donutChartInstance) donutChartInstance.resize();
             if (lineChartInstance) lineChartInstance.resize();
@@ -2175,18 +2371,22 @@ if (!REDUCED_MOTION) {
 }
 function animarNumero(el, valorFinal, format) {
     if (!el) return;
-    if (REDUCED_MOTION) { el.textContent = format(valorFinal); return; }
+    if (el._mwRaf) cancelAnimationFrame(el._mwRaf);
+    if (REDUCED_MOTION) { el.textContent = format(valorFinal); el.dataset.valor = String(valorFinal); return; }
     const inicio = Number(el.dataset.valor || 0);
     el.dataset.valor = String(valorFinal);
     if (inicio === valorFinal) { el.textContent = format(valorFinal); return; }
-    const t0 = performance.now(), dur = 700;
+    // 5.2: contagem curta (320ms) — na troca de mês o número assenta
+    // rápido e não parece um valor errado parado no meio do caminho.
+    const t0 = performance.now(), dur = 320;
     const passo = (t) => {
         const p = Math.min(1, (t - t0) / dur);
         const e = 1 - Math.pow(1 - p, 3);
         el.textContent = format(inicio + (valorFinal - inicio) * e);
-        if (p < 1) requestAnimationFrame(passo);
+        if (p < 1) el._mwRaf = requestAnimationFrame(passo);
+        else { el.textContent = format(valorFinal); el._mwRaf = null; }
     };
-    requestAnimationFrame(passo);
+    el._mwRaf = requestAnimationFrame(passo);
 }
 // Bottom sheet (Adicionar)
 let abaAntesSheet = 'overview';
@@ -2361,20 +2561,16 @@ window.lancarConfete = () => {
     }
 };
 
-// ==================== Pacote interativo 4.1 — tour guiado / demonstração ====================
-// "Ver como funciona": mostra o app com dados de exemplo, sem login e sem
-// tocar nos dados reais do usuário. Nada aqui escreve no Firebase: as
-// funções que salvam/excluem são bloqueadas enquanto o modo demo está ativo,
-// e ao sair os dados reais voltam exatamente como estavam.
+// ==================== Tour guiado / demonstração interativa (5.2) ====================
+// "Ver como funciona": dados de exemplo sem login e sem tocar nos dados
+// reais. A demo é interativa na sessão (criar/editar/excluir funcionam),
+// mas nada é escrito no Firebase; ao sair ou recarregar, volta ao estado
+// inicial e os dados reais retornam exatamente como estavam.
 // FONTE ÚNICA DOS DADOS DE EXEMPLO: gerarDadosDemo() é o único lugar que
 // cria dados de demo, e entrarDemo() é a única entrada no modo demo
 // (chamada só por iniciarTour). Não existe abertura automática da demo na
 // carga da página: se o app abre direto no conteúdo sem login, é a sessão
 // real logada (Firebase Auth persistido) — não é demonstração.
-let modoDemo = false;
-let tourAtivo = false;
-let passoTour = 0;
-let dadosReaisBackup = null;
 
 const TOUR_STEPS = [
     { tab: 'overview', sel: '#hero-saldo', title: 'Seu saldo, ao vivo', text: 'Este é o saldo do mês selecionado. Troque o mês no seletor acima e veja o valor contar até o novo total — tudo anima na hora.' },
@@ -2382,12 +2578,18 @@ const TOUR_STEPS = [
     { tab: 'overview', sel: '#lineChart', title: 'Gráficos que respondem ao toque', text: 'Toque num ponto do gráfico para ver o gasto daquele dia. Na rosca ao lado, toque numa fatia para ver o total da categoria.' },
     { tab: 'overview', sel: '#fab-add-nav, #fab-add-rail', title: 'Adicionar movimentação', text: 'O botão + abre a ficha para adicionar uma entrada ou saída em 3 passos, com parcelamento no cartão quando for o caso.' },
     { tab: 'goals', sel: '#configurador-sonho', title: 'Monte o plano da sua meta', text: 'Escolha o sonho, o valor e o prazo — o app mostra quanto guardar por mês e por semana, antes de salvar.' },
-    { tab: 'plan', sel: '#pro-btn', title: 'Plano e compartilhamento', text: 'Aqui fica o plano e com quem você compartilha a carteira. O Pro é só demonstração, nada é cobrado. Fim do tour — toque em Pular tour quando quiser e explore a demonstração à vontade.' },
+    { tab: 'plan', sel: '#pro-btn', title: 'Plano e compartilhamento', text: 'Aqui fica o plano e com quem você compartilha a carteira. O Pro é só demonstração, nada é cobrado. Toque em Concluir para voltar à Visão geral e explorar a demonstração interativa à vontade.' },
 ];
 
 function gerarDadosDemo() {
     const mes = monthFilter?.value || (() => { const h = new Date(); return `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, '0')}`; })();
     const mk = (id, desc, amount, dia, category) => ({ id, desc, amount, date: `${mes}-${String(dia).padStart(2, '0')}`, category, source: 'wallet' });
+    // Mês anterior com dados próprios: trocar de mês mostra valores
+    // daquele mês em todas as abas (atenção, simulador, previsão...).
+    const [anoSel, mesSelNum] = mes.split('-').map(Number);
+    const ant = new Date(anoSel, mesSelNum - 2, 1);
+    const mesAnt = `${ant.getFullYear()}-${String(ant.getMonth() + 1).padStart(2, '0')}`;
+    const mkAnt = (id, desc, amount, dia, category) => ({ id, desc, amount, date: `${mesAnt}-${String(dia).padStart(2, '0')}`, category, source: 'wallet' });
     return {
         tx: [
             mk('demo-t1', 'Salário', 5200, 1, 'salary'),
@@ -2400,7 +2602,14 @@ function gerarDadosDemo() {
             mk('demo-t8', 'Restaurante', -240, 12, 'food'),
             mk('demo-t9', 'Energia elétrica', -160, 14, 'home'),
             mk('demo-t10', 'Academia', -99, 15, 'health'),
+            mkAnt('demo-ant1', 'Salário', 5200, 1, 'salary'),
+            mkAnt('demo-ant2', 'Mercado Assaí', -540, 4, 'food'),
+            mkAnt('demo-ant3', 'Aluguel', -1200, 5, 'home'),
+            mkAnt('demo-ant4', 'Uber', -140, 9, 'transport'),
+            mkAnt('demo-ant5', 'Netflix', -55, 8, 'leisure'),
         ],
+        budgets: [{ id: 'demo-budget-1', month: mes, total: 3000, perCategory: { food: 1000, transport: 300, home: 1500, leisure: 200, health: 300 } }],
+        investments: [{ id: 'demo-inv-1', name: 'Reserva de emergência', amount: 2500, yieldPct: 10.5 }],
         dreams: [{ id: 'demo-sonho-1', name: 'Viagem para a praia', target: 3000, saved: 1250 }],
         goals: [{ id: 'demo-meta-1', category: 'food', limit: 1000 }],
         // Contas fixas na demonstração: antes a demo zerava as recorrentes,
@@ -2425,7 +2634,15 @@ function entrarDemo() {
         tx: allTransactions.slice(), dreams: allDreams.slice(), goals: allGoals.slice(),
         recurring: allRecurring.slice(), accounts: allAccounts.slice(), investments: allInvestments.slice(),
         budgets: allBudgets.slice(), cards: allCards.slice(),
+        profile: { ...userProfile }, myShares: myShares ? JSON.parse(JSON.stringify(myShares)) : null,
+        sharedWithMe: sharedWithMe.slice(),
+        userName: userNameDisplay?.textContent || '',
     };
+    // Pro ativo na demo (só na sessão): compartilhar funciona localmente.
+    userProfile = { plan: 'pro', displayName: 'Demonstração' };
+    myShares = { guests: [] };
+    sharedWithMe = [];
+    if (userNameDisplay) userNameDisplay.textContent = 'Demonstração';
     const demo = gerarDadosDemo();
     allTransactions = demo.tx;
     allDreams = demo.dreams;
@@ -2435,8 +2652,8 @@ function entrarDemo() {
     // das contas era R$ 0,00 e contradizia o saldo total de R$ 3.326,00.
     const totalDemo = demo.tx.reduce((s, t) => s + (Number(t.amount) || 0), 0);
     allAccounts = [{ id: 'demo-acc-1', name: 'Carteira', type: 'carteira', balance: totalDemo }];
-    allInvestments = [];
-    allBudgets = [];
+    allInvestments = demo.investments || [];
+    allBudgets = demo.budgets || [];
     allCards = [
         { id: 'demo-card-1', bank: 'santander', flag: 'visa', name: 'Santander', last4: '4821', bill: 842.35, limit: 4000, closingDay: 8 },
         { id: 'demo-card-2', bank: 'inter', flag: 'master', name: 'Banco Inter', last4: '9074', bill: 318.90, limit: 2500, closingDay: 15 },
@@ -2457,9 +2674,8 @@ function entrarDemo() {
     rodarSeguro('renderRecorrentes', renderRecorrentes);
     rodarSeguro('renderLembretes', renderLembretes);
     rodarSeguro('renderAccounts', renderAccounts);
-    const sharesMsg = '<p class="text-sm text-gray-400">Na demonstração o compartilhamento fica desligado. Entre com sua conta para compartilhar a carteira.</p>';
-    const mineEl = document.getElementById('my-shares-list'); if (mineEl) mineEl.innerHTML = sharesMsg;
-    const theirsEl = document.getElementById('shared-list'); if (theirsEl) theirsEl.innerHTML = '<p class="text-sm text-gray-400">Ninguém compartilhou uma carteira com você na demonstração.</p>';
+    rodarSeguro('renderSharedLists', renderSharedLists);
+    rodarSeguro('atualizarPlanoUI', atualizarPlanoUI);
     rodarSeguro('renderCards', () => renderCards(allCards));
     rodarSeguro('popularSelectCartoes', () => popularSelectCartoes(allCards));
 }
@@ -2481,8 +2697,13 @@ window.sairDemo = () => {
         allInvestments = dadosReaisBackup.investments;
         allBudgets = dadosReaisBackup.budgets;
         allCards = dadosReaisBackup.cards;
+        userProfile = dadosReaisBackup.profile || { plan: 'free' };
+        myShares = dadosReaisBackup.myShares;
+        sharedWithMe = dadosReaisBackup.sharedWithMe || [];
+        if (userNameDisplay) userNameDisplay.textContent = dadosReaisBackup.userName || (currentUser ? (currentUser.displayName || currentUser.email || 'Minha conta') : 'Minha conta');
         dadosReaisBackup = null;
     }
+    atualizarPlanoUI();
     if (!currentUser) {
         appScreen.classList.add('hidden');
         loginScreen.classList.remove('hidden');
@@ -2494,9 +2715,18 @@ window.sairDemo = () => {
         lastChartSig = '';
         monthlySig = '';
         rodarSeguro('mostrarAba', () => mostrarAba('overview'));
-        rodarSeguro('aplicarFiltro', aplicarFiltro);
-        rodarSeguro('renderDreams', renderDreams);
-        rodarSeguro('renderCards', () => renderCards(allCards));
+        atualizarTudoLocal();
+        // Snapshots foram ignorados durante a demo: recarrega do Firebase
+        // para a tela voltar exatamente aos dados reais atuais.
+        carregarDados(currentUser.uid);
+        carregarCartoes(currentUser.uid);
+        carregarMetas(currentUser.uid);
+        carregarRecorrentes(currentUser.uid);
+        carregarContas(currentUser.uid);
+        carregarSonhos(currentUser.uid);
+        carregarOrcamento(currentUser.uid);
+        carregarInvestimentos(currentUser.uid);
+        carregarPerfil(currentUser.uid);
         carregarCompartilhamentos(currentUser);
     }
 };
@@ -2535,12 +2765,12 @@ function posicionarTour() {
     if (card) card.classList.toggle('tour-card-top', r.top + r.height / 2 > window.innerHeight * 0.55);
 }
 
-function encerrarTour() {
+function encerrarTour(concluido) {
     // Fim do tour: esconde o guia, mas a demonstração continua ativa para
-    // o usuário explorar os dados de exemplo. Só "Sair da demonstração"
-    // (na faixa verde do topo) fecha a demo.
+    // explorar os dados de exemplo. Ao concluir, volta para a Visão geral.
     tourAtivo = false;
     document.getElementById('tour-overlay')?.classList.add('hidden');
+    if (concluido) mostrarAba('overview');
 }
 window.pularTour = () => encerrarTour();
 
@@ -2570,7 +2800,7 @@ window.tourPasso = (dir) => {
     if (!tourAtivo) return;
     passoTour += dir;
     if (passoTour < 0) passoTour = 0;
-    if (passoTour >= TOUR_STEPS.length) return encerrarTour();
+    if (passoTour >= TOUR_STEPS.length) return encerrarTour(true);
     mostrarPassoTour();
 };
 

@@ -91,9 +91,6 @@ ok('filterTransactions: busca por texto e por categoria', () => {
   assert.equal(filterTransactions(list, { search: 'uber', category: 'food' }).length, 0);
 });
 
-console.log(`\n${pass} passaram, ${fail} falharam.`);
-if (fail > 0) process.exit(1);
-
 ok('autoCategorize: mercado vira food, uber vira transport', () => {
   assert.equal(autoCategorize('Mercado Assai'), 'food');
   assert.equal(autoCategorize('Uber *Viagem'), 'transport');
@@ -356,6 +353,49 @@ ok('rotuloPlano: "(demo)" só aparece no modo demonstração', () => {
 ok('rotuloPlano: conta real com Pro mostra só "Pro", sem "(demo)"', () => {
   assert.equal(rotuloPlano('pro', false), 'Pro');
   assert.equal(rotuloPlano('free', false), 'Gratuito');
+});
+
+ok('parseValorDigitado: transitório R$ 100,000 vale 1000, nunca 100 (5.2)', () => {
+  assert.equal(parseValorDigitado('R$ 100,000'), 1000);
+  assert.equal(parseValorDigitado('R$ 10,000'), 100);
+  assert.equal(parseValorDigitado('R$ 100,00'), 100);
+  assert.equal(mascararValorReais('R$ 100,000'), 'R$ 1.000');
+  assert.equal(parseValorDigitado(mascararValorReais('R$ 100,000')), 1000);
+});
+
+ok('forecastMonth: usa ano+mês exatos e não zera mês com saídas (5.2)', () => {
+  const tx = [
+    { amount: -180, date: '2026-11-06', category: 'transport' },
+    { amount: -620, date: '2026-12-03', category: 'food' },
+    { amount: -999, date: '2025-11-03', category: 'food' },
+    { amount: 5200, date: '2026-11-01', category: 'salary' },
+  ];
+  const nov = forecastMonth(tx, new Date(2026, 10, 30));
+  assert.equal(nov.spent, 180);
+  assert.equal(nov.income, 5200);
+});
+
+ok('attentionItems: segue o mês selecionado, sem vencimento de hoje em mês passado (5.2)', () => {
+  const items = attentionItems({
+    transactions: [
+      { desc: 'Mercado', amount: -860, date: '2026-12-03', category: 'food' },
+      { desc: 'Uber', amount: -180, date: '2026-11-06', category: 'transport' },
+    ],
+    goals: [{ category: 'food', limit: 1000, month: '2026-12' }],
+    recurring: [{ desc: 'Internet', amount: 99, day: 14, active: true }],
+    month: '2026-11',
+    now: new Date(2026, 11, 13),
+    categoryLabels: { food: 'Alimentação' },
+  });
+  assert.equal(items.some(i => i.type === 'due'), false);
+  assert.equal(items.some(i => i.type === 'goal'), false);
+});
+
+ok('simulateBudget: categorias da demo somam exatamente as saídas, sem diferença de R$ 6 (5.2)', () => {
+  const gastos = { food: 860, transport: 180, home: 1360, leisure: 55, health: 219 };
+  const s = simulateBudget(6000, gastos);
+  assert.equal(s.totalExpenses, 2674);
+  assert.equal(s.leftover, 3326);
 });
 
 console.log(`\n${pass} passaram, ${fail} falharam (total, incluindo os testes novos).`);
